@@ -50,7 +50,7 @@ const ask = () => GET(new NextRequest('http://seller.test/api/storefront/v1/plat
 test('answers the saved theme, with a short public cache', async () => {
   const response = await ask();
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { data: { theme: 'caffeine', font: 'classic' } });
+  assert.deepEqual(await response.json(), { data: { theme: 'caffeine', font: 'playfair' } });
   assert.match(response.headers.get('cache-control') ?? '', /public, max-age=60/);
 });
 
@@ -59,24 +59,36 @@ test('nothing saved, an unknown id or a failing database all answer the default 
     stored = value;
     const response = await ask();
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { data: { theme: 'amber-minimal', font: 'classic' } });
+    assert.deepEqual(await response.json(), { data: { theme: 'claude', font: 'playfair' } });
   }
   settingsFail = true;
   const response = await ask();
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { data: { theme: 'amber-minimal', font: 'classic' } });
+  assert.deepEqual(await response.json(), { data: { theme: 'claude', font: 'playfair' } });
 });
 
 test('only the theme id leaves: no admin id, no date', async () => {
   stored = { theme: 'claude', updatedBy: '65a000000000000000000001', updatedAt: '2026-12-01T00:00:00.000Z' };
-  assert.deepEqual(await (await ask()).json(), { data: { theme: 'claude', font: 'classic' } });
+  assert.deepEqual(await (await ask()).json(), { data: { theme: 'claude', font: 'playfair' } });
 });
 
-test('phase 5: the saved font pairing is answered beside the theme; anything off the whitelist is classic; no admin id leaves', async () => {
-  storedFont = { font: 'editorial', updatedBy: '65a000000000000000000001', updatedAt: '2026-12-08T00:00:00.000Z' };
-  assert.deepEqual(await (await ask()).json(), { data: { theme: 'caffeine', font: 'editorial' } });
-  for (const value of [{ font: 'comic-sans' }, { font: 'Editorial' }, { font: 3 }, { font: { $ne: 1 } }, {}, null]) {
+test('phase 5: the saved font pairing is answered beside the theme; anything off the whitelist is playfair; no admin id leaves', async () => {
+  storedFont = { font: 'lora', updatedBy: '65a000000000000000000001', updatedAt: '2026-12-08T00:00:00.000Z' };
+  assert.deepEqual(await (await ask()).json(), { data: { theme: 'caffeine', font: 'lora' } });
+  for (const value of [{ font: 'comic-sans' }, { font: 'Lora' }, { font: 3 }, { font: { $ne: 1 } }, {}, null]) {
     storedFont = value;
-    assert.deepEqual(await (await ask()).json(), { data: { theme: 'caffeine', font: 'classic' } }, JSON.stringify(value));
+    assert.deepEqual(await (await ask()).json(), { data: { theme: 'caffeine', font: 'playfair' } }, JSON.stringify(value));
+  }
+});
+
+test('phase 6: values stored before are read as their replacement: amber-minimal is claude, classic is playfair, editorial is lora, the rest the default', async () => {
+  stored = { theme: 'amber-minimal' };
+  storedFont = { font: 'classic' };
+  assert.deepEqual(await (await ask()).json(), { data: { theme: 'claude', font: 'playfair' } });
+  storedFont = { font: 'editorial' };
+  assert.deepEqual(await (await ask()).json(), { data: { theme: 'claude', font: 'lora' } });
+  for (const gone of ['modern', 'friendly', 'bold', 'hasOwnProperty']) {
+    storedFont = { font: gone };
+    assert.deepEqual(await (await ask()).json(), { data: { theme: 'claude', font: 'playfair' } }, gone);
   }
 });

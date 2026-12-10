@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PACKAGE_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
-export const THEME_IDS = ['amber-minimal', 'caffeine', 'candyland', 'claude'];
+export const THEME_IDS = ['caffeine', 'candyland', 'claude'];
 
 /** Every custom property that must exist in every theme and mode (the colour tokens; fonts, radius and shadows come from the upstream file). */
 export const REQUIRED_COLOR_TOKENS = [

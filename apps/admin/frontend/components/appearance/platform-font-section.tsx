@@ -42,7 +42,7 @@ function FontCard({ pairing, selected, current, disabled, onSelect }: { pairing:
         </div>
       </div>
       <div data-font-sample={pairing.id} className="flex min-w-0 flex-col gap-1.5 border-t border-border pt-3 font-sans">
-        <p className="font-heading text-2xl leading-tight" style={{ fontWeight: pairing.scale.headingWeight, letterSpacing: pairing.scale.headingTracking }}>
+        <p className="font-display text-3xl leading-tight" style={{ fontWeight: pairing.scale.headingWeight, letterSpacing: pairing.scale.headingTracking }}>
           {FONT_SAMPLE.heading}
         </p>
         <p className="text-sm text-muted-foreground" style={{ lineHeight: pairing.scale.textLeading }}>
@@ -129,7 +129,7 @@ function FontForm({ initial }: { initial: AdminPlatformFont }) {
   );
 }
 
-/** The "Font pairing" part of Settings, Platform theme: the default heading and text faces for everyone who has not picked their own. */
+/** The "Font pairing" part of Settings, Platform accent: the default heading and text faces for everyone who has not picked their own. */
 export function PlatformFontSection() {
   const { data, error, refetch } = useAdminFetch((signal) => getPlatformFont(signal), []);
 
@@ -139,7 +139,7 @@ export function PlatformFontSection() {
         <h2 id="platform-font-heading" className="font-heading text-xl font-semibold">
           Font pairing
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">One face for headings and one for text, used with any colour theme.</p>
+        <p className="mt-1 text-sm text-muted-foreground">One face for headings and one for text, used with any accent.</p>
       </div>
       {data !== null ? (
         <FontForm initial={data} />

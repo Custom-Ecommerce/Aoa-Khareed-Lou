@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { FONT_APPS, fontCopies, fontsCss, fontsDefaultCss } from '../scripts/build-fonts.mjs';
 import {
   DEFAULT_FONT_ID, FONT_COOKIE, FONT_FAMILIES, FONT_IDS, FONT_PAIRINGS, FONT_PUBLIC_PATH, FONT_SAMPLE, fontCookieAssignment, fontCookieRemoval, fontPreloads, isFontId,
-  parseFontCookie, resolveFont,
+  LEGACY_FONT_IDS, normalizeFontId, parseFontCookie, resolveFont,
 } from '../src/index';
 
 const read = (path: string): string => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -18,17 +18,20 @@ function tokens(id: string): Record<string, string> {
   return Object.fromEntries([...block[1]!.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!]));
 }
 
-test('five pairings, classic first and the default', () => {
-  assert.deepEqual([...FONT_IDS], ['classic', 'modern', 'friendly', 'editorial', 'bold']);
+test('the owner\'s five pairings, each heading face with Plus Jakarta Sans; Playfair Display first and the default', () => {
+  assert.deepEqual([...FONT_IDS], ['playfair', 'corben', 'rozha', 'cinzel', 'lora']);
   assert.deepEqual(FONT_PAIRINGS.map((p) => p.id), [...FONT_IDS]);
-  assert.equal(DEFAULT_FONT_ID, 'classic');
+  assert.equal(DEFAULT_FONT_ID, 'playfair');
   const faces = FONT_PAIRINGS.map((p) => [FONT_FAMILIES[p.heading].name, FONT_FAMILIES[p.text].name]);
-  assert.deepEqual(faces, [['Playfair Display', 'Source Sans 3'], ['Inter', 'Inter'], ['Poppins', 'Nunito Sans'], ['Lora', 'Karla'], ['Montserrat', 'Open Sans']]);
+  assert.deepEqual(faces, [['Playfair Display', 'Plus Jakarta Sans'], ['Corben', 'Plus Jakarta Sans'], ['Rozha One', 'Plus Jakarta Sans'], ['Cinzel', 'Plus Jakarta Sans'], ['Lora', 'Plus Jakarta Sans']]);
+  // Cinzel (capitals) and Rozha One (one weight) are display faces: smaller titles use the text face, and Rozha One is never bold.
+  assert.deepEqual(FONT_PAIRINGS.filter((p) => p.reach === 'display').map((p) => p.id), ['rozha', 'cinzel']);
+  assert.equal(FONT_PAIRINGS.find((p) => p.id === 'rozha')!.scale.headingWeight, 400);
   assert.ok(FONT_SAMPLE.heading && FONT_SAMPLE.body && FONT_SAMPLE.price === 'Rs 2,600');
   assert.match(FONT_SAMPLE.urdu, /[؀-ۿ]/);
 });
 
-const REQUIRED = ['font-heading', 'font-sans', 'font-mono', 'type-display', 'type-h1', 'type-h2', 'type-h3', 'type-body', 'type-small', 'heading-weight', 'heading-leading', 'heading-tracking', 'text-leading'];
+const REQUIRED = ['font-heading', 'font-title', 'title-tracking', 'title-weight', 'font-sans', 'font-mono', 'type-display', 'type-h1', 'type-h2', 'type-h3', 'type-body', 'type-small', 'heading-weight', 'heading-leading', 'heading-tracking', 'text-leading'];
 
 for (const pairing of FONT_PAIRINGS) {
   test(`${pairing.id}: every font and type token, its own faces first, then Urdu, then the scaled local face`, () => {
@@ -39,6 +42,8 @@ for (const pairing of FONT_PAIRINGS) {
       assert.ok(set[name]!.startsWith(`"${family.css}", "${FONT_FAMILIES.urdu.css}", "${family.css} Fallback", `), `${name}: ${set[name]}`);
     }
     assert.ok(set['font-mono']!.startsWith(`"${FONT_FAMILIES.mono.css}"`));
+    // Titles under display size: the heading face, or the text face for a display-only pairing.
+    assert.equal(set['font-title'], pairing.reach === 'all' ? set['font-heading'] : set['font-sans']);
     for (const size of ['type-display', 'type-h1', 'type-h2', 'type-h3', 'type-body', 'type-small']) assert.match(set[size]!, /rem/);
   });
 }
@@ -57,6 +62,7 @@ test('every web face swaps, has a unicode range and a file that exists; every te
     if (key !== 'mono' && key !== 'urdu') {
       const fallbacks = faces.filter((line) => line.includes(`"${family.css} Fallback"`));
       assert.deepEqual(fallbacks.map((line) => /font-weight: ([\d ]+);/.exec(line)?.[1]), ['100 500', '600 900'], `${key}: a regular and a bold fallback`);
+      assert.match(read(`../fonts/${family.folder}/LICENSE.txt`), /SIL Open Font License/i, `${key} is OFL`);
       for (const line of fallbacks) assert.match(line, /size-adjust: [\d.]+%; ascent-override: [\d.]+%; descent-override: [\d.]+%; line-gap-override: [\d.]+%/);
       assert.deepEqual([...new Set(family.files.map((entry) => entry.subset))].sort(), ['latin', 'latin-ext']);
     }
@@ -89,19 +95,32 @@ test('the generated CSS and the copies in the apps are in step with the source (
 });
 
 test('font cookie: whitelist only', () => {
-  assert.equal(parseFontCookie('bold'), 'bold');
-  for (const forged of ['Bold', 'bold; Path=/', '"><script>', 'inter', '', ' modern', undefined, null]) assert.equal(parseFontCookie(forged), null, String(forged));
+  assert.equal(parseFontCookie('cinzel'), 'cinzel');
+  for (const forged of ['Cinzel', 'cinzel; Path=/', '"><script>', 'inter', '', ' corben', 'toString', undefined, null]) assert.equal(parseFontCookie(forged), null, String(forged));
   assert.equal(isFontId(5), false);
-  assert.match(fontCookieAssignment('modern'), new RegExp(`^${FONT_COOKIE}=modern; Path=/; Max-Age=\\d+; SameSite=Lax$`));
+  assert.match(fontCookieAssignment('corben'), new RegExp(`^${FONT_COOKIE}=corben; Path=/; Max-Age=\\d+; SameSite=Lax$`));
   assert.equal(fontCookieRemoval(), 'mz-font=; Path=/; Max-Age=0; SameSite=Lax');
-  assert.ok(fontCookieAssignment('bold', true).endsWith('; Secure'));
+  assert.ok(fontCookieAssignment('rozha', true).endsWith('; Secure'));
 });
 
-test('priority: user cookie, then platform default, then classic', () => {
-  assert.equal(resolveFont({ cookie: 'bold', platform: 'modern' }), 'bold');
-  assert.equal(resolveFont({ cookie: 'nonsense', platform: 'modern' }), 'modern');
-  assert.equal(resolveFont({ cookie: null, platform: 'nonsense' }), 'classic');
-  assert.equal(resolveFont({}), 'classic');
+test('priority: user cookie, then platform default, then playfair', () => {
+  assert.equal(resolveFont({ cookie: 'cinzel', platform: 'corben' }), 'cinzel');
+  assert.equal(resolveFont({ cookie: 'nonsense', platform: 'corben' }), 'corben');
+  assert.equal(resolveFont({ cookie: null, platform: 'nonsense' }), 'playfair');
+  assert.equal(resolveFont({}), 'playfair');
+});
+
+test('removed pairings stored before phase 6: a kept heading face maps to it, the rest fall back to the platform default, never an error', () => {
+  assert.deepEqual(LEGACY_FONT_IDS, { classic: 'playfair', editorial: 'lora' });
+  assert.equal(normalizeFontId('classic'), 'playfair');
+  assert.equal(normalizeFontId('editorial'), 'lora');
+  for (const gone of ['modern', 'friendly', 'bold']) {
+    assert.equal(normalizeFontId(gone), null, gone);
+    assert.equal(resolveFont({ cookie: gone, platform: 'corben' }), 'corben', gone);
+  }
+  assert.equal(resolveFont({ cookie: null, platform: 'classic' }), 'playfair');
+  assert.equal(resolveFont({ cookie: 'editorial', platform: 'cinzel' }), 'lora');
+  assert.equal(resolveFont({ cookie: null, platform: 'bold' }), 'playfair');
 });
 
 test('preloads name only the active pairing, latin only', () => {
@@ -114,5 +133,7 @@ test('preloads name only the active pairing, latin only', () => {
       assert.ok(!url.includes('latin-ext'), url);
     }
   }
-  assert.deepEqual(fontPreloads('friendly'), ['/mz-fonts/v1/poppins-latin-600-normal.woff2', '/mz-fonts/v1/nunito-sans-latin-wght-normal.woff2']);
+  assert.deepEqual(fontPreloads('playfair'), ['/mz-fonts/v1/playfair-display-latin-wght-normal.woff2', '/mz-fonts/v1/plus-jakarta-sans-latin-wght-normal.woff2']);
+  assert.deepEqual(fontPreloads('corben'), ['/mz-fonts/v1/corben-latin-700-normal.woff2', '/mz-fonts/v1/plus-jakarta-sans-latin-wght-normal.woff2']);
+  assert.deepEqual(fontPreloads('rozha'), ['/mz-fonts/v1/rozha-one-latin-400-normal.woff2', '/mz-fonts/v1/plus-jakarta-sans-latin-wght-normal.woff2']);
 });

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import {
-  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_FAMILIES, FONT_PAIRINGS, THEMES, fontPairing, isThemeId, type ColorMode, type FontId, type MotionChoice, type ThemeId,
+  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_FAMILIES, FONT_PAIRINGS, THEMES, fontPairing, normalizeThemeId, type ColorMode, type FontId, type MotionChoice, type ThemeId,
   type ThemeInfo,
 } from "@markaz/design-tokens";
 import {
@@ -16,9 +16,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { cn } from "@/lib/utils";
 
 /**
- * Sprint 15a (round 2): "Appearance" on the Account page. The same four themes as the platform's own list (THEMES, with their real swatches) plus Light, Dark and
- * System. A choice is applied at once (<html data-theme> and next-themes) and saved in the cookie `mz-theme`, so the server renders the next page already in it.
- * "Use platform default" removes the cookie: the theme the platform owner chose applies again, and a later change of it reaches this user too.
+ * Sprint 15a (round 2; phase 6: "Accent"): "Appearance" on the Account page. The same three accents as the platform's own list (THEMES, with their real swatches)
+ * plus Light, Dark and System. A choice is applied at once (<html data-theme> and next-themes) and saved in the cookie `mz-theme` (the name predates the word
+ * "accent"), so the server renders the next page already in it. "Use platform default" removes the cookie: the accent the platform owner chose applies again,
+ * and a later change of it reaches this user too. "Theme" in this product means a seller storefront theme only.
  * Phase 5: "Font" is the second, independent choice (cookie `mz-font`). Its options are names, not samples, so opening this page fetches no other pairing's files.
  * Phase 5: "Motion" follows the device's own setting unless the user says "Reduced" or "Full" (cookie `mz-motion`).
  * (This file is the same in the seller portal and in the admin console: there is no shared UI package.)
@@ -38,7 +39,7 @@ function SwatchRow({ label, colors }: { label: string; colors: readonly string[]
   );
 }
 
-function ThemeOption({ theme, selected, platform, onSelect }: { theme: ThemeInfo; selected: boolean; platform: boolean; onSelect: () => void }) {
+function AccentOption({ theme, selected, platform, onSelect }: { theme: ThemeInfo; selected: boolean; platform: boolean; onSelect: () => void }) {
   return (
     <label
       className={cn(
@@ -82,7 +83,7 @@ function FontChoice({ ready, own, platform, onSelect }: { ready: boolean; own: F
     ...FONT_PAIRINGS.map((pairing) => ({
       value: pairing.id,
       label: pairing.label,
-      detail: pairing.heading === pairing.text ? FONT_FAMILIES[pairing.text].name : `${FONT_FAMILIES[pairing.heading].name} and ${FONT_FAMILIES[pairing.text].name}`,
+      detail: pairing.reach === "display" ? `Large titles only, with ${FONT_FAMILIES[pairing.text].name}` : `Headings, with ${FONT_FAMILIES[pairing.text].name} for text`,
     })),
   ];
   return (
@@ -153,8 +154,7 @@ export function AppearanceCard() {
 
   // Read after mount: the server chose <html data-theme> from the cookie or the platform default.
   useEffect(() => {
-    const current = document.documentElement.getAttribute("data-theme");
-    setShown(isThemeId(current) ? current : DEFAULT_THEME_ID);
+    setShown(normalizeThemeId(document.documentElement.getAttribute("data-theme")) ?? DEFAULT_THEME_ID);
     setOwn(savedThemeChoice().theme !== null);
     setPlatform(platformDefaultTheme());
     setOwnFont(savedFontChoice());
@@ -173,10 +173,10 @@ export function AppearanceCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-medium">Theme</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <legend className="mb-1 text-sm font-medium">Accent</legend>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {THEMES.map((theme) => (
-              <ThemeOption
+              <AccentOption
                 key={theme.id}
                 theme={theme}
                 selected={ready && shown === theme.id}

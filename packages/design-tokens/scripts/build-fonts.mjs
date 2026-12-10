@@ -65,8 +65,14 @@ function tokens(pairing) {
   const heading = FONT_FAMILIES[pairing.heading];
   const text = FONT_FAMILIES[pairing.text];
   const s = pairing.scale;
+  const headingStack = stack(heading, heading.fallback.local === 'Times New Roman' ? SERIF : SANS);
+  // Phase 6: titles under display size use the heading face only when the pairing reaches that far (Cinzel and Rozha One are display faces).
+  const all = pairing.reach === 'all';
   return [
-    `  --font-heading: ${stack(heading, heading.fallback.local === 'Times New Roman' ? SERIF : SANS)};`,
+    `  --font-heading: ${headingStack};`,
+    `  --font-title: ${all ? headingStack : stack(text, SANS)};`,
+    `  --title-tracking: ${all ? s.headingTracking : '-0.01em'};`,
+    `  --title-weight: ${all ? s.headingWeight : 700};`,
     `  --font-sans: ${stack(text, SANS)};`,
     `  --font-mono: ${stack(FONT_FAMILIES.mono, MONO)};`,
     `  --type-display: ${s.display};`,
@@ -83,25 +89,40 @@ function tokens(pairing) {
 }
 
 const RULES = `
-/* Headings of 20 px and up take the heading face; everything dense (tables, buttons, inputs, labels, navigation, badges, card titles under 20 px) stays in the
-   text face. Numbers are lining everywhere (Playfair's own digits are old-style) and tabular in text, so Rs amounts and dates line up. */
+/* Display text and h1 take the heading face; titles of 20 to 29 px take the title face (the heading face, or the text face for a display-only pairing such as
+   Cinzel or Rozha One); everything dense (tables, buttons, inputs, labels, navigation, badges, card titles under 20 px) stays in the text face. Numbers are
+   lining everywhere (Playfair's own digits are old-style) and tabular in text, so Rs amounts and dates line up. A heading face is never given a faked bold
+   (Rozha One has one weight). */
 @layer base {
   [data-font] body {
     font-family: var(--font-sans);
     font-variant-numeric: lining-nums tabular-nums;
   }
   [data-font] h1,
-  [data-font] :is(h2, h3):is(.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl) {
+  [data-font] :is(h2, h3):is(.text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl) {
     font-family: var(--font-heading);
     font-variant-numeric: lining-nums;
     letter-spacing: var(--heading-tracking);
+    font-synthesis-weight: none;
+  }
+  [data-font] :is(h2, h3):is(.text-xl, .text-2xl) {
+    font-family: var(--font-title);
+    font-variant-numeric: lining-nums;
+    letter-spacing: var(--title-tracking);
+    font-synthesis-weight: none;
   }
 }
 
-/* Unlayered on purpose: these must win over a utility. */
+/* Unlayered on purpose: these must win over a utility. .font-heading is a title; at 30 px and up, on an h1, or as .font-display it is the heading face. */
 [data-font] .font-heading {
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
+}
+[data-font] :is(h1.font-heading, .font-heading:is(.text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-8xl, .text-9xl), .font-display) {
   font-family: var(--font-heading);
   font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
 }
 [data-font] .font-heading:is(.text-xs, .text-sm, .text-base, .text-lg),
 [data-font] :is(h1, h2, h3):is(.text-xs, .text-sm, .text-base, .text-lg) {
@@ -121,10 +142,10 @@ export function fontsCss() {
   return `${head}${faces()}\n\n${blocks}\n${RULES}`;
 }
 
-/** For the portal and the console only: classic when <html> has no data-font. Never loaded by the storefront, whose seller stores must not get these. */
+/** For the portal and the console only: the default pairing (playfair) when <html> has no data-font. Never loaded by the storefront, whose seller stores must not get these. */
 export function fontsDefaultCss() {
-  const classic = FONT_PAIRINGS.find((pairing) => pairing.id === DEFAULT_FONT_ID);
-  return `${head}:root:not([data-font]) {\n${tokens(classic)}\n}\n`;
+  const fallback = FONT_PAIRINGS.find((pairing) => pairing.id === DEFAULT_FONT_ID);
+  return `${head}:root:not([data-font]) {\n${tokens(fallback)}\n}\n`;
 }
 
 export function fontCopies() {

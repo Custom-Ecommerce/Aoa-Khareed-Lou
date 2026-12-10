@@ -8,7 +8,7 @@ import "./globals.css";
 
 /**
  * Sprint 15a: the look is chosen on the SERVER, so the first paint is already right (no flash of another theme):
- *   <html data-theme="caffeine" class="dark">   user cookie (mz-theme) > the platform default an admin chose > amber-minimal
+ *   <html data-theme="caffeine" class="dark">   user cookie (mz-theme) > the platform default an admin chose > claude
  * The colours, radius and shadows of each theme, and (phase 5, a separate choice: <html data-font>, cookie mz-font) the five font pairings, live in
  * packages/design-tokens; the font files are self-hosted and served from /mz-fonts/.
  * Light and dark are still next-themes' job (class on <html>); the server only writes `dark` for an explicit "dark" choice, so that one has no flash either.

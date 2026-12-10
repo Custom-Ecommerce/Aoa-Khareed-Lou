@@ -1,13 +1,14 @@
 import {
-  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, fontCookieAssignment, fontCookieRemoval, isFontId, isThemeId, motionCookieAssignment,
-  motionCookieRemoval, parseFontCookie, parseMotionCookie, parseThemeCookie, themeCookieAssignment, themeCookieRemoval, type ColorMode, type FontId, type MotionChoice,
-  type ThemeChoice, type ThemeId,
+  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, fontCookieAssignment, fontCookieRemoval, motionCookieAssignment,
+  motionCookieRemoval, normalizeFontId, normalizeThemeId, parseFontCookie, parseMotionCookie, parseThemeCookie, themeCookieAssignment, themeCookieRemoval,
+  type ColorMode, type FontId, type MotionChoice, type ThemeChoice, type ThemeId,
 } from './index';
 
 /**
- * Browser side of the theme menu (the portal's and the console's user menu). A choice is written to the cookie `mz-theme` ("<theme>.<mode>") so the SERVER
- * renders the next page already in it, and <html data-theme> is changed at once so the page you are on changes without a reload.
+ * Browser side of the Accent menu (the portal's and the console's user menu). A choice is written to the cookie `mz-theme` ("<accent>.<mode>"; the name predates
+ * the word "accent") so the SERVER renders the next page already in it, and <html data-theme> is changed at once so the page you are on changes without a reload.
  * Light, dark and system are next-themes' job in the app; this only keeps the cookie in step so the server can write the `dark` class too.
+ * A cookie that still names a removed accent (amber-minimal) is read as its replacement, and the next write stores the replacement: that is the migration.
  */
 
 function readCookie(): ThemeChoice {
@@ -25,7 +26,7 @@ export function savedThemeChoice(): ThemeChoice {
   return readCookie();
 }
 
-/** Picks one of the four themes for this user: <html data-theme> now, the cookie for every next page. */
+/** Picks one of the three accents for this user: <html data-theme> now, the cookie for every next page. */
 export function chooseTheme(theme: ThemeId): void {
   document.documentElement.setAttribute('data-theme', theme);
   write({ theme, mode: readCookie().mode });
@@ -36,10 +37,9 @@ export function rememberMode(mode: ColorMode): void {
   write({ theme: readCookie().theme, mode });
 }
 
-/** The platform's default theme, as the server put it on <html data-platform-theme> (the portal and the console do; amber-minimal when it is missing). */
+/** The platform's default accent, as the server put it on <html data-platform-theme> (the portal and the console do; claude when it is missing). */
 export function platformDefaultTheme(): ThemeId {
-  const value = document.documentElement.getAttribute('data-platform-theme');
-  return isThemeId(value) ? value : DEFAULT_THEME_ID;
+  return normalizeThemeId(document.documentElement.getAttribute('data-platform-theme')) ?? DEFAULT_THEME_ID;
 }
 
 /** "Use platform default": removes the user's own choice (the cookie) and shows the platform default at once. Returns the theme now shown. */
@@ -65,8 +65,7 @@ export function chooseFont(font: FontId): void {
 
 /** The platform's default pairing, as the server put it on <html data-platform-font> (classic when it is missing). */
 export function platformDefaultFont(): FontId {
-  const value = document.documentElement.getAttribute('data-platform-font');
-  return isFontId(value) ? value : DEFAULT_FONT_ID;
+  return normalizeFontId(document.documentElement.getAttribute('data-platform-font')) ?? DEFAULT_FONT_ID;
 }
 
 /** "Use platform default": removes the user's own pairing and shows the platform's at once. Returns the pairing now shown. */

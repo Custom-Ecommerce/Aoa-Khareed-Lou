@@ -8,13 +8,14 @@ import { runChecks } from '../scripts/checks.mjs';
 import { generatedFiles } from '../scripts/build.mjs';
 import fs from 'node:fs';
 import {
-  DEFAULT_THEME_ID, THEME_IDS, THEMES, formatThemeCookie, isThemeId, parseThemeCookie, resolveTheme, themeCookieAssignment, themeCookieRemoval, themeHtmlAttributes,
+  DEFAULT_THEME_ID, LEGACY_THEME_IDS, THEME_IDS, THEMES, formatThemeCookie, isThemeId, normalizeThemeId, parseThemeCookie, resolveTheme, themeCookieAssignment, themeCookieRemoval, themeHtmlAttributes,
 } from '../src/index';
 
-test('the TS list and the CSS files name the same four themes, in the same order', () => {
+test('the TS list and the CSS files name the same three accents, in the same order; claude is the default', () => {
   assert.deepEqual([...THEME_IDS], [...FILE_IDS]);
   assert.deepEqual(THEMES.map((t) => t.id), [...THEME_IDS]);
-  assert.equal(DEFAULT_THEME_ID, 'amber-minimal');
+  assert.deepEqual([...THEME_IDS], ['caffeine', 'candyland', 'claude']);
+  assert.equal(DEFAULT_THEME_ID, 'claude');
 });
 
 for (const id of FILE_IDS as string[]) {
@@ -58,11 +59,11 @@ test('every override says why (a comment line before each block of fixes)', () =
   }
 });
 
-test('the contrast guard passes on the real files and checks all 8 sets', () => {
+test('the contrast guard passes on the real files and checks all 6 sets', () => {
   const { failures, rows } = runChecks();
   assert.deepEqual(failures, []);
   const sets = new Set(rows.map((r: { theme: string; mode: string }) => r.theme + ' ' + r.mode));
-  assert.equal(sets.size, 8);
+  assert.equal(sets.size, 6);
 });
 
 test('the contrast guard fails loudly on a missing token (no false pass)', () => {
@@ -108,11 +109,11 @@ test('theme cookie: whitelist only', () => {
   assert.equal(isThemeId('stiletto'), false);
 });
 
-test('priority: user cookie, then platform default, then amber-minimal', () => {
+test('priority: user cookie, then platform default, then claude', () => {
   assert.equal(resolveTheme({ cookie: 'caffeine.dark', platform: 'claude' }), 'caffeine');
   assert.equal(resolveTheme({ cookie: '.dark', platform: 'claude' }), 'claude');
-  assert.equal(resolveTheme({ cookie: null, platform: 'nonsense' }), 'amber-minimal');
-  assert.equal(resolveTheme({}), 'amber-minimal');
+  assert.equal(resolveTheme({ cookie: null, platform: 'nonsense' }), 'claude');
+  assert.equal(resolveTheme({}), 'claude');
   assert.deepEqual(themeHtmlAttributes({ cookie: 'candyland.dark' }), { 'data-theme': 'candyland', darkClass: true });
   assert.deepEqual(themeHtmlAttributes({ cookie: 'candyland.system' }), { 'data-theme': 'candyland', darkClass: false });
 });
@@ -126,4 +127,37 @@ test('"Use platform default" removes the cookie: same name and path, expired, an
   // With no cookie the platform default wins, and an empty cookie value is ignored.
   assert.equal(resolveTheme({ cookie: '', platform: 'caffeine' }), 'caffeine');
   assert.equal(resolveTheme({ cookie: undefined, platform: 'caffeine' }), 'caffeine');
+});
+
+test('amber-minimal is gone: no file, no id, and a stored value reads as claude without an error', () => {
+  assert.equal(isThemeId('amber-minimal'), false);
+  assert.equal(fs.existsSync(new URL('../themes/upstream/amber-minimal.css', import.meta.url)), false);
+  assert.equal(fs.existsSync(new URL('../themes/overrides/amber-minimal.css', import.meta.url)), false);
+  assert.deepEqual(LEGACY_THEME_IDS, { 'amber-minimal': 'claude' });
+  assert.equal(normalizeThemeId('amber-minimal'), 'claude');
+  assert.equal(normalizeThemeId('caffeine'), 'caffeine');
+  assert.equal(normalizeThemeId('toString'), null);
+  assert.equal(normalizeThemeId(7), null);
+  assert.deepEqual(parseThemeCookie('amber-minimal.dark'), { theme: 'claude', mode: 'dark' });
+  assert.equal(resolveTheme({ cookie: null, platform: 'amber-minimal' }), 'claude');
+  assert.equal(resolveTheme({ cookie: 'amber-minimal.', platform: 'caffeine' }), 'claude');
+  for (const file of ['../themes/index.css', '../themes/derived.css', '../themes/default.css']) {
+    assert.doesNotMatch(fs.readFileSync(new URL(file, import.meta.url), 'utf8'), /amber-minimal/, file);
+  }
+});
+
+test('no yellow brand colour: no accent token of any accent has a yellow hue (oklch hue 70-115 with real chroma)', () => {
+  const BRAND = ['primary', 'secondary', 'accent', 'ring', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'sidebar-primary', 'sidebar-accent', 'sidebar-ring'];
+  for (const id of FILE_IDS as string[]) {
+    for (const mode of ['light', 'dark'] as const) {
+      const tokens = loadTheme(id)[mode] as Record<string, string>;
+      for (const name of BRAND) {
+        const m = /oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(tokens[name] ?? '');
+        if (!m) continue;
+        const chroma = Number(m[2]);
+        const hue = Number(m[3]);
+        assert.ok(!(chroma >= 0.1 && hue >= 70 && hue <= 115), `${id} ${mode} --${name} is yellow: ${tokens[name]}`);
+      }
+    }
+  }
 });

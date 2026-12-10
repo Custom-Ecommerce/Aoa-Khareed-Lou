@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-// Sprint 15a: the colour tokens (and the contrast guard over them, 4 themes x light/dark) moved to packages/design-tokens
+// Sprint 15a: the colour tokens (and the contrast guard over them, 3 accents x light/dark) moved to packages/design-tokens
 // (`pnpm --filter @markaz/design-tokens check:contrast`). This app no longer owns a :root of its own, so what is left to
 // assert here is that it takes the shared tokens and does not bring back a private palette.
 const css = fs.readFileSync(path.join(process.cwd(), "app", "globals.css"), "utf8");

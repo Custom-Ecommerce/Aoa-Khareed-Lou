@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-/** GET /api/platform-font. The platform's default font pairing as the Platform theme page shows it (needs a session). */
+/** GET /api/platform-font. The platform's default font pairing as the Platform accent page shows it (needs a session). */
 export async function GET(request: NextRequest): Promise<Response> {
   return proxyToBackend(request, "/api/admin/platform-font");
 }

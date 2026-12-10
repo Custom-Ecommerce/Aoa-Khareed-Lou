@@ -1,5 +1,5 @@
 /* Sprint 15 phase 4: the marketing site's type and spacing scale. Imported by the marketing root layout only; a seller's store never gets it.
-   Every colour comes from the active platform theme; every face, size, weight and line height of the headings comes from the active font pairing
+   Every colour comes from the active platform accent; every face, size, weight and line height of the headings comes from the active font pairing
    (packages/design-tokens/src/fonts.ts, phase 5).
 
    Type:    --type-display, -h1, -h2, -h3, -body of the pairing; lead 18 to 20 px. Text runs at most 60ch (about 70 characters).
@@ -21,8 +21,16 @@
     font-family: var(--font-heading);
     font-weight: var(--heading-weight);
     font-variant-numeric: lining-nums;
+    font-synthesis-weight: none;
     text-wrap: balance;
     overflow-wrap: break-word;
+  }
+
+  /* Phase 6: section titles take the title face. For a display-only pairing (Cinzel: capitals for short titles; Rozha One: one weight) that is Plus Jakarta Sans. */
+  .mk-h2,
+  .mk-h3 {
+    font-family: var(--font-title);
+    font-weight: var(--title-weight);
   }
 
   .mk-display {
@@ -40,13 +48,13 @@
   .mk-h2 {
     font-size: var(--type-h2);
     line-height: calc(var(--heading-leading) + 0.06);
-    letter-spacing: var(--heading-tracking);
+    letter-spacing: var(--title-tracking);
   }
 
   .mk-h3 {
     font-size: var(--type-h3);
     line-height: 1.35;
-    letter-spacing: var(--heading-tracking);
+    letter-spacing: var(--title-tracking);
   }
 
   .mk-lead {

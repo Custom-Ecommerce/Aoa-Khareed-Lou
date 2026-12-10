@@ -1,4 +1,4 @@
-import { DEFAULT_THEME_ID, THEME_IDS, isThemeId, type ThemeId } from '@markaz/design-tokens';
+import { DEFAULT_THEME_ID, THEME_IDS, isThemeId, normalizeThemeId, type ThemeId } from '@markaz/design-tokens';
 import type { Doc } from '@/lib/admin-stores';
 import { User, writeAuditLog } from '@/lib/workspace';
 
@@ -6,7 +6,7 @@ import { User, writeAuditLog } from '@/lib/workspace';
  * Sprint 15a: the platform theme (platform.theme in the platform settings document). Which of the four themes in @markaz/design-tokens the seller portal,
  * the admin console and the marketing site use by default. A user's own choice (cookie) still wins in the browser.
  *
- * The id is checked against the whitelist before every write; a stored value that is not on it (a theme removed later) reads as the default.
+ * The id is checked against the whitelist before every write; a stored value that is not on it reads as its replacement when it has one (amber-minimal: claude, see LEGACY_THEME_IDS), else as the default.
  */
 
 export const THEME_FIELD = 'platform';
@@ -25,18 +25,21 @@ export interface ThemeView {
 }
 
 /** The stored object read safely: any shape, never throws. */
-export function readStoredTheme(raw: unknown): { theme: ThemeId; isDefault: boolean; updatedBy: string | null; updatedAt: string | null } {
+export function readStoredTheme(raw: unknown): { theme: ThemeId; isDefault: boolean; legacy: string | null; updatedBy: string | null; updatedAt: string | null } {
   const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
-  const theme = isThemeId(stored.theme) ? stored.theme : null;
+  // A removed accent (amber-minimal) reads as its replacement (claude), so the console shows what visitors really see.
+  const theme = normalizeThemeId(stored.theme);
   return {
     theme: theme ?? DEFAULT_THEME_ID,
     isDefault: theme === null,
+    /** The removed id that is stored (amber-minimal) when the shown accent comes from it, so saving the replacement still writes and migrates it. */
+    legacy: theme !== null && !isThemeId(stored.theme) ? String(stored.theme) : null,
     updatedBy: typeof stored.updatedBy === 'string' && /^[0-9a-fA-F]{24}$/.test(stored.updatedBy) ? stored.updatedBy : null,
     updatedAt: typeof stored.updatedAt === 'string' ? stored.updatedAt : null,
   };
 }
 
-/** Checks the request body. A theme that is not one of the four is a field error (422), never stored. */
+/** Checks the request body. An accent that is not one of the three is a field error (422), never stored. */
 export function parseThemeUpdate(raw: unknown): { ok: true; theme: ThemeId; reason: string | null } | { ok: false; issues: Array<{ path: string; message: string }> } {
   const body = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
   const issues: Array<{ path: string; message: string }> = [];

@@ -48,7 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Audit log", href: "/audit", icon: "audit", status: "live", capability: "audit.read" },
       { label: "Settings", href: "/settings", icon: "settings", status: "live", capability: "settings.read" },
       // Sprint 15a: the platform default theme (named "Platform theme" so "Appearance" means the personal picker on the Account page). Everyone who may read the settings may see it; only an owner may change it.
-      { label: "Platform theme", href: "/settings/appearance", icon: "appearance", status: "live", capability: "settings.read" },
+      { label: "Platform accent", href: "/settings/appearance", icon: "appearance", status: "live", capability: "settings.read" },
       // S11-B9c (D-132). Everyone who may read the settings may see it; only an owner may change it.
       { label: "Platform banner", href: "/platform-banner", icon: "banner", status: "live", capability: "settings.read" },
       { label: "Admin users", href: "/users", icon: "sellers", status: "live", capability: "users.manage" },

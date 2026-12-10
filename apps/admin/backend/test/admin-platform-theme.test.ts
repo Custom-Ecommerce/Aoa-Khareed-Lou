@@ -79,7 +79,7 @@ async function send(method: 'GET' | 'PUT', payload?: unknown, bearer = true): Pr
 
 test('nothing saved yet: the default theme, marked as default', async () => {
   const view = await (await send('GET')).json();
-  assert.equal(view.theme, 'amber-minimal');
+  assert.equal(view.theme, 'claude');
   assert.equal(view.isDefault, true);
   assert.equal(view.canEdit, true);
 });
@@ -105,7 +105,7 @@ test('a saved theme is stored under platform.theme, audited, and read back', asy
   assert.equal(updates[0].update.$set.platform.updatedBy, ADMIN);
   assert.equal(audits.length, 1);
   assert.equal(audits[0][0], 'platform_theme.update');
-  assert.deepEqual(audits[0][4], { reason: 'brand refresh', before: 'amber-minimal', after: 'caffeine' });
+  assert.deepEqual(audits[0][4], { reason: 'brand refresh', before: 'claude', after: 'caffeine' });
   const view = await (await send('GET')).json();
   assert.equal(view.theme, 'caffeine');
   assert.equal(view.isDefault, false);
@@ -139,10 +139,23 @@ test('if the audit entry cannot be written, the theme is put back and the call f
 });
 
 test('parse, read and next are plain functions: a stored value off the whitelist reads as the default', () => {
-  assert.deepEqual(readStoredTheme({ theme: 'gone-theme' }).theme, 'amber-minimal');
+  assert.deepEqual(readStoredTheme({ theme: 'gone-theme' }).theme, 'claude');
   assert.equal(readStoredTheme(undefined).isDefault, true);
   assert.equal(readStoredTheme({ theme: 'claude', updatedBy: 'not-an-id' }).updatedBy, null);
   assert.equal(parseThemeUpdate({ theme: 'claude', reason: '  hi  ' }).ok, true);
   assert.equal(parseThemeUpdate({ theme: 'claude', reason: 'x'.repeat(301) }).ok, false);
   assert.deepEqual(nextTheme('claude', ADMIN, new Date('2026-12-06T00:00:00Z')), { theme: 'claude', updatedBy: ADMIN, updatedAt: '2026-12-06T00:00:00.000Z' });
+});
+
+test('phase 6: a stored amber-minimal reads as claude; saving claude still writes it, so the stored value is migrated, and the audit names the old id', async () => {
+  assert.deepEqual([readStoredTheme({ theme: 'amber-minimal' }).theme, readStoredTheme({ theme: 'amber-minimal' }).legacy], ['claude', 'amber-minimal']);
+  assert.equal(readStoredTheme({ theme: 'claude' }).legacy, null);
+  assert.equal(readStoredTheme({ theme: 'gone-theme' }).legacy, null);
+  doc!.platform = { theme: 'amber-minimal' };
+  assert.equal((await (await send('GET')).json()).theme, 'claude');
+  assert.equal((await send('PUT', { theme: 'claude' })).status, 200);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].update.$set.platform.theme, 'claude');
+  assert.deepEqual(audits[0][4], { reason: null, before: 'amber-minimal', after: 'claude' });
+  assert.equal((await send('PUT', { theme: 'amber-minimal' })).status, 422, 'never stored again');
 });

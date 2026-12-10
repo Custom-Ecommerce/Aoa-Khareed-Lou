@@ -65,7 +65,7 @@ export async function PUT(request: Request): Promise<Response> {
     const id = String(found._id);
     const previous = found[THEME_FIELD];
     const before = readStoredTheme(previous);
-    if (before.theme === parsed.theme && !before.isDefault) return await view(previous, admin);
+    if (before.theme === parsed.theme && !before.isDefault && before.legacy === null) return await view(previous, admin);
 
     const next = nextTheme(parsed.theme, admin.userId, new Date());
     const applied = (await PlatformSettingsModel.findOneAndUpdate({ _id: id } as never, { $set: { [THEME_FIELD]: next } } as never, { new: true })
@@ -74,7 +74,7 @@ export async function PUT(request: Request): Promise<Response> {
     if (!applied) throw new AdminHttpError(404, NOT_SET_UP_MESSAGE);
 
     try {
-      await themeSteps.audit('platform_theme.update', 'platformSettings', id, admin.userId, { reason: parsed.reason, before: before.theme, after: parsed.theme });
+      await themeSteps.audit('platform_theme.update', 'platformSettings', id, admin.userId, { reason: parsed.reason, before: before.legacy ?? before.theme, after: parsed.theme });
     } catch (err) {
       const reverted = await PlatformSettingsModel.updateOne({ _id: id } as never, themeRevert(previous) as never).then(
         (r) => r.matchedCount === 1,

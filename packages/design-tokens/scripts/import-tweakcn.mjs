@@ -2,7 +2,7 @@
 // The values are copied untouched. Only the selectors change: :root -> [data-theme="<id>"], .dark -> [data-theme="<id>"].dark.
 // Font families are NOT copied: fonts are a separate axis (src/fonts.ts), a colour theme never dictates them.
 //
-// Usage:  node scripts/import-tweakcn.mjs <dir with amber-minimal.json caffeine.json candyland.json claude.json>
+// Usage:  node scripts/import-tweakcn.mjs <dir with caffeine.json candyland.json claude.json>
 // Fetch the JSON with curl (https://tweakcn.com/r/themes/<id>.json) into a scratch folder. Do NOT run `shadcn add <theme>` in an app: it overwrites :root.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ if (!source) {
   console.error('usage: node scripts/import-tweakcn.mjs <dir with the four registry JSON files>');
   process.exit(1);
 }
-const IDS = ['amber-minimal', 'caffeine', 'candyland', 'claude'];
+const IDS = ['caffeine', 'candyland', 'claude'];
 
 function block(selector, vars) {
   const lines = Object.entries(vars).filter(([name]) => !name.startsWith('font-')).map(([name, value]) => `  --${name}: ${value};`);

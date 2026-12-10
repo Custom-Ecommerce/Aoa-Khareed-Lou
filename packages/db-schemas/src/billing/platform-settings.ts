@@ -42,7 +42,7 @@ const storefrontBannerSchema = new Schema(
 
 /**
  * Sprint 15a: the platform look. `theme` is one of the ids in @markaz/design-tokens (the admin backend checks the whitelist before every write; the
- * seller backend falls back to the default for anything else). Missing means the default, amber-minimal.
+ * seller backend falls back to the default for anything else). Missing means the default, claude. A removed id stored before (amber-minimal) is read as its replacement (LEGACY_THEME_IDS).
  */
 const platformLookSchema = new Schema(
   {
@@ -56,7 +56,7 @@ const platformLookSchema = new Schema(
 
 /**
  * Sprint 15 phase 5: the platform's default font pairing, one of the ids in @markaz/design-tokens (checked by the admin backend before every write; anything
- * else reads as the default, classic). Its own field, not inside `platform`: a theme save replaces that whole object.
+ * else reads as its replacement, classic as playfair and editorial as lora, or as the default, playfair). Its own field, not inside `platform`: a theme save replaces that whole object.
  */
 const platformFontSchema = new Schema(
   {

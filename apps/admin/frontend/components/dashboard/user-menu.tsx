@@ -97,7 +97,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
             Account
           </Link>
           <div role="separator" className="-mx-1 my-1 h-px bg-border" />
-          <p id="theme-menu-label" className="px-2 py-1 text-xs font-medium text-muted-foreground">Appearance</p>
+          <p id="theme-menu-label" className="px-2 py-1 text-xs font-medium text-muted-foreground">Accent</p>
           <div role="radiogroup" aria-labelledby="theme-menu-label" className="flex flex-col">
             {THEMES.map((option) => (
               <button

@@ -84,7 +84,7 @@ export function UserMenu({ user }: { user: DashboardUser }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+          <DropdownMenuLabel>Accent</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuRadioGroup
           value={themeId}

@@ -1,12 +1,12 @@
 // Generates the two files that are copies of theme values, so nothing is typed twice:
-//   themes/default.css            amber-minimal on :root when <html> has no data-theme (a copy of amber upstream + overrides + derived, other selectors)
-//   src/swatches.generated.ts     the 5 preview swatches per theme and mode for the admin picker
+//   themes/default.css            claude on :root when <html> has no data-theme (a copy of claude upstream + overrides + derived, other selectors)
+//   src/swatches.generated.ts     the 5 preview swatches per accent and mode for the admin picker
 // Run: node scripts/build.mjs   (add --check to fail when a generated file is out of date; the unit tests do)
 import fs from 'node:fs';
 import path from 'node:path';
 import { PACKAGE_ROOT, THEME_IDS, loadTheme, withDerived, parseBlocks } from './load-themes.mjs';
 
-const DEFAULT_ID = 'amber-minimal';
+const DEFAULT_ID = 'claude';
 export const SWATCH_TOKENS = ['background', 'foreground', 'primary', 'secondary', 'accent'];
 
 function block(selector, vars) {

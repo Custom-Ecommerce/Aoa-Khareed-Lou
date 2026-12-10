@@ -80,21 +80,21 @@ async function send(method: 'GET' | 'PUT', payload?: unknown, bearer = true): Pr
   return route[method](request);
 }
 
-test('nothing saved yet: classic, marked as default', async () => {
+test('nothing saved yet: playfair, marked as default', async () => {
   const view = await (await send('GET')).json();
-  assert.deepEqual([view.font, view.isDefault, view.canEdit], ['classic', true, true]);
+  assert.deepEqual([view.font, view.isDefault, view.canEdit], ['playfair', true, true]);
 });
 
 test('only the owner level may save (settings.appearance.write); operations may read', async () => {
   assert.equal((await send('GET', undefined, false)).status, 401);
-  assert.equal((await send('PUT', { font: 'bold' }, false)).status, 401);
+  assert.equal((await send('PUT', { font: 'cinzel' }, false)).status, 401);
   for (const other of ['finance', 'customer_support']) {
     level = other;
-    assert.equal((await send('PUT', { font: 'bold' })).status, 403, other);
+    assert.equal((await send('PUT', { font: 'cinzel' })).status, 403, other);
   }
   level = 'operations';
   assert.equal((await (await send('GET')).json()).canEdit, false);
-  assert.equal((await send('PUT', { font: 'bold' })).status, 403);
+  assert.equal((await send('PUT', { font: 'cinzel' })).status, 403);
   assert.equal(updates.length, 0);
 });
 
@@ -103,19 +103,19 @@ test('the capability matrix allows an admin to write the platformFont field', ()
 });
 
 test('a saved pairing is stored under platformFont (the theme is left alone), audited, and read back', async () => {
-  assert.equal((await send('PUT', { font: 'editorial', reason: 'easier to read' })).status, 200);
+  assert.equal((await send('PUT', { font: 'lora', reason: 'easier to read' })).status, 200);
   assert.deepEqual(Object.keys(updates[0].update.$set), ['platformFont']);
-  assert.equal(updates[0].update.$set.platformFont.font, 'editorial');
+  assert.equal(updates[0].update.$set.platformFont.font, 'lora');
   assert.equal(updates[0].update.$set.platformFont.updatedBy, ADMIN);
   assert.deepEqual(doc!.platform, { theme: 'claude' });
   assert.equal(audits[0][0], 'platform_font.update');
-  assert.deepEqual(audits[0][4], { reason: 'easier to read', before: 'classic', after: 'editorial' });
+  assert.deepEqual(audits[0][4], { reason: 'easier to read', before: 'playfair', after: 'lora' });
   const view = await (await send('GET')).json();
-  assert.deepEqual([view.font, view.isDefault, view.updatedBy], ['editorial', false, 'Olive']);
+  assert.deepEqual([view.font, view.isDefault, view.updatedBy], ['lora', false, 'Olive']);
 });
 
 test('a pairing that is not on the whitelist is 422 and nothing is written', async () => {
-  for (const font of ['inter', 'Classic', '', 7, null, { $ne: 1 }]) {
+  for (const font of ['inter', 'Playfair', 'classic', 'bold', '', 7, null, { $ne: 1 }]) {
     const response = await send('PUT', { font });
     assert.equal(response.status, 422, JSON.stringify(font));
     assert.equal((await response.json()).issues[0].path, 'font');
@@ -125,38 +125,50 @@ test('a pairing that is not on the whitelist is 422 and nothing is written', asy
 });
 
 test('saving the same pairing again writes nothing', async () => {
-  await send('PUT', { font: 'modern' });
-  await send('PUT', { font: 'modern' });
+  await send('PUT', { font: 'corben' });
+  await send('PUT', { font: 'corben' });
   assert.equal(updates.length, 1);
   assert.equal(audits.length, 1);
 });
 
 test('if the audit entry cannot be written, the pairing is put back and the call fails', async () => {
   auditFails = true;
-  const response = await send('PUT', { font: 'friendly' });
+  const response = await send('PUT', { font: 'rozha' });
   assert.equal(response.status, 500);
   assert.equal((await response.json()).error, FONT_NOT_RECORDED);
   assert.equal(doc!.platformFont, undefined);
 
-  doc!.platformFont = { font: 'bold' };
-  assert.equal((await send('PUT', { font: 'friendly' })).status, 500);
-  assert.deepEqual(doc!.platformFont, { font: 'bold' });
+  doc!.platformFont = { font: 'cinzel' };
+  assert.equal((await send('PUT', { font: 'rozha' })).status, 500);
+  assert.deepEqual(doc!.platformFont, { font: 'cinzel' });
 
   revertFails = true;
-  const stuck = await send('PUT', { font: 'modern' });
+  const stuck = await send('PUT', { font: 'corben' });
   assert.equal((await stuck.json()).error, FONT_NOT_UNDONE);
 });
 
 test('no settings document is 404', async () => {
   doc = null;
   assert.equal((await send('GET')).status, 404);
-  assert.equal((await send('PUT', { font: 'bold' })).status, 404);
+  assert.equal((await send('PUT', { font: 'cinzel' })).status, 404);
 });
 
 test('parse, read and next are plain functions', () => {
-  assert.equal(readStoredFont({ font: 'gone' }).font, 'classic');
+  assert.equal(readStoredFont({ font: 'gone' }).font, 'playfair');
   assert.equal(readStoredFont(undefined).isDefault, true);
-  assert.equal(readStoredFont({ font: 'bold', updatedBy: 'not-an-id' }).updatedBy, null);
-  assert.equal(parseFontUpdate({ font: 'bold', reason: 'x'.repeat(301) }).ok, false);
-  assert.deepEqual(nextFont('bold', ADMIN, new Date('2026-12-08T00:00:00Z')), { font: 'bold', updatedBy: ADMIN, updatedAt: '2026-12-08T00:00:00.000Z' });
+  assert.equal(readStoredFont({ font: 'cinzel', updatedBy: 'not-an-id' }).updatedBy, null);
+  assert.equal(parseFontUpdate({ font: 'cinzel', reason: 'x'.repeat(301) }).ok, false);
+  assert.deepEqual(nextFont('cinzel', ADMIN, new Date('2026-12-08T00:00:00Z')), { font: 'cinzel', updatedBy: ADMIN, updatedAt: '2026-12-08T00:00:00.000Z' });
+});
+
+test('phase 6: a stored pairing of phase 5 reads as its replacement or the default; saving it migrates the stored value', async () => {
+  assert.deepEqual([readStoredFont({ font: 'classic' }).font, readStoredFont({ font: 'classic' }).legacy], ['playfair', 'classic']);
+  assert.deepEqual([readStoredFont({ font: 'editorial' }).font, readStoredFont({ font: 'editorial' }).legacy], ['lora', 'editorial']);
+  assert.deepEqual([readStoredFont({ font: 'bold' }).font, readStoredFont({ font: 'bold' }).isDefault, readStoredFont({ font: 'bold' }).legacy], ['playfair', true, null]);
+  doc!.platformFont = { font: 'editorial' };
+  assert.equal((await (await send('GET')).json()).font, 'lora');
+  assert.equal((await send('PUT', { font: 'lora' })).status, 200);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].update.$set.platformFont.font, 'lora');
+  assert.deepEqual(audits[0][4], { reason: null, before: 'editorial', after: 'lora' });
 });

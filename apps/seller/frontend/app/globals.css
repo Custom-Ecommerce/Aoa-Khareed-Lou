@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 /* Sprint 15a: ALL colour, radius, shadow and font tokens (and the Tailwind mapping of them) now come from the platform themes in packages/design-tokens.
-   Which theme applies is set on <html data-theme="..."> by app/layout.tsx; with no data-theme, amber-minimal. Do not add :root colour values here. */
+   Which theme applies is set on <html data-theme="..."> by app/layout.tsx; with no data-theme, claude (the default accent). Do not add :root colour values here. */
 @import "@markaz/design-tokens/css/portal.css";
 
 @custom-variant dark (&:is(.dark *));

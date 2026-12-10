@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Sprint 15a: <html data-theme="..."> is written on the server (user cookie mz-theme > the platform default > amber-minimal), so there is no flash of
- * another theme. The font pairing (data-font, cookie mz-font > platform default > classic) is written the same way. Both live in packages/design-tokens.
+ * Sprint 15a: <html data-theme="..."> is written on the server (user cookie mz-theme > the platform default > claude), so there is no flash of
+ * another theme. The font pairing (data-font, cookie mz-font > platform default > playfair) is written the same way. Both live in packages/design-tokens.
  */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme, dark, font, motion, platform } = await resolveHtmlTheme();

@@ -360,7 +360,7 @@ export function updatePlatformTheme(theme: ThemeId): Promise<AdminPlatformTheme>
   return call("/api/platform-theme", platformThemeParser, { method: "PUT", body: JSON.stringify({ theme }) });
 }
 
-/** Sprint 15 phase 5: the platform's default font pairing (Settings, Platform theme). */
+/** Sprint 15 phase 5: the platform's default font pairing (Settings, Platform accent). */
 export interface AdminPlatformFont {
   font: FontId;
   /** True when nobody has saved a pairing yet. */

@@ -414,10 +414,13 @@ test('THEME SCRIPT: the user\'s cookie wins over the platform default, with no c
   assert.deepEqual(bootWith('mz-theme=caffeine.dark.extra'), { theme: null, dark: false });
   assert.deepEqual(bootWith('mz-theme=' + 'x'.repeat(60)), { theme: null, dark: false });
   assert.deepEqual(bootWith('mz-theme=%E0%A4%A'), { theme: null, dark: false }, 'a cookie that cannot be decoded is ignored, never thrown');
+  // Phase 6: amber-minimal was removed; a cookie that still names it shows claude. Names of object members are never ids.
+  assert.deepEqual(bootWith('mz-theme=amber-minimal.dark'), { theme: 'claude', dark: true });
+  assert.deepEqual(bootWith('mz-theme=toString.dark'), { theme: null, dark: true });
 });
 
 test('the theme script agrees with the platform parser for every combination (so the server and the browser can never disagree)', () => {
-  for (const theme of ['', 'amber-minimal', 'caffeine', 'candyland', 'claude', 'nope']) {
+  for (const theme of ['', 'amber-minimal', 'caffeine', 'candyland', 'claude', 'nope', 'constructor']) {
     for (const mode of ['', 'light', 'dark', 'system', 'nope']) {
       const value = theme + '.' + mode;
       const expected = parseThemeCookie(value);

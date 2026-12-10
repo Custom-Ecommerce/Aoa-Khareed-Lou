@@ -15,7 +15,7 @@ import { ApiError, getPlatformTheme, updatePlatformTheme, type AdminPlatformThem
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { cn } from "@/lib/utils";
 
-/** Five swatches of one mode, in the order background, foreground, primary, secondary, accent. The colours are the theme's own real tokens (packages/design-tokens). */
+/** Five swatches of one mode, in the order background, foreground, primary, secondary, accent. The colours are the accent's own real tokens (packages/design-tokens). */
 function SwatchRow({ label, colors }: { label: string; colors: readonly string[] }) {
   return (
     <div className="flex items-center gap-2">
@@ -29,7 +29,7 @@ function SwatchRow({ label, colors }: { label: string; colors: readonly string[]
   );
 }
 
-function ThemeCard({ theme, selected, current, disabled, onSelect }: { theme: ThemeInfo; selected: boolean; current: boolean; disabled: boolean; onSelect: () => void }) {
+function AccentCard({ theme, selected, current, disabled, onSelect }: { theme: ThemeInfo; selected: boolean; current: boolean; disabled: boolean; onSelect: () => void }) {
   return (
     <label
       className={cn(
@@ -76,10 +76,10 @@ function AppearanceBody({ initial }: { initial: AdminPlatformTheme }) {
       const next = await updatePlatformTheme(choice);
       setSaved(next);
       setChoice(next.theme);
-      toast.success("Default theme saved. It reaches everyone within about a minute.");
+      toast.success("Default accent saved. It reaches everyone within about a minute.");
       router.refresh();
     } catch (err) {
-      setProblem(err instanceof ApiError ? err.message : "The theme could not be saved. Try again.");
+      setProblem(err instanceof ApiError ? err.message : "The accent could not be saved. Try again.");
     } finally {
       setSaving(false);
     }
@@ -95,13 +95,13 @@ function AppearanceBody({ initial }: { initial: AdminPlatformTheme }) {
     >
       {!saved.canEdit ? (
         <p role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
-          Only an owner can change the platform theme. You can see which one is in use.
+          Only an owner can change the platform accent. You can see which one is in use.
         </p>
       ) : null}
-      <fieldset className="grid gap-4 sm:grid-cols-2" disabled={saving}>
-        <legend className="sr-only">Platform theme</legend>
+      <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" disabled={saving}>
+        <legend className="sr-only">Platform accent</legend>
         {THEMES.map((theme) => (
-          <ThemeCard key={theme.id} theme={theme} selected={choice === theme.id} current={saved.theme === theme.id} disabled={!saved.canEdit || saving} onSelect={() => setChoice(theme.id)} />
+          <AccentCard key={theme.id} theme={theme} selected={choice === theme.id} current={saved.theme === theme.id} disabled={!saved.canEdit || saving} onSelect={() => setChoice(theme.id)} />
         ))}
       </fieldset>
 
@@ -122,7 +122,7 @@ function AppearanceBody({ initial }: { initial: AdminPlatformTheme }) {
           </Button>
         ) : null}
         <p className="text-sm text-muted-foreground">
-          {saved.isDefault ? "No theme has been saved yet; Amber Minimal is in use." : saved.updatedAt !== null ? `Last changed ${new Date(saved.updatedAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })}${saved.updatedBy !== null ? " by " + saved.updatedBy : ""}.` : ""}
+          {saved.isDefault ? "No accent has been saved yet; Claude, the default, is in use." : saved.updatedAt !== null ? `Last changed ${new Date(saved.updatedAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })}${saved.updatedBy !== null ? " by " + saved.updatedBy : ""}.` : ""}
         </p>
       </div>
     </form>
@@ -131,7 +131,7 @@ function AppearanceBody({ initial }: { initial: AdminPlatformTheme }) {
 
 function AppearanceSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading the themes">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading the accents">
       {THEMES.map((theme) => (
         <Skeleton key={theme.id} className="h-36 w-full rounded-xl" />
       ))}
@@ -139,17 +139,17 @@ function AppearanceSkeleton() {
   );
 }
 
-/** /settings/appearance: the platform's default colour theme and font pairing. A user's own choice (in the account menu) still wins for that user. */
+/** /settings/appearance: the platform's default accent (colour scheme) and font pairing. A user's own choice (in the account menu) still wins for that user. */
 export function AppearanceView() {
   const { data, error, refetch } = useAdminFetch((signal) => getPlatformTheme(signal), []);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
-        title="Platform theme"
-        description="The default look of the seller portal, this console and the marketing site. Seller stores keep their own themes. Anyone can still pick another theme or font for themselves from their account menu."
+        title="Platform accent"
+        description="The default colours and fonts of the seller portal, this console and the marketing site. Seller stores keep their own storefront themes. Anyone can still pick another accent or font for themselves from their account menu."
       />
-      <h2 className="font-heading text-xl font-semibold">Colour theme</h2>
+      <h2 className="font-heading text-xl font-semibold">Accent</h2>
       {data !== null ? (
         <AppearanceBody initial={data} />
       ) : error !== null ? (

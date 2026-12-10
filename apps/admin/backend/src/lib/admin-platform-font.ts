@@ -1,4 +1,4 @@
-import { DEFAULT_FONT_ID, FONT_IDS, isFontId, type FontId } from '@markaz/design-tokens';
+import { DEFAULT_FONT_ID, FONT_IDS, isFontId, normalizeFontId, type FontId } from '@markaz/design-tokens';
 import type { Doc } from '@/lib/admin-stores';
 import { writeAuditLog } from '@/lib/workspace';
 
@@ -17,12 +17,15 @@ export const FONT_NOT_UNDONE = 'The font could not be recorded, and the change c
 export const fontSteps = { audit: writeAuditLog };
 
 /** The stored object read safely: any shape, never throws. */
-export function readStoredFont(raw: unknown): { font: FontId; isDefault: boolean; updatedBy: string | null; updatedAt: string | null } {
+export function readStoredFont(raw: unknown): { font: FontId; isDefault: boolean; legacy: string | null; updatedBy: string | null; updatedAt: string | null } {
   const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
-  const font = isFontId(stored.font) ? stored.font : null;
+  // A pairing removed in phase 6 reads as its replacement (classic: playfair, editorial: lora) or as the default.
+  const font = normalizeFontId(stored.font);
   return {
     font: font ?? DEFAULT_FONT_ID,
     isDefault: font === null,
+    /** The removed id that is stored (classic, editorial) when the shown pairing comes from it, so saving the replacement still writes and migrates it. */
+    legacy: font !== null && !isFontId(stored.font) ? String(stored.font) : null,
     updatedBy: typeof stored.updatedBy === 'string' && /^[0-9a-fA-F]{24}$/.test(stored.updatedBy) ? stored.updatedBy : null,
     updatedAt: typeof stored.updatedAt === 'string' ? stored.updatedAt : null,
   };

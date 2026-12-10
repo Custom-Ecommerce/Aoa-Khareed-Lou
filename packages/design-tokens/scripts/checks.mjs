@@ -1,4 +1,4 @@
-// The contrast and token checks for the four platform themes x light/dark (8 token sets), run on the tokens that REALLY render
+// The contrast and token checks for the platform accents x light/dark (6 token sets: caffeine, candyland, claude), run on the tokens that REALLY render
 // (upstream + overrides + derived aliases, resolved the way the browser does). Anything missing or unreadable is a failure, never a pass.
 import { THEME_IDS, REQUIRED_COLOR_TOKENS, REQUIRED_OTHER_TOKENS, loadTheme, withDerived } from './load-themes.mjs';
 import { resolveColor, contrast, deltaE } from './color.mjs';

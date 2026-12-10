@@ -2,7 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import {
-  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, isFontId, isThemeId, parseMotionCookie, resolveFont, themeHtmlAttributes, type FontId,
+  DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, normalizeFontId, normalizeThemeId, parseMotionCookie, resolveFont, themeHtmlAttributes, type FontId,
   type MotionChoice, type ThemeId,
 } from "@markaz/design-tokens";
 
@@ -31,8 +31,8 @@ export async function loadPlatformAppearance(): Promise<PlatformAppearance> {
     if (!response.ok) return fallback;
     const body = (await response.json()) as { data?: { theme?: unknown; font?: unknown } };
     return {
-      theme: isThemeId(body?.data?.theme) ? body.data.theme : DEFAULT_THEME_ID,
-      font: isFontId(body?.data?.font) ? body.data.font : DEFAULT_FONT_ID,
+      theme: normalizeThemeId(body?.data?.theme) ?? DEFAULT_THEME_ID,
+      font: normalizeFontId(body?.data?.font) ?? DEFAULT_FONT_ID,
     };
   } catch {
     return fallback;
@@ -49,7 +49,7 @@ export interface HtmlAppearance {
   platform: PlatformAppearance;
 }
 
-/** What <html> gets: data-theme and data-font (user cookie > platform default > amber-minimal / classic), the platform's own, and the dark class for an explicit dark choice. */
+/** What <html> gets: data-theme and data-font (user cookie > platform default > claude / playfair), the platform's own, and the dark class for an explicit dark choice. */
 export async function resolveHtmlTheme(): Promise<HtmlAppearance> {
   const jar = await cookies();
   const platform = await loadPlatformAppearance();

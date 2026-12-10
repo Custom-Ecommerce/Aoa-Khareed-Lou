@@ -1,6 +1,6 @@
 import "server-only";
 
-import { DEFAULT_FONT_ID, DEFAULT_THEME_ID, isFontId, isThemeId, type FontId, type ThemeId } from "@markaz/design-tokens";
+import { DEFAULT_FONT_ID, DEFAULT_THEME_ID, normalizeFontId, normalizeThemeId, type FontId, type ThemeId } from "@markaz/design-tokens";
 
 /** Cache tag of the platform appearance read. A change by an admin is picked up within the TTL (the backend and this read both keep it a minute). */
 export const PLATFORM_THEME_TAG = "platform-theme";
@@ -27,8 +27,8 @@ export async function loadPlatformAppearance(): Promise<PlatformAppearance> {
     if (!response.ok) return fallback;
     const body = (await response.json()) as { data?: { theme?: unknown; font?: unknown } };
     return {
-      theme: isThemeId(body?.data?.theme) ? body.data.theme : DEFAULT_THEME_ID,
-      font: isFontId(body?.data?.font) ? body.data.font : DEFAULT_FONT_ID,
+      theme: normalizeThemeId(body?.data?.theme) ?? DEFAULT_THEME_ID,
+      font: normalizeFontId(body?.data?.font) ?? DEFAULT_FONT_ID,
     };
   } catch {
     return fallback;

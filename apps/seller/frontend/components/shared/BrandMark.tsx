@@ -3,7 +3,7 @@ import Link from "next/link";
 import React from "react";
 
 /**
- * BrandMark: primary tile "M" + Poppins wordmark.
+ * BrandMark: primary tile "M" + a wordmark in the heading face.
  *
  * Blueprint §3.2: appears in AuthShell top bar (left) and AppSidebar header.
  * Collapses to the "M" tile only when the sidebar is in icon mode (hide the

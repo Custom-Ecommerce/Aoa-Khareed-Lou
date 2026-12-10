@@ -66,7 +66,7 @@ export async function PUT(request: Request): Promise<Response> {
     const id = String(found._id);
     const previous = found[FONT_FIELD];
     const before = readStoredFont(previous);
-    if (before.font === parsed.font && !before.isDefault) return await view(previous, admin);
+    if (before.font === parsed.font && !before.isDefault && before.legacy === null) return await view(previous, admin);
 
     const next = nextFont(parsed.font, admin.userId, new Date());
     const applied = (await PlatformSettingsModel.findOneAndUpdate({ _id: id } as never, { $set: { [FONT_FIELD]: next } } as never, { new: true })
@@ -75,7 +75,7 @@ export async function PUT(request: Request): Promise<Response> {
     if (!applied) throw new AdminHttpError(404, NOT_SET_UP_MESSAGE);
 
     try {
-      await fontSteps.audit('platform_font.update', 'platformSettings', id, admin.userId, { reason: parsed.reason, before: before.font, after: parsed.font });
+      await fontSteps.audit('platform_font.update', 'platformSettings', id, admin.userId, { reason: parsed.reason, before: before.legacy ?? before.font, after: parsed.font });
     } catch (err) {
       const reverted = await PlatformSettingsModel.updateOne({ _id: id } as never, fontRevert(previous) as never).then(
         (r) => r.matchedCount === 1,

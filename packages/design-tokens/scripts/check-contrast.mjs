@@ -1,6 +1,7 @@
 // pnpm --filter @markaz/design-tokens check:contrast
-// Fails (exit 1) if any of the 4 themes x light/dark misses a required token or a contrast target. Reads the real theme files; there is no copy of the numbers here.
+// Fails (exit 1) if any of the accents x light/dark misses a required token or a contrast target. Reads the real theme files; there is no copy of the numbers here.
 import { runChecks } from './checks.mjs';
+import { THEME_IDS } from './load-themes.mjs';
 
 const { rows, failures, checked } = runChecks();
 const table = process.argv.includes('--table');
@@ -17,4 +18,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error('  - ' + f);
   process.exit(1);
 }
-console.log(`check:contrast OK: ${checked} checks, 4 themes x light/dark`);
+console.log(`check:contrast OK: ${checked} checks, ${THEME_IDS.length} accents x light/dark`);

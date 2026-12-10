@@ -14,7 +14,7 @@ const THEME_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=60, stale-while-
 /**
  * GET /api/storefront/v1/platform-theme (Sprint 15a)
  *
- * Public: no session, no store. { data: { theme, font } }: the ids of the platform's default theme and (phase 5) font pairing (amber-minimal and classic
+ * Public: no session, no store. { data: { theme, font } }: the ids of the platform's default accent and (phase 5) font pairing (claude and playfair
  * when nobody chose one, or when the setting cannot be read: the answer is always usable). Nothing else about the platform leaves.
  *
  *   429 RATE_LIMITED
