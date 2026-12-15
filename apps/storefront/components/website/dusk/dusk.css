@@ -134,8 +134,4 @@
 .cA-close .cx-lead { margin-inline: auto; }
 .cA-night .cx-small { opacity: 0.86; margin-top: 1rem; }
 .cA-night-button { min-height: 3.75rem; padding-inline: 2.5rem; font-size: 1.1875rem; }
-.cA-footer { background: color-mix(in oklch, var(--foreground) 94%, var(--primary)); color: var(--background); }
-.dark .cA-footer { background: color-mix(in oklch, var(--background) 82%, var(--primary)); color: var(--foreground); }
-.cA-footer .cx-wordmark { color: color-mix(in oklch, var(--primary) 70%, var(--background)); }
-.dark .cA-footer .cx-wordmark { color: color-mix(in oklch, var(--primary) 80%, var(--foreground)); }
 

@@ -8,7 +8,7 @@ import type { SiteView } from "@/lib/site-content-chain";
 import { highlightsModel, isLinkLive, type HighlightRow } from "@/lib/site-view";
 import { cn } from "@/lib/utils";
 
-const PANEL = "w-full max-w-md rounded-xl border border-border bg-card p-5 sm:p-6";
+const PANEL = "mk-card w-full max-w-md rounded-xl border border-border bg-card p-5 sm:p-6";
 
 /** The message Markazify prepares, with the order's own values left as {names} (the same wording as the seller dashboard, English first). No order, name or amount is invented. */
 function CodWhatsappVisual() {

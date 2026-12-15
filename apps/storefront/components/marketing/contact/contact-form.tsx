@@ -82,7 +82,7 @@ export function ContactForm() {
 
   if (status.kind === "success") {
     return (
-      <div ref={successRef} tabIndex={-1} role="status" data-testid="contact-success" className="flex flex-col items-start gap-4 rounded-xl border border-border bg-card p-6 md:p-8">
+      <div ref={successRef} tabIndex={-1} role="status" data-testid="contact-success" className="mk-card flex flex-col items-start gap-4 rounded-xl border border-border bg-card p-6 md:p-8">
         <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Check className="size-6" aria-hidden="true" />
         </span>
@@ -105,7 +105,7 @@ export function ContactForm() {
       noValidate
       aria-busy={submitting}
       aria-label="Contact form"
-      className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 md:p-8"
+      className="mk-card flex flex-col gap-5 rounded-xl border border-border bg-card p-5 md:p-8"
     >
       <div>
         <label htmlFor="contact-name" className={LABEL}>

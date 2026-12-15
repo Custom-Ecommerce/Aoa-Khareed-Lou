@@ -1,0 +1,30 @@
+/* Sprint 15 phase 7, part C: the shared parts of every page (header, page title band, cards, comparison table, questions, footer) wearing the active website
+   theme. The homepage differs strongly between themes; these parts only change their surface, edge and rhythm, always from the accent's own tokens (no
+   colour literals), so the same component serves all three. The theme is <html data-site="...">; a theme preview sets it on a wrapper, hence the :is() pairs
+   for the dark mode. Every surface below is listed in packages/design-tokens/scripts/website-surfaces.mjs and checked for contrast in all accents and modes. */
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Dusk: soft, evening */
+[data-site="dusk"] .mk-page-header { background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 12%, var(--background)), var(--background)); }
+[data-site="dusk"] .mk-card { border-radius: 1.25rem; border-color: color-mix(in oklch, var(--foreground) 10%, transparent); }
+[data-site="dusk"] .mk-footer { background: color-mix(in oklch, var(--foreground) 94%, var(--primary)); color: var(--background); border-top-color: transparent; }
+:is(.dark [data-site="dusk"], .dark[data-site="dusk"]) .mk-footer { background: color-mix(in oklch, var(--background) 82%, var(--primary)); color: var(--foreground); }
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Editorial: paper and rules */
+[data-site="editorial"] .mk-header { border-bottom-color: color-mix(in oklch, var(--foreground) 22%, transparent); }
+[data-site="editorial"] .mk-page-header { border-bottom: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent); }
+[data-site="editorial"] .mk-page-header .mk-h1 { font-size: calc(var(--type-h1) * 1.12); max-width: 16ch; }
+[data-site="editorial"] .mk-card { border-radius: 0; border-inline: 0; border-bottom: 0; border-top: 2px solid var(--foreground); background: transparent; padding-inline: 0; }
+[data-site="editorial"] .mk-footer { background: color-mix(in oklch, var(--background) 90%, var(--accent)); border-top: 2px solid var(--foreground); }
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Playful 3D: chunky blocks */
+[data-site="playful"] .mk-header { border-bottom: 3px solid var(--foreground); }
+[data-site="playful"] .mk-page-header { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground); border-bottom: 3px solid var(--foreground); }
+[data-site="playful"] .mk-page-header p { color: inherit; opacity: 0.86; }
+[data-site="playful"] .mk-card { border: 3px solid var(--foreground); border-radius: 1.5rem; box-shadow: 6px 6px 0 0 var(--foreground); }
+[data-site="playful"] .mk-faq-list { border-top: 0; display: grid; gap: 0.75rem; }
+[data-site="playful"] .mk-faq { border: 3px solid var(--foreground); border-radius: 1.25rem; padding-inline: 1.25rem; background: var(--card); }
+[data-site="playful"] .mk-footer { background: var(--foreground); color: var(--background); border-top: 3px solid var(--foreground); }
+
+/* The footer's own text classes carry their own colour; on a coloured footer they take the footer's. */
+:is([data-site="dusk"], [data-site="playful"]) .mk-footer :is(a, p, span, button) { color: inherit; }
+:is([data-site="dusk"], [data-site="playful"]) .mk-footer :is(a, p:not(:first-child)) { opacity: 0.9; }

@@ -28,7 +28,7 @@ export async function FaqSection({ site }: { site: SiteView }) {
           ) : null}
         </div>
 
-        <div className="min-w-0 border-t border-border-strong">
+        <div className="mk-faq-list min-w-0 border-t border-border-strong">
           {items.map((faq, index) => (
             <details key={faq.id} open={index === 0} className="mk-faq group border-b border-border">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-medium text-foreground [&::-webkit-details-marker]:hidden">

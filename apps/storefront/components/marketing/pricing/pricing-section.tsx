@@ -8,7 +8,7 @@ import { toPlanCard } from "@/lib/plan-view";
 import { getSellerPortalUrl } from "@/lib/urls";
 import { cn } from "@/lib/utils";
 
-const NOTICE = "mk-body rounded-xl border border-border bg-card p-6 text-muted-foreground";
+const NOTICE = "mk-card mk-body rounded-xl border border-border bg-card p-6 text-muted-foreground";
 
 /**
  * The plan cards of /pricing. Sprint 15 phase 1: the plans, prices and feature lines are the real ones from the platform (lib/public-plans.ts), not typed copy. When
@@ -43,7 +43,7 @@ export async function PricingSection() {
         ) : (
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
             {cards.map((plan) => (
-              <li key={plan.key} className="mk-lift mk-hero-rise flex flex-col rounded-xl border border-border bg-card p-6">
+              <li key={plan.key} className="mk-card mk-lift mk-hero-rise flex flex-col rounded-xl border border-border bg-card p-6">
                 <h3 className="mk-h3 text-foreground">{plan.name}</h3>
 
                 <p className="mt-4 flex flex-wrap items-baseline gap-x-2">

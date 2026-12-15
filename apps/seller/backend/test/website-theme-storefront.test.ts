@@ -220,3 +220,24 @@ test('the preview does not write anything: its files import no write helper, no 
     assert.doesNotMatch(source, /revalidateTag|revalidatePath|method:\s*["'](POST|PUT|PATCH|DELETE)["']|fs\/promises|writeFile/, path);
   }
 });
+
+// ------------------------------------------------------------------------------------------------------------------------------ part C: the shared parts
+
+test('the shared parts of every page wear the theme: the stylesheet is loaded by the marketing layout and every hook class it styles is in a component', async () => {
+  assert.match(await read('app/(marketing)/layout.tsx'), /import "@\/components\/website\/pages\.css"/);
+  const css = await read('components/website/pages.css');
+  for (const id of WEBSITE_THEME_IDS) assert.ok(css.includes(`[data-site="${id}"]`), `pages.css has no rule for ${id}`);
+  const components = (await Promise.all((await files('components/marketing')).map(read))).join('\n');
+  for (const hook of ['mk-page-header', 'mk-footer', 'mk-card', 'mk-faq-list']) {
+    assert.ok(css.includes('.' + hook), `pages.css does not style .${hook}`);
+    assert.ok(components.includes(hook), `no component carries .${hook}`);
+  }
+});
+
+test('the shared stylesheet takes colours from tokens only and never leaves the marketing site: it is imported nowhere but the marketing layout', async () => {
+  const css = await read('components/website/pages.css');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
+  const importers: string[] = [];
+  for (const path of [...(await files('app')), ...(await files('components'))]) if (/pages\.css/.test(await read(path))) importers.push(path);
+  assert.deepEqual(importers, ['app/(marketing)/layout.tsx']);
+});

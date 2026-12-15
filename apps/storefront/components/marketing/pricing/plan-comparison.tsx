@@ -20,7 +20,7 @@ export async function PlanComparison() {
 
       <div data-testid="compare-list" className="flex flex-col gap-4 md:hidden">
         {rows.map((row) => (
-          <div key={row.label} className="rounded-xl border border-border bg-card p-4">
+          <div key={row.label} className="mk-card rounded-xl border border-border bg-card p-4">
             <h3 className="text-base font-semibold text-foreground">{row.label}</h3>
             <dl className="mt-2 divide-y divide-border">
               {row.values.map((value, index) => (
@@ -34,7 +34,7 @@ export async function PlanComparison() {
         ))}
       </div>
 
-      <div data-testid="compare-table" className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+      <div data-testid="compare-table" className="mk-card hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
         <table className="w-full border-collapse text-start text-base">
           <caption className="sr-only">Compare the plans: {plans.map((plan) => plan.name).join(", ")}</caption>
           <thead>

@@ -8,7 +8,7 @@ import { runWebsiteChecks } from '../scripts/checks.mjs';
 // @ts-expect-error plain .mjs files without types
 import { resolveColor, contrast } from '../scripts/color.mjs';
 // @ts-expect-error plain .mjs files without types
-import { WEBSITE_STYLESHEETS, WEBSITE_SURFACES } from '../scripts/website-surfaces.mjs';
+import { WEBSITE_PAGES_STYLESHEET, WEBSITE_STYLESHEETS, WEBSITE_SURFACES } from '../scripts/website-surfaces.mjs';
 import {
   DEFAULT_WEBSITE_THEME_ID, PLATFORM_APPEARANCE_TAG, THEME_IDS, WEBSITE_THEMES, WEBSITE_THEME_IDS, isWebsiteThemeId, normalizeWebsiteThemeId,
 } from '../src/index';
@@ -71,9 +71,12 @@ test('the guard really fails: a surface whose text is unreadable is reported (ne
 test('every surface of the table is really in the stylesheet of its theme, so the guard cannot drift from the CSS', () => {
   for (const id of WEBSITE_THEME_IDS) {
     const css = norm(fs.readFileSync(new URL('apps/storefront/' + WEBSITE_STYLESHEETS[id], REPO), 'utf8'));
+    const pages = norm(fs.readFileSync(new URL('apps/storefront/' + WEBSITE_PAGES_STYLESHEET, REPO), 'utf8'));
     assert.ok(WEBSITE_SURFACES[id].length >= 4, id);
     for (const surface of WEBSITE_SURFACES[id]) {
-      for (const line of [].concat(surface.source)) assert.ok(css.includes(norm(line)), `${id} / ${surface.name}: not found in ${WEBSITE_STYLESHEETS[id]}: ${line}`);
+      const where = surface.file === 'pages' ? pages : css;
+      const name = surface.file === 'pages' ? WEBSITE_PAGES_STYLESHEET : WEBSITE_STYLESHEETS[id];
+      for (const line of [].concat(surface.source)) assert.ok(where.includes(norm(line)), `${id} / ${surface.name}: not found in ${name}: ${line}`);
     }
   }
 });

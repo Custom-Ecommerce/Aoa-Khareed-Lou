@@ -32,7 +32,7 @@ export function SiteFooter({ site }: { site: SiteView }) {
   const settings = settingsModel(site, BRAND.name);
 
   return (
-    <footer className="mt-auto border-t border-border bg-muted/50">
+    <footer className="mk-footer mt-auto border-t border-border bg-muted/50">
       <Container className="py-12 md:py-16">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,4fr)]">
           <div className="flex flex-col items-start gap-3">

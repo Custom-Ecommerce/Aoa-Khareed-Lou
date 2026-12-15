@@ -19,8 +19,28 @@ export const WEBSITE_STYLESHEETS = {
   playful: 'components/website/playful/playful.css',
 };
 
+/** Surfaces that belong to the shared parts of every page (header band, cards, footer) are written in this stylesheet: they carry `file: 'pages'`. */
+export const WEBSITE_PAGES_STYLESHEET = 'components/website/pages.css';
+
 export const WEBSITE_SURFACES = {
   dusk: [
+    {
+      name: 'page title band',
+      file: 'pages',
+      source: '[data-site="dusk"] .mk-page-header { background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 12%, var(--background)), var(--background)); }',
+      bg: [mix(v('primary'), 12, v('background')), v('background')],
+      text: [...BODY, 'primary-ink'],
+    },
+    {
+      name: 'footer',
+      file: 'pages',
+      source: [
+        '[data-site="dusk"] .mk-footer { background: color-mix(in oklch, var(--foreground) 94%, var(--primary)); color: var(--background);',
+        ':is(.dark [data-site="dusk"], .dark[data-site="dusk"]) .mk-footer { background: color-mix(in oklch, var(--background) 82%, var(--primary)); color: var(--foreground); }',
+      ],
+      bg: { light: mix(v('foreground'), 94, v('primary')), dark: mix(v('background'), 82, v('primary')) },
+      text: { light: ['background', faded('background', mix(v('foreground'), 94, v('primary')))], dark: ['foreground', faded('foreground', mix(v('background'), 82, v('primary')))] },
+    },
     {
       name: 'sky (first screen)',
       source: [
@@ -55,6 +75,13 @@ export const WEBSITE_SURFACES = {
   ],
   editorial: [
     {
+      name: 'footer',
+      file: 'pages',
+      source: '[data-site="editorial"] .mk-footer { background: color-mix(in oklch, var(--background) 90%, var(--accent));',
+      bg: mix(v('background'), 90, v('accent')),
+      text: [...BODY, 'primary-ink'],
+    },
+    {
       name: 'paper',
       source: '--paper: color-mix(in oklch, var(--background) 90%, var(--accent));',
       bg: mix(v('background'), 90, v('accent')),
@@ -70,6 +97,27 @@ export const WEBSITE_SURFACES = {
     { name: 'close button', source: '.cB-close-button { background: var(--background); color: var(--foreground); }', bg: v('background'), text: ['foreground'] },
   ],
   playful: [
+    {
+      name: 'page title band',
+      file: 'pages',
+      source: '[data-site="playful"] .mk-page-header { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground);',
+      bg: mix(v('primary'), 20, v('background')),
+      text: ['foreground', faded('foreground', mix(v('primary'), 20, v('background')))],
+    },
+    {
+      name: 'question card',
+      file: 'pages',
+      source: '[data-site="playful"] .mk-faq { border: 3px solid var(--foreground); border-radius: 1.25rem; padding-inline: 1.25rem; background: var(--card); }',
+      bg: v('card'),
+      text: ['card-foreground', 'muted-foreground'],
+    },
+    {
+      name: 'footer',
+      file: 'pages',
+      source: '[data-site="playful"] .mk-footer { background: var(--foreground); color: var(--background);',
+      bg: v('foreground'),
+      text: ['background', faded('background', v('foreground'))],
+    },
     { name: 'primary block', source: '.cC-on-primary { background: var(--primary); color: var(--primary-foreground);', bg: v('primary'), text: ['primary-foreground'] },
     {
       name: 'first screen in candyland (a softer tint of the loud pink)',

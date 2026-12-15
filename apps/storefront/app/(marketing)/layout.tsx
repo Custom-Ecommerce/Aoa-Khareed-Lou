@@ -4,6 +4,8 @@ import { loadPlatformAppearance } from "@/lib/platform-theme";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
 import { fontBootScript, motionBootScript, themeBootScript } from "@/lib/theme-boot";
 import "../globals.css";
+// Sprint 15 phase 7 part C: the shared parts of every page (header, page title band, cards, questions, footer) wearing the active website theme.
+import "@/components/website/pages.css";
 // Sprint 15a (phase 6): the three platform accents (caffeine, candyland, claude). Loaded for the marketing routes only; a seller's store never gets this CSS,
 // and its <html data-theme> is its own slug, so nothing here can reach it.
 import "@markaz/design-tokens/css/themes.css";
