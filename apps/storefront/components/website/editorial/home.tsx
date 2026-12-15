@@ -4,11 +4,19 @@ import { EXAMPLE_LEDGER, EXAMPLE_STORES, NEW_COPY } from "../kit/copy";
 import { PAINS } from "../kit/pains";
 import { DevicePair, MessageBubble, Pill, PlansBlock, SHOTS, Shot, StartButton } from "../kit/parts";
 import { FaqSection } from "@/components/marketing/faq/faq-section";
+import { HowItWorks } from "@/components/marketing/process/how-it-works";
 import type { SiteView } from "@/lib/site-content-chain";
 import type { Story } from "../kit/story";
 
 
-const CHAPTERS = ["I", "II", "III", "IV", "V"] as const;
+/** Roman numerals for the chapter headings, as many as the page has (never a fixed five). */
+function roman(n: number): string {
+  const table: Array<[number, string]> = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let rest = n;
+  let out = "";
+  for (const [value, glyph] of table) while (rest >= value) { out += glyph; rest -= value; }
+  return out;
+}
 
 /**
  * Concept B, "Editorial". A paper page in chapters, set large in the heading face. The memorable thing is the copybook: the example store's orders written by
@@ -16,6 +24,8 @@ const CHAPTERS = ["I", "II", "III", "IV", "V"] as const;
  * settles as they scroll into place and leans toward a fine pointer.
  */
 export function HomeEditorial({ story, site }: { story: Story; site: SiteView }) {
+  let chapters = 0;
+  const chapter = (): string => roman(++chapters);
   const w = NEW_COPY.walkthrough;
   const day = [
     { key: "dashboard", copy: w.dashboard, shot: SHOTS.dashboard },
@@ -66,7 +76,7 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">
-                {CHAPTERS[0]}
+                {chapter()}
               </span>
               <h2 id="cB-pains" className="cx-h2">
                 {NEW_COPY.painsTitle}
@@ -89,7 +99,7 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">
-                {CHAPTERS[1]}
+                {chapter()}
               </span>
               <Pill>{NEW_COPY.turn.pill}</Pill>
             </header>
@@ -111,12 +121,11 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
           </div>
         </section>
 
-        <section id="how-it-works" className="cx-later cB-chapter" aria-labelledby="cB-day">
-          <span id="features" className="cx-anchor" aria-hidden="true" />
+        <section className="cx-later cB-chapter" aria-labelledby="cB-day">
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">
-                {CHAPTERS[2]}
+                {chapter()}
               </span>
               <h2 id="cB-day" className="cx-h2">
                 {NEW_COPY.walkthroughTitle}
@@ -140,11 +149,12 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
           </div>
         </section>
 
+        <HowItWorks site={site} />
         <section id="themes" className="cx-later cB-chapter" aria-labelledby="cB-themes">
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">
-                {CHAPTERS[3]}
+                {chapter()}
               </span>
               <Pill>{w.themes.pill}</Pill>
               <h2 id="cB-themes" className="cx-h2">
@@ -164,7 +174,7 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">
-                {CHAPTERS[4]}
+                {chapter()}
               </span>
               <Pill>{NEW_COPY.proof.pill}</Pill>
               <h2 id="cB-proof" className="cx-h2">

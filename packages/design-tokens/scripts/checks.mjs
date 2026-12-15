@@ -164,6 +164,7 @@ export function runWebsiteChecks({ root, surfaces = WEBSITE_SURFACES } = {}) {
           }
         };
         for (const surface of surfaces[site]) {
+          if (surface.only !== undefined && !surface.only.includes(id)) continue;
           const pick = (value) => (Array.isArray(value) || typeof value === 'string' ? value : value[mode]);
           const stops = [].concat(pick(surface.bg));
           for (const fg of pick(surface.text)) {

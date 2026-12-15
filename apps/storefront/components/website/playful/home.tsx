@@ -6,6 +6,7 @@ import { ChatBubble, PriceTag, Receipt, ShoppingBag } from "../kit/objects";
 import { PAIN_OBJECT, PAINS } from "../kit/pains";
 import { DevicePair, MessageBubble, Pill, PlansBlock, SHOTS, Shot, StartButton } from "../kit/parts";
 import { FaqSection } from "@/components/marketing/faq/faq-section";
+import { HowItWorks } from "@/components/marketing/process/how-it-works";
 import type { SiteView } from "@/lib/site-content-chain";
 import type { Story } from "../kit/story";
 
@@ -90,8 +91,7 @@ export function HomePlayful({ story, site }: { story: Story; site: SiteView }) {
           </div>
         </section>
 
-        <section id="how-it-works" className="cx-later cC-walk" aria-labelledby="cC-walk">
-          <span id="features" className="cx-anchor" aria-hidden="true" />
+        <section className="cx-later cC-walk" aria-labelledby="cC-walk">
           <div className="cx-wrap">
             <h2 id="cC-walk" className="cx-h2">
               {NEW_COPY.walkthroughTitle}
@@ -115,6 +115,7 @@ export function HomePlayful({ story, site }: { story: Story; site: SiteView }) {
           </div>
         </section>
 
+        <HowItWorks site={site} />
         <section id="themes" className="cx-later cC-themes cC-on-tint" aria-labelledby="cC-themes">
           <div className="cx-wrap">
             <Pill>{w.themes.pill}</Pill>

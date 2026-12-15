@@ -17,35 +17,14 @@
   padding-top: clamp(3rem, 2rem + 6vw, 7.5rem);
   background: linear-gradient(180deg, var(--cA-dusk-1) 0%, var(--cA-dusk-2) 52%, var(--background) 100%);
 }
-.cA-hero { position: relative; z-index: 1; }
+.cA-hero { position: relative; z-index: 1; display: grid; gap: 1rem; align-items: center; }
+@media (min-width: 64rem) { .cA-hero { grid-template-columns: 7fr 5fr; } }
 .cA-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; }
 .cA-hook { max-width: 13ch; }
+/* The one object of the page: the parcel box, standing in the evening light. It leans toward a fine pointer and turns slowly as the first screen scrolls away. */
+.cA-hero-art { position: relative; min-height: clamp(13rem, 36vw, 27rem); }
+@media (max-width: 63.99rem) { .cA-hero-art { min-height: 13rem; } .cA-hero-art .cx-cube-stage { --s: 9.5rem; } }
 .cA-hero-shot { position: relative; z-index: 2; margin-top: clamp(2.5rem, 5vw, 4.5rem); margin-bottom: calc(-1 * clamp(3rem, 9vw, 9rem)); }
-.cA-objects { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.cA-ob {
-  position: absolute;
-  width: clamp(3.5rem, 7vw, 7.5rem);
-  translate: calc(var(--px, 0) * var(--depth, 10px)) calc(var(--py, 0) * var(--depth, 10px));
-  transition: translate var(--motion-slow) var(--motion-ease);
-}
-.cA-ob-1 { top: 9%; right: 8%; --rot: -8deg; --depth: 18px; }
-.cA-ob-2 { top: 27%; right: 22%; --rot: 6deg; --depth: 26px; width: clamp(4rem, 8.5vw, 9rem); }
-.cA-ob-3 { top: 44%; right: 5%; --rot: 10deg; --depth: 12px; }
-.cA-ob-4 { top: 6%; right: 34%; --rot: -14deg; --depth: 30px; width: clamp(3rem, 5vw, 5rem); }
-.cA-ob-5 { top: 50%; right: 31%; --rot: -4deg; --depth: 20px; width: clamp(3rem, 5.5vw, 5.5rem); }
-.cA-ob { transform: rotate(var(--rot, 0deg)); }
-:root[data-cx-motion="on"] .cA-ob { animation: cx-drift 7s var(--motion-ease) infinite; }
-:root[data-cx-motion="on"] .cA-ob-2 { animation-duration: 9s; animation-delay: -2s; }
-:root[data-cx-motion="on"] .cA-ob-3 { animation-duration: 8s; animation-delay: -4s; }
-:root[data-cx-motion="on"] .cA-ob-4 { animation-duration: 6s; animation-delay: -1s; }
-:root[data-cx-motion="on"] .cA-ob-5 { animation-duration: 10s; animation-delay: -3s; }
-@media (max-width: 63.99rem) {
-  .cA-ob-2, .cA-ob-5 { display: none; }
-  .cA-ob-1 { top: 1.25rem; right: 1rem; width: 3.25rem; }
-  .cA-ob-3 { top: 4.75rem; right: 4.5rem; width: 2.75rem; }
-  .cA-ob-4 { top: 1rem; right: 8rem; width: 2.5rem; }
-  .cA-hero { padding-top: 3.5rem; }
-}
 
 .cA-pains {
   padding: calc(var(--cx-section) + clamp(3rem, 9vw, 9rem)) 0 var(--cx-section);
@@ -96,6 +75,14 @@
   .cA-row-flip .cA-row-text { order: 2; }
 }
 .cA-row-text .cx-pill { color: var(--primary-ink); }
+@media (max-width: 47.99rem) {
+  .cA-row-minor .cA-row-media { display: none; }
+  .cA-rows { gap: 2.5rem; }
+  .cA-pain { grid-template-columns: 2.75rem 1fr; gap: 0.875rem; padding: 1rem; }
+  .cA-pain-ob { width: 2.75rem; }
+  .cA-pain .cx-h3 { margin-top: 0.4rem; }
+  .cA-turn { padding-block: 3.5rem; }
+}
 .cA-row-media { position: relative; }
 .cA-row-bubble { margin-top: 1rem; }
 @media (min-width: 64rem) {

@@ -1,10 +1,12 @@
 import "./dusk.css";
 import { WebsiteMotion } from "../kit/motion";
 import { EXAMPLE_STORES, NEW_COPY } from "../kit/copy";
-import { Awning, ChatBubble, ParcelBox, PriceTag, Receipt, ShoppingBag } from "../kit/objects";
+import { ParcelCube } from "../kit/cube";
+import { Awning } from "../kit/objects";
 import { PAIN_OBJECT, PAINS } from "../kit/pains";
 import { DevicePair, MessageBubble, Pill, PlansBlock, SHOTS, Shot, StartButton } from "../kit/parts";
 import { FaqSection } from "@/components/marketing/faq/faq-section";
+import { HowItWorks } from "@/components/marketing/process/how-it-works";
 import type { SiteView } from "@/lib/site-content-chain";
 import type { Story } from "../kit/story";
 
@@ -13,6 +15,9 @@ import type { Story } from "../kit/story";
  * Concept A, "Dusk". The page is one evening: a warm sky made from the accent's own tokens at the top, deepening section by section, until the call to action
  * sits in the night under a row of lit shop awnings. The memorable thing is that slow fall of light; everything else is quiet.
  */
+/** Rows that keep their picture on a wide screen only: on a phone a full portal screen is too small to read, so they are a line of text. */
+const MINOR = new Set<string>(["products", "analytics"]);
+
 export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
   const w = NEW_COPY.walkthrough;
   const rows = [
@@ -26,25 +31,23 @@ export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
   return (
     <div className="cx cA">
         <section className="cA-sky" data-cx-pointer aria-labelledby="cA-hook">
-          <div className="cA-objects" aria-hidden="true">
-            <ChatBubble className="cA-ob cA-ob-1" />
-            <ParcelBox className="cA-ob cA-ob-2" />
-            <Receipt className="cA-ob cA-ob-3" />
-            <PriceTag className="cA-ob cA-ob-4" />
-            <ShoppingBag className="cA-ob cA-ob-5" />
-          </div>
           <div className="cx-wrap cA-hero">
-            <p className="cA-pills">
-              <Pill>ORDERS</Pill>
-              <Pill>STORE</Pill>
-              <Pill>POS</Pill>
-            </p>
-            <h1 id="cA-hook" className="cx-display cA-hook cx-enter">
-              {NEW_COPY.hook.title}
-            </h1>
-            <p className="cx-lead cA-lead cx-enter cx-enter-2">{NEW_COPY.hook.lead}</p>
-            <div className="cx-enter cx-enter-3">
-              <StartButton story={story} />
+            <div className="cA-hero-text">
+              <p className="cA-pills">
+                <Pill>ORDERS</Pill>
+                <Pill>STORE</Pill>
+                <Pill>POS</Pill>
+              </p>
+              <h1 id="cA-hook" className="cx-display cA-hook cx-enter">
+                {NEW_COPY.hook.title}
+              </h1>
+              <p className="cx-lead cA-lead cx-enter cx-enter-2">{NEW_COPY.hook.lead}</p>
+              <div className="cx-enter cx-enter-3">
+                <StartButton story={story} />
+              </div>
+            </div>
+            <div className="cA-hero-art" data-cx-scroll>
+              <ParcelCube />
             </div>
           </div>
           <div className="cx-wrap cA-hero-shot cx-enter cx-enter-4">
@@ -89,8 +92,7 @@ export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
           </div>
         </section>
 
-        <section id="how-it-works" className="cx-later cA-walk" aria-labelledby="cA-walk">
-          <span id="features" className="cx-anchor" aria-hidden="true" />
+        <section id="features" className="cx-later cA-walk" aria-labelledby="cA-walk">
           <div className="cx-wrap">
             <h2 id="cA-walk" className="cx-h2">
               {NEW_COPY.walkthroughTitle}
@@ -98,7 +100,7 @@ export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
             <p className="cx-muted cA-walk-lead">{NEW_COPY.walkthroughLead}</p>
             <div className="cA-rows">
               {rows.map((row, index) => (
-                <article key={row.key} className={"cA-row" + (index % 2 === 1 ? " cA-row-flip" : "") + (row.extra ? " cA-row-has-bubble" : "")}>
+                <article key={row.key} className={"cA-row" + (index % 2 === 1 ? " cA-row-flip" : "") + (row.extra ? " cA-row-has-bubble" : "") + (MINOR.has(row.key) ? " cA-row-minor" : "")}>
                   <div className="cA-row-text">
                     <Pill>{row.copy.pill}</Pill>
                     <h3 className="cx-h3">{row.copy.title}</h3>
@@ -114,6 +116,7 @@ export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
           </div>
         </section>
 
+        <HowItWorks site={site} />
         <section id="themes" className="cx-later cA-themes" aria-labelledby="cA-themes">
           <div className="cx-wrap">
             <Pill>{w.themes.pill}</Pill>

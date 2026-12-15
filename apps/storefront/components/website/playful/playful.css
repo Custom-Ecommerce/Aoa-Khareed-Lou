@@ -10,13 +10,16 @@
   color: var(--foreground);
 }
 .cC-on-primary { background: var(--primary); color: var(--primary-foreground); --ob-ink: var(--primary-foreground); --ob-1: var(--accent); }
+/* Candyland's primary is a loud pink: the first screen takes a softer tint of it (the box and the buttons keep the full colour), so the page stays energetic without shouting. */
+:root[data-theme="candyland"] .cC-hero.cC-on-primary { background: color-mix(in oklch, var(--primary) 26%, var(--background)); color: var(--foreground); --ob-ink: var(--foreground); }
 .cC-on-tint { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground); }
 .cC-on-secondary { background: var(--secondary); color: var(--secondary-foreground); }
 .cC-on-accent { background: var(--accent); color: var(--accent-foreground); }
 .cC-on-muted { background: var(--muted); color: var(--foreground); }
 .cC-on-card { background: var(--card); color: var(--card-foreground); }
 .cC-on-ink { background: var(--foreground); color: var(--background); --ob-ink: var(--background); }
-.cC-on-tint .cx-muted, .cC-on-secondary .cx-muted, .cC-on-accent .cx-muted, .cC-on-ink .cx-muted, .cC-card .cx-bubble-caption { color: inherit; opacity: 0.86; }
+.cC-on-tint .cx-muted, .cC-on-secondary .cx-muted, .cC-on-accent .cx-muted, .cC-on-ink .cx-muted { color: inherit; opacity: 0.86; }
+.cC-card .cx-bubble-caption { color: inherit; }
 .cC-on-primary .cx-muted { color: inherit; }
 .cC-on-primary .cx-pill, .cC-on-ink .cx-pill { color: inherit; }
 
@@ -47,81 +50,8 @@
 :root[data-cx-motion="on"] .cC-float-3 { animation-duration: 7s; animation-delay: -1s; }
 :root[data-cx-motion="on"] .cC-float-4 { animation-duration: 9s; animation-delay: -5s; }
 
-/* The 3D parcel box. */
-.cC-cube-stage {
-  --s: clamp(8rem, 20vw, 14rem);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  perspective: 900px;
-}
-.cC-cube-tilt {
-  transform-style: preserve-3d;
-  transform: rotateX(calc(-16deg + var(--py, 0) * -14deg)) rotateY(calc(var(--px, 0) * 26deg + var(--sp, 0.5) * 120deg - 60deg));
-  transition: transform var(--motion-slow) var(--motion-ease);
-}
-.cC-cube {
-  position: relative;
-  width: var(--s);
-  height: calc(var(--s) * 0.78);
-  transform-style: preserve-3d;
-  transform: rotateY(-32deg);
-}
-.cC-face {
-  position: absolute;
-  border: 3px solid var(--edge);
-  background: color-mix(in oklch, var(--accent) 70%, var(--card));
-}
-.cC-front, .cC-back { width: var(--s); height: calc(var(--s) * 0.78); }
-.cC-right, .cC-left { width: calc(var(--s) * 0.78); height: calc(var(--s) * 0.78); left: calc(var(--s) * 0.11); }
-.cC-top, .cC-bottom { width: var(--s); height: calc(var(--s) * 0.78); top: 0; }
-.cC-front { transform: translateZ(calc(var(--s) * 0.39)); }
-.cC-back { transform: rotateY(180deg) translateZ(calc(var(--s) * 0.39)); }
-.cC-right { transform: rotateY(90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
-.cC-left { transform: rotateY(-90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
-.cC-top {
-  transform: rotateX(90deg) translateZ(calc(var(--s) * 0.39));
-  background:
-    linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%),
-    color-mix(in oklch, var(--accent) 82%, var(--card));
-}
-.cC-bottom { transform: rotateX(-90deg) translateZ(calc(var(--s) * 0.39)); }
-.cC-front { background: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%) top / 100% 30% no-repeat, color-mix(in oklch, var(--accent) 70%, var(--card)); }
-.cC-label {
-  position: absolute;
-  right: 10%;
-  bottom: 12%;
-  display: grid;
-  gap: 0.3rem;
-  width: 38%;
-  padding: 0.5rem;
-  border: 2px solid var(--edge);
-  border-radius: 0.3rem;
-  background: var(--card);
-}
-.cC-label span { height: 0.3rem; border-radius: 999px; background: color-mix(in oklch, var(--foreground) 45%, var(--card)); }
-.cC-label span:last-child { width: 60%; background: var(--primary); }
-
-/* The coin. */
-.cC-coin-stage { perspective: 600px; width: clamp(4rem, 9vw, 6.5rem); aspect-ratio: 1; }
-.cC-coin { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(calc(var(--sp, 0) * 360deg)); }
-.cC-coin-face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 3px solid var(--edge);
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  font-weight: 800;
-  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
-  backface-visibility: hidden;
-}
-.cC-coin-back { transform: rotateY(180deg); }
 .cC-hero-coin { position: absolute; right: 18%; top: 4%; }
-.cC-on-ink .cC-coin-face { border-color: var(--background); }
+.cC-on-ink .cx-coin-face { border-color: var(--background); }
 
 /* Chunky cards with a hard offset edge: a solid block of the ink colour, no blur (it reads as the card's thickness, not as a resting shadow). */
 .cC-card {

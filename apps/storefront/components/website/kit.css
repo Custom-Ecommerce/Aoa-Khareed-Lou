@@ -25,8 +25,6 @@
 :root[data-font="cinzel"] .cx { --cx-k: 0.8; }
 :root[data-font="rozha"] .cx { --cx-k: 1.06; }
 
-.cx-anchor { display: block; height: 0; scroll-margin-top: 5rem; }
-
 .cx-wrap {
   width: 100%;
   max-width: var(--cx-max);
@@ -316,3 +314,97 @@
   50% { transform: translate3d(0, -14px, 0) rotate(calc(var(--rot, 0deg) + 4deg)); }
 }
 
+/* The 3D parcel box. */
+.cx-cube-stage {
+  --s: clamp(8rem, 20vw, 14rem);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.cx-cube-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-16deg + var(--py, 0) * -14deg)) rotateY(calc(var(--px, 0) * 26deg + var(--sp, 0.5) * 120deg - 60deg));
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.cx-cube {
+  position: relative;
+  width: var(--s);
+  height: calc(var(--s) * 0.78);
+  transform-style: preserve-3d;
+  transform: rotateY(-32deg);
+}
+.cx-face {
+  position: absolute;
+  border: 3px solid var(--edge);
+  background: color-mix(in oklch, var(--accent) 70%, var(--card));
+}
+.cx-front, .cx-back { width: var(--s); height: calc(var(--s) * 0.78); }
+.cx-right, .cx-left { width: calc(var(--s) * 0.78); height: calc(var(--s) * 0.78); left: calc(var(--s) * 0.11); }
+.cx-top, .cx-bottom { width: var(--s); height: calc(var(--s) * 0.78); top: 0; }
+.cx-front { transform: translateZ(calc(var(--s) * 0.39)); }
+.cx-back { transform: rotateY(180deg) translateZ(calc(var(--s) * 0.39)); }
+.cx-right { transform: rotateY(90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
+.cx-left { transform: rotateY(-90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
+.cx-top {
+  transform: rotateX(90deg) translateZ(calc(var(--s) * 0.39));
+  background:
+    linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%),
+    color-mix(in oklch, var(--accent) 82%, var(--card));
+}
+.cx-bottom { transform: rotateX(-90deg) translateZ(calc(var(--s) * 0.39)); }
+.cx-front { background: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%) top / 100% 30% no-repeat, color-mix(in oklch, var(--accent) 70%, var(--card)); }
+.cx-label {
+  position: absolute;
+  right: 10%;
+  bottom: 12%;
+  display: grid;
+  gap: 0.3rem;
+  width: 38%;
+  padding: 0.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--card);
+}
+.cx-label span { height: 0.3rem; border-radius: 999px; background: color-mix(in oklch, var(--foreground) 45%, var(--card)); }
+.cx-label span:last-child { width: 60%; background: var(--primary); }
+
+/* The coin. */
+.cx-coin-stage { perspective: 600px; width: clamp(4rem, 9vw, 6.5rem); aspect-ratio: 1; }
+.cx-coin { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(calc(var(--sp, 0) * 360deg)); }
+.cx-coin-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--edge);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  backface-visibility: hidden;
+}
+.cx-coin-back { transform: rotateY(180deg); }
+
+/* Lighting: the top face catches the light, the sides fall off toward the ground, and the box stands on a soft contact shadow that does not turn with it. Plain
+   gradients of the accent's own tokens; nothing here animates. */
+.cx { --edge: var(--foreground); }
+.cx-cube-stage { isolation: isolate; }
+.cx-cube-stage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 14%;
+  width: calc(var(--s) * 1.25);
+  height: calc(var(--s) * 0.2);
+  translate: -50% 0;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--foreground) 30%, transparent), transparent);
+}
+.cx-face { border-radius: 0.3rem; }
+.cx-front { background-image: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%), linear-gradient(155deg, color-mix(in oklch, var(--card) 32%, transparent), transparent 60%); background-size: 100% 30%, 100% 100%; background-position: top, center; background-repeat: no-repeat; }
+.cx-top { background-image: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%), linear-gradient(180deg, color-mix(in oklch, var(--card) 40%, transparent), transparent); }
+.cx-right { background-image: linear-gradient(180deg, transparent, color-mix(in oklch, var(--foreground) 24%, transparent)); }
+.cx-left { background-image: linear-gradient(180deg, transparent, color-mix(in oklch, var(--foreground) 14%, transparent)); }

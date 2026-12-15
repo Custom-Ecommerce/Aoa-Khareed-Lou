@@ -3,7 +3,7 @@
 // modes), exactly the way the browser does, and fails below the WCAG AA target. test/website-themes.test.ts checks that every `source` line below is really in
 // the theme's stylesheet, so this table cannot drift from the CSS: change a surface there and this file tells you.
 //
-// A surface: { name, source (a line or lines of the stylesheet, or a list of them), bg: expr | [expr, ...] (a gradient: every stop is checked) | { light, dark }, text: [token or expr], large?: [token or expr] }
+// A surface: { name, only? (a list of accents it applies to; default all), source (a line or lines of the stylesheet, or a list of them), bg: expr | [expr, ...] (a gradient: every stop is checked) | { light, dark }, text: [token or expr], large?: [token or expr] }
 // `text` must reach 4.5:1 (body text); `large` 3:1 (display headlines of 24 px and over, and graphics). A plain token name means var(--token).
 
 const v = (t) => `var(--${t})`;
@@ -71,6 +71,13 @@ export const WEBSITE_SURFACES = {
   ],
   playful: [
     { name: 'primary block', source: '.cC-on-primary { background: var(--primary); color: var(--primary-foreground);', bg: v('primary'), text: ['primary-foreground'] },
+    {
+      name: 'first screen in candyland (a softer tint of the loud pink)',
+      source: ':root[data-theme="candyland"] .cC-hero.cC-on-primary { background: color-mix(in oklch, var(--primary) 26%, var(--background)); color: var(--foreground);',
+      only: ['candyland'],
+      bg: mix(v('primary'), 26, v('background')),
+      text: ['foreground', 'primary-ink'],
+    },
     {
       name: 'tint block',
       source: '.cC-on-tint { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground); }',
