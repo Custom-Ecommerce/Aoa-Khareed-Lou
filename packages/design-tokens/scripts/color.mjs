@@ -1,5 +1,5 @@
 // Colour maths for the platform themes. Zero dependencies. Used by the build, the contrast guard and the tests.
-// Understands the value forms that appear in themes/: oklch(), hsl(), #hex, var(--x), and color-mix(in oklab, A p%, B).
+// Understands the value forms that appear in themes/: oklch(), hsl(), #hex, var(--x), and color-mix(in oklab|oklch, A p%, B).
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const toGamma = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
@@ -91,9 +91,10 @@ export function resolveColor(value, lookup, depth = 0) {
     const lin = hexToLinear(v);
     return { lab: linearToOklab(lin), lin };
   }
-  m = /^color-mix\(\s*in\s+oklab\s*,(.*)\)$/.exec(v);
+  m = /^color-mix\(\s*in\s+(oklab|oklch)\s*,(.*)\)$/.exec(v);
   if (m) {
-    const parts = splitTop(m[1]);
+    const space = m[1];
+    const parts = splitTop(m[2]);
     if (parts.length !== 2) throw new Error('color-mix needs two colours: ' + v);
     const read = (part) => {
       const pm = /^(.*?)(?:\s+([\d.]+)%)?$/.exec(part);
@@ -107,6 +108,26 @@ export function resolveColor(value, lookup, depth = 0) {
     else if (pa === undefined) pa = 100 - pb;
     else if (pb === undefined) pb = 100 - pa;
     const total = pa + pb;
+    if (space === 'oklch') {
+      // Mixed the way the browser does it for `in oklch`: lightness and chroma straight, hue along the shorter arc; a colour with no chroma has no hue and takes the other's.
+      const lch = (c) => ({ L: c.lab[0], C: Math.hypot(c.lab[1], c.lab[2]), H: ((Math.atan2(c.lab[2], c.lab[1]) * 180) / Math.PI + 360) % 360 });
+      const x = lch(a.color);
+      const y = lch(b.color);
+      const NONE = 1e-4;
+      let hx = x.H;
+      let hy = y.H;
+      if (x.C < NONE) hx = hy;
+      else if (y.C < NONE) hy = hx;
+      let delta = hy - hx;
+      if (delta > 180) delta -= 360;
+      else if (delta < -180) delta += 360;
+      const t = pb / total;
+      const L = x.L + (y.L - x.L) * t;
+      const C = x.C + (y.C - x.C) * t;
+      const H = hx + delta * t;
+      const lab = oklchToOklab(L, C, ((H % 360) + 360) % 360);
+      return { lab, lin: oklabToLinear(lab).map(clamp01) };
+    }
     const lab = [0, 1, 2].map((i) => (a.color.lab[i] * pa + b.color.lab[i] * pb) / total);
     return { lab, lin: oklabToLinear(lab).map(clamp01) };
   }

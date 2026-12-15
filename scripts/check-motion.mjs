@@ -16,6 +16,8 @@ export const ROOTS = [
   'apps/admin/frontend/components',
   'apps/storefront/app/(marketing)',
   'apps/storefront/components/marketing',
+  // Sprint 15 phase 7: the three website themes (dusk, editorial, playful).
+  'apps/storefront/components/website',
   'apps/storefront/components/shared',
   'packages/design-tokens/themes',
 ];

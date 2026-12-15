@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { AboutBody } from "@/components/marketing/pages/about-body";
 import { ContactBody } from "@/components/marketing/pages/contact-body";
 import { FeaturesBody } from "@/components/marketing/pages/features-body";
-import { HomeBody } from "@/components/marketing/pages/home-body";
+import { ThemedHome } from "@/components/website/themed-home";
 import { LegalBody } from "@/components/marketing/pages/legal-body";
 import { PricingBody } from "@/components/marketing/pages/pricing-body";
 import { ThemesBody } from "@/components/marketing/pages/themes-body";
+import { loadPlatformAppearance } from "@/lib/platform-theme";
 import { SITE_PREVIEW_TOKEN_HEADER, loadPreviewSiteContentOnce } from "@/lib/site-content";
 import type { LegalKey } from "@/lib/site-view";
 
@@ -21,7 +22,7 @@ export default async function SitePreviewPage({ params }: { params: Promise<{ pa
   if (site === null) notFound();
   const path = (await params).path ?? [];
   const [first, second] = path;
-  if (path.length === 0) return <HomeBody site={site} />;
+  if (path.length === 0) return <ThemedHome theme={(await loadPlatformAppearance()).website} site={site} />;
   if (path.length === 1 && first === "features") return <FeaturesBody site={site} />;
   if (path.length === 1 && first === "about") return <AboutBody site={site} />;
   if (path.length === 1 && first === "contact") return <ContactBody site={site} />;

@@ -58,6 +58,9 @@ test("card wording typed by hand in a marketing file fails; the same words are f
   // Sprint 15 phase 3: the verified copy bundled with the code is marketing text too; a card sentence typed in it fails, so the seed can never claim card payment by itself.
   assert.ok(rules(guard, 'export const a = "Shoppers pay by card";', "packages/contracts/src/site-content-seed.ts").includes("card-wording"));
   assert.ok(rules(guard, 'export const a = "Coming soon";', "packages/contracts/src/site-content-seed.ts").includes("coming-soon"));
+  // Sprint 15 phase 7: the three website themes (components/website) are marketing files: card wording typed there fails, and so does a banned claim.
+  assert.ok(rules(guard, 'export const a = "Shoppers can pay by card";', "apps/storefront/components/website/dusk/home.tsx").includes("card-wording"));
+  assert.ok(rules(guard, 'export const A = () => <p>Pay by card</p>;', "apps/storefront/components/website/kit/parts.tsx").includes("card-wording"));
   // The one helper that writes it, the seller portal and the checkout are not marketing files.
   assert.deepEqual(rules(guard, 'export const a = "or by card where your store offers it";', "apps/storefront/lib/marketing-payments.ts"), []);
   assert.deepEqual(rules(guard, 'export const a = "Card payments are on";', "apps/seller/frontend/components/dashboard/settings/PaymentsTab.tsx"), []);

@@ -3,12 +3,13 @@ import "server-only";
 import { BRAND } from "@/lib/brand";
 import { loadPublicPlans } from "@/lib/public-plans";
 import { toPlanCard, type PlanCardView } from "@/lib/plan-view";
+import type { SiteView } from "@/lib/site-content-chain";
 import { loadSiteContent } from "@/lib/site-content";
 import { closingModel, footerModel, heroModel, settingsModel, supportModel, type FooterModel } from "@/lib/site-view";
 import { getSellerPortalUrl } from "@/lib/urls";
 
 /**
- * Sprint 15 phase 6: what the three concepts print that already exists. Words come from the admin's Site content through the Phase 3 chain (live, then the
+ * Sprint 15 phase 6 (phase 7: the three website themes): what the home pages print that already exists. Words come from the admin's Site content through the Phase 3 chain (live, then the
  * last good copy, then the seed: loadSiteContent never throws), the plans from the live plan list (loadPublicPlans: "unavailable" is said, never made up).
  * Nothing here reads the request (no headers(), no cookies()), so the concept pages stay static and refresh every minute like the live home page.
  */
@@ -27,8 +28,9 @@ export interface Story {
   footer: FooterModel;
 }
 
-export async function loadStory(): Promise<Story> {
-  const [site, plans] = await Promise.all([loadSiteContent(), loadPublicPlans()]);
+/** `site` is given by the Preview (the admin's DRAFT content); the live pages leave it out and read the published content. */
+export async function loadStory(given?: SiteView): Promise<Story> {
+  const [site, plans] = await Promise.all([given ?? loadSiteContent(), loadPublicPlans()]);
   const settings = settingsModel(site, BRAND.name);
   const hero = heroModel(site);
   const support = supportModel(site);

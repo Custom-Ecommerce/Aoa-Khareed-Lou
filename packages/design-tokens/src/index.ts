@@ -4,6 +4,8 @@ import { THEME_SWATCHES } from './swatches.generated';
 export * from './fonts';
 /** Motion of the platform UI (src/motion.ts, themes/motion.css). */
 export * from './motion';
+/** The three website themes of the marketing site (src/website-themes.ts): a third, independent choice. */
+export * from './website-themes';
 
 /**
  * The platform ACCENTS (colour schemes): what the seller portal, the admin console and the marketing site can look like. One list, used by the admin picker,

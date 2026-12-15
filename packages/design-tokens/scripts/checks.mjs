@@ -1,6 +1,7 @@
 // The contrast and token checks for the platform accents x light/dark (6 token sets: caffeine, candyland, claude), run on the tokens that REALLY render
 // (upstream + overrides + derived aliases, resolved the way the browser does). Anything missing or unreadable is a failure, never a pass.
 import { THEME_IDS, REQUIRED_COLOR_TOKENS, REQUIRED_OTHER_TOKENS, loadTheme, withDerived } from './load-themes.mjs';
+import { WEBSITE_SURFACES } from './website-surfaces.mjs';
 import { resolveColor, contrast, deltaE } from './color.mjs';
 
 const TEXT = 4.5;
@@ -133,4 +134,53 @@ export function runChecks({ root } = {}) {
   const expected = THEME_IDS.length * 2 * (MIN_PAIRS.length + BAND_PAIRS.length + 10);
   if (rows.length !== expected && failures.length === 0) failures.push(`internal: ran ${rows.length} checks, expected ${expected}`);
   return { rows, failures, checked: rows.length };
+}
+
+/** The website theme ids, in the order of WEBSITE_SURFACES (dusk, editorial, playful). */
+export const WEBSITE_THEME_NAMES = Object.keys(WEBSITE_SURFACES);
+
+/**
+ * Sprint 15 phase 7: every website theme x every accent x light and dark (3 x 3 x 2 = 18 combinations). For each surface of the theme (scripts/website-surfaces.mjs)
+ * the text on it must reach 4.5:1 (a gradient: at every stop). Anything unreadable is a failure.
+ * @returns {{ rows: Array<{site,theme,mode,surface,fg,ratio,min,ok}>, failures: string[], checked: number, combinations: number }}
+ */
+export function runWebsiteChecks({ root, surfaces = WEBSITE_SURFACES } = {}) {
+  const rows = [];
+  const failures = [];
+  let combinations = 0;
+  for (const site of Object.keys(surfaces)) {
+    for (const id of THEME_IDS) {
+      for (const mode of ['light', 'dark']) {
+        combinations++;
+        const tokens = tokensFor(id, mode, root);
+        const look = (name) => tokens[name];
+        const tag = `${site} ${id} ${mode}`;
+        const read = (expr, what) => {
+          try {
+            return resolveColor(/^[a-z-]+$/.test(expr) ? `var(--${expr})` : expr, look);
+          } catch (err) {
+            failures.push(`${tag}: ${what}: ${err.message}`);
+            return null;
+          }
+        };
+        for (const surface of surfaces[site]) {
+          const pick = (value) => (Array.isArray(value) || typeof value === 'string' ? value : value[mode]);
+          const stops = [].concat(pick(surface.bg));
+          for (const fg of pick(surface.text)) {
+            const a = read(fg, `${surface.name} text`);
+            if (!a) continue;
+            for (const stop of stops) {
+              const b = read(stop, `${surface.name} background`);
+              if (!b) continue;
+              const ratio = contrast(a, b);
+              const ok = ratio >= TEXT;
+              rows.push({ site, theme: id, mode, surface: surface.name, fg, ratio, min: TEXT, ok });
+              if (!ok) failures.push(`${tag}: ${surface.name}: ${fg.length > 40 ? 'faded text' : fg} on ${stop.length > 50 ? 'a gradient stop' : stop} is ${ratio.toFixed(2)}:1, needs ${TEXT}:1`);
+            }
+          }
+        }
+      }
+    }
+  }
+  return { rows, failures, checked: rows.length, combinations };
 }

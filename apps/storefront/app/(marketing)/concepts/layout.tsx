@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import React from "react";
-import "./concepts.css";
 
 /**
- * Sprint 15 phase 6 (direction round): three homepage concepts for the owner to compare, /concepts/a, /concepts/b and /concepts/c. All of them live in this one
- * folder and nothing else links here: not the header, not the footer, not the sitemap (app/sitemap.ts lists fixed paths), and robots.txt disallows /concepts.
- * Never indexed. Static like the live home page (no headers(), no cookies(): the visitor's accent, font and motion come from the head scripts of the marketing
- * root layout), refreshed every minute. The live home page is not touched.
+ * Sprint 15 phase 6: the three homepage concepts the owner compared, /concepts/a, /concepts/b and /concepts/c. Since phase 7 they are the website themes
+ * (a is dusk, b is editorial, c is playful) and these addresses only keep the owner's old links working: each is the same preview as /theme-preview/<theme>,
+ * made of the same components. Nothing links here, the sitemap does not list it and robots.txt disallows it. Never indexed.
  */
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -15,6 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function ConceptsLayout({ children }: { children: React.ReactNode }) {
-  // Each page renders its own <ConceptMotion />, so moving between concepts sets up the new page's blocks.
   return <>{children}</>;
 }

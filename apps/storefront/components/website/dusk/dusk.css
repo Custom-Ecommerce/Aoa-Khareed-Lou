@@ -1,0 +1,154 @@
+/* ------------------------------------------------------------------------------------------------------------------------------------------ A: Dusk */
+
+.cA {
+  --ob-1: var(--primary);
+  --ob-2: color-mix(in oklch, var(--primary) 45%, var(--card));
+  --ob-3: var(--card);
+  --ob-ink: var(--foreground);
+  --cA-dusk-1: color-mix(in oklch, var(--primary) 30%, var(--background));
+  --cA-dusk-2: color-mix(in oklch, var(--accent) 40%, var(--background));
+  background: var(--background);
+  color: var(--foreground);
+}
+.cA-sky {
+  position: relative;
+  z-index: 1; /* above the next section, which the dashboard picture overlaps */
+  isolation: isolate;
+  padding-top: clamp(3rem, 2rem + 6vw, 7.5rem);
+  background: linear-gradient(180deg, var(--cA-dusk-1) 0%, var(--cA-dusk-2) 52%, var(--background) 100%);
+}
+.cA-hero { position: relative; z-index: 1; }
+.cA-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; }
+.cA-hook { max-width: 13ch; }
+.cA-hero-shot { position: relative; z-index: 2; margin-top: clamp(2.5rem, 5vw, 4.5rem); margin-bottom: calc(-1 * clamp(3rem, 9vw, 9rem)); }
+.cA-objects { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.cA-ob {
+  position: absolute;
+  width: clamp(3.5rem, 7vw, 7.5rem);
+  translate: calc(var(--px, 0) * var(--depth, 10px)) calc(var(--py, 0) * var(--depth, 10px));
+  transition: translate var(--motion-slow) var(--motion-ease);
+}
+.cA-ob-1 { top: 9%; right: 8%; --rot: -8deg; --depth: 18px; }
+.cA-ob-2 { top: 27%; right: 22%; --rot: 6deg; --depth: 26px; width: clamp(4rem, 8.5vw, 9rem); }
+.cA-ob-3 { top: 44%; right: 5%; --rot: 10deg; --depth: 12px; }
+.cA-ob-4 { top: 6%; right: 34%; --rot: -14deg; --depth: 30px; width: clamp(3rem, 5vw, 5rem); }
+.cA-ob-5 { top: 50%; right: 31%; --rot: -4deg; --depth: 20px; width: clamp(3rem, 5.5vw, 5.5rem); }
+.cA-ob { transform: rotate(var(--rot, 0deg)); }
+:root[data-cx-motion="on"] .cA-ob { animation: cx-drift 7s var(--motion-ease) infinite; }
+:root[data-cx-motion="on"] .cA-ob-2 { animation-duration: 9s; animation-delay: -2s; }
+:root[data-cx-motion="on"] .cA-ob-3 { animation-duration: 8s; animation-delay: -4s; }
+:root[data-cx-motion="on"] .cA-ob-4 { animation-duration: 6s; animation-delay: -1s; }
+:root[data-cx-motion="on"] .cA-ob-5 { animation-duration: 10s; animation-delay: -3s; }
+@media (max-width: 63.99rem) {
+  .cA-ob-2, .cA-ob-5 { display: none; }
+  .cA-ob-1 { top: 1.25rem; right: 1rem; width: 3.25rem; }
+  .cA-ob-3 { top: 4.75rem; right: 4.5rem; width: 2.75rem; }
+  .cA-ob-4 { top: 1rem; right: 8rem; width: 2.5rem; }
+  .cA-hero { padding-top: 3.5rem; }
+}
+
+.cA-pains {
+  padding: calc(var(--cx-section) + clamp(3rem, 9vw, 9rem)) 0 var(--cx-section);
+  background: color-mix(in oklch, var(--primary) 5%, var(--background));
+}
+.cA-pains-grid { display: grid; gap: var(--cx-gap); }
+@media (min-width: 64rem) {
+  .cA-pains-grid { grid-template-columns: 5fr 7fr; align-items: start; }
+  .cA-pains-head { position: sticky; top: 6rem; }
+}
+.cA-pain-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.cA-pain {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.25rem;
+  align-items: start;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.cA-pain-ob { width: clamp(3.25rem, 6vw, 4.75rem); }
+.cA-pain .cx-pill { color: var(--primary-ink); }
+
+.cA-turn {
+  padding-block: var(--cx-section);
+  background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 5%, var(--background)), color-mix(in oklch, var(--primary) 12%, var(--background)));
+  text-align: center;
+}
+.cA-turn-inner { display: flex; flex-direction: column; align-items: center; }
+.cA-turn-title { max-width: 16ch; margin-top: 1.5rem; }
+.cA-turn .cx-lead { margin-inline: auto; }
+.cA-bridge {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: var(--title-weight);
+  font-size: calc(clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem) * var(--cx-k));
+  color: var(--primary-ink);
+}
+
+.cA-walk { padding-block: var(--cx-section); background: color-mix(in oklch, var(--primary) 12%, var(--background)); }
+.cA-walk-lead { max-width: 60ch; margin: 0; }
+.cA-rows { display: grid; gap: clamp(3.5rem, 8vw, 7.5rem); margin-top: clamp(2.5rem, 6vw, 5rem); }
+.cA-row { display: grid; gap: var(--cx-gap); align-items: center; }
+@media (min-width: 64rem) {
+  .cA-row { grid-template-columns: 5fr 7fr; }
+  .cA-row-flip .cA-row-text { order: 2; }
+}
+.cA-row-text .cx-pill { color: var(--primary-ink); }
+.cA-row-media { position: relative; }
+.cA-row-bubble { margin-top: 1rem; }
+@media (min-width: 64rem) {
+  .cA-row-bubble { position: absolute; left: -2rem; bottom: -14%; width: min(26rem, 70%); margin: 0; }
+  .cA-row-has-bubble { margin-bottom: 4rem; }
+}
+:root[data-cx-motion="on"] .cA-row-media .cx-shot {
+  transform: translateY(calc((0.5 - var(--sp, 0.5)) * 36px));
+  transition: transform 120ms linear;
+}
+
+.cA-themes { padding-block: var(--cx-section); background: color-mix(in oklch, var(--primary) 12%, var(--background)); }
+.cA-themes .cx-pill { color: var(--primary-ink); }
+.cA-devices { display: grid; gap: clamp(2.5rem, 5vw, 4rem) var(--cx-gap); margin-top: clamp(2rem, 5vw, 3.5rem); }
+@media (min-width: 48rem) { .cA-devices { grid-template-columns: 1fr 1fr; } }
+
+.cA-proof { padding-block: var(--cx-section); background: color-mix(in oklch, var(--foreground) 9%, color-mix(in oklch, var(--primary) 12%, var(--background))); }
+.cA-proof .cx-pill { color: inherit; }
+.cA-proof-grid { display: grid; gap: var(--cx-gap); margin-top: 2rem; }
+@media (min-width: 64rem) { .cA-proof-grid { grid-template-columns: repeat(3, 1fr); } }
+.cA-proof-card { padding: clamp(1.25rem, 2.5vw, 2rem); border-radius: 1.25rem; background: var(--card); color: var(--card-foreground); }
+.cA-store-list { display: grid; gap: 0.75rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.cA-store-list li { display: grid; gap: 0.1rem; }
+.cA-store-name { font-weight: 650; }
+
+/* The night: in light mode the darkest surface is the foreground colour; in dark mode the page is already dark, so it is the background deepened. */
+.cA-night {
+  --ob-1: var(--primary);
+  --ob-2: color-mix(in oklch, var(--background) 22%, var(--foreground));
+  --ob-3: color-mix(in oklch, var(--primary) 35%, var(--background));
+  --ob-ink: color-mix(in oklch, var(--background) 70%, var(--foreground));
+  position: relative;
+  padding-bottom: var(--cx-section);
+  background: color-mix(in oklch, var(--foreground) 94%, var(--primary));
+  color: var(--background);
+  text-align: center;
+}
+.dark .cA-night {
+  --ob-2: color-mix(in oklch, var(--background) 70%, var(--foreground));
+  --ob-ink: color-mix(in oklch, var(--foreground) 55%, var(--background));
+  background: color-mix(in oklch, var(--background) 82%, var(--primary));
+  color: var(--foreground);
+}
+.cA-street { display: flex; justify-content: center; gap: clamp(0.5rem, 2vw, 2rem); overflow: hidden; padding-top: clamp(2rem, 5vw, 4rem); }
+.cA-awning { width: clamp(6rem, 18vw, 15rem); flex: none; }
+.cA-awning-2, .cA-awning-4 { transform: translateY(1.25rem); }
+.cA-close { display: flex; flex-direction: column; align-items: center; padding-top: clamp(2.5rem, 6vw, 5rem); }
+.cA-close .cx-display { max-width: 14ch; margin-top: 1.5rem; }
+.cA-close .cx-lead { margin-inline: auto; }
+.cA-night .cx-small { opacity: 0.86; margin-top: 1rem; }
+.cA-night-button { min-height: 3.75rem; padding-inline: 2.5rem; font-size: 1.1875rem; }
+.cA-footer { background: color-mix(in oklch, var(--foreground) 94%, var(--primary)); color: var(--background); }
+.dark .cA-footer { background: color-mix(in oklch, var(--background) 82%, var(--primary)); color: var(--foreground); }
+.cA-footer .cx-wordmark { color: color-mix(in oklch, var(--primary) 70%, var(--background)); }
+.dark .cA-footer .cx-wordmark { color: color-mix(in oklch, var(--primary) 80%, var(--foreground)); }
+

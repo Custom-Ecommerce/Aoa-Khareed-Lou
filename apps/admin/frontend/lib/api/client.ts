@@ -1,4 +1,4 @@
-import { isFontId, isThemeId, type FontId, type ThemeId } from "@markaz/design-tokens";
+import { WEBSITE_THEME_IDS, isFontId, isThemeId, isWebsiteThemeId, type FontId, type ThemeId, type WebsiteThemeId } from "@markaz/design-tokens";
 import { adminTrafficSchema, type AdminTraffic } from "@markaz/contracts/admin-traffic";
 import { adminReferralListSchema, type AdminReferralList } from "@markaz/contracts/admin-referrals";
 import { referralStateToQuery, type ReferralListState } from "@/lib/referrals";
@@ -385,6 +385,53 @@ export function getPlatformFont(signal?: AbortSignal): Promise<AdminPlatformFont
 /** Saves the default font pairing (owner level only; anyone else gets 403). */
 export function updatePlatformFont(font: FontId): Promise<AdminPlatformFont> {
   return call("/api/platform-font", platformFontParser, { method: "PUT", body: JSON.stringify({ font }) });
+}
+
+/** Sprint 15 phase 7: the marketing website's theme (Settings, Appearance, Website theme). */
+export interface AdminPlatformWebsiteTheme {
+  theme: WebsiteThemeId;
+  /** True when nobody has saved a theme yet (dusk applies). */
+  isDefault: boolean;
+  canEdit: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  /** The read-only preview address of each theme on the marketing site, or null when the site's address is not configured. */
+  previews: Record<WebsiteThemeId, string> | null;
+  /** Only after a save: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
+  revalidated?: boolean;
+}
+
+const websiteThemeParser: Parser<AdminPlatformWebsiteTheme> = {
+  safeParse(input) {
+    const v = input as Partial<AdminPlatformWebsiteTheme> | null;
+    if (v === null || typeof v !== "object" || !isWebsiteThemeId(v.theme) || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
+    const raw = v.previews as Record<string, unknown> | null | undefined;
+    const previews =
+      raw !== null && typeof raw === "object" && WEBSITE_THEME_IDS.every((id) => typeof raw[id] === "string" && /^https?:\/\//.test(raw[id] as string))
+        ? (Object.fromEntries(WEBSITE_THEME_IDS.map((id) => [id, raw[id] as string])) as Record<WebsiteThemeId, string>)
+        : null;
+    return {
+      success: true,
+      data: {
+        theme: v.theme,
+        isDefault: v.isDefault,
+        canEdit: v.canEdit,
+        updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
+        updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null,
+        previews,
+        revalidated: typeof v.revalidated === "boolean" ? v.revalidated : undefined,
+      },
+    };
+  },
+};
+
+export function getPlatformWebsiteTheme(signal?: AbortSignal): Promise<AdminPlatformWebsiteTheme> {
+  return call("/api/platform-website-theme", websiteThemeParser, { signal });
+}
+
+/** Saves the website theme (owner level only; anyone else gets 403). */
+export function updatePlatformWebsiteTheme(theme: WebsiteThemeId): Promise<AdminPlatformWebsiteTheme> {
+  return call("/api/platform-website-theme", websiteThemeParser, { method: "PUT", body: JSON.stringify({ theme }) });
 }
 
 /** The platform's headline numbers: stores, sellers, ledger totals, and outbox health, in one call. */

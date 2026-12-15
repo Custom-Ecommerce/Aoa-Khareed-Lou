@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const targets = [
   "app/(marketing)", "lib/root-metadata.ts", "app/globals.css",
-  "components/marketing", "components/shared", "components/ui", "content/marketing",
+  "components/marketing", "components/website", "components/shared", "components/ui", "content/marketing",
 ];
 const exts = new Set([".ts", ".tsx", ".css", ".mjs"]);
 

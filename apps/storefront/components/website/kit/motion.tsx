@@ -4,14 +4,14 @@ import { useEffect } from "react";
 import { motionAllowed } from "@/lib/motion-allowed";
 
 /**
- * Sprint 15 phase 6: the only script of a concept page. It never hides or moves content on its own and never takes over scrolling: it writes two kinds of
+ * Sprint 15 phase 6 (phase 7: of every website theme): the only script of the home page. It never hides or moves content on its own and never takes over scrolling: it writes two kinds of
  * CSS variables that the stylesheet turns into small transforms.
  *   [data-cx-pointer]  --px, --py: where a fine pointer is over the block, from -1 to 1 (tilt, parallax).
  *   [data-cx-scroll]   --sp: how far the block has travelled through the window, from 0 (entering at the bottom) to 1 (leaving at the top).
  * With no script, with "Reduced" motion (the visitor's own choice or the device's), or with a touch pointer for the pointer part, the variables stay unset and
  * the page is simply still. Content is in the HTML and visible from the first paint either way.
  */
-export function ConceptMotion() {
+export function WebsiteMotion() {
   useEffect(() => {
     if (!motionAllowed()) return;
     const root = document.documentElement;

@@ -68,6 +68,20 @@ const platformFontSchema = new Schema(
   { _id: false },
 );
 
+/**
+ * Sprint 15 phase 7: the marketing website's theme (dusk, editorial or playful), one of the ids in @markaz/design-tokens (checked by the admin backend before
+ * every write; anything else reads as the default, dusk). Its own field, like the font: a save of one never replaces another.
+ */
+const websiteThemeSchema = new Schema(
+  {
+    theme: { type: String, maxlength: 32 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
 const platformSettingsSchema = new Schema(
   {
     globalType: { type: String, required: true },
@@ -101,6 +115,7 @@ const platformSettingsSchema = new Schema(
     storefrontBanner: { type: storefrontBannerSchema, default: undefined },
     platform: { type: platformLookSchema, default: undefined },
     platformFont: { type: platformFontSchema, default: undefined },
+    websiteTheme: { type: websiteThemeSchema, default: undefined },
   },
   { timestamps: true, collection: 'globals' },
 );

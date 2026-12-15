@@ -28,8 +28,8 @@ export interface ClaimRule {
   scope?: RegExp;
 }
 
-/** The marketing site's own files, and the verified copy bundled with the code that the marketing site falls back to (it is marketing text too). */
-export const MARKETING_FILE_SCOPE = /^(apps\/storefront\/(app\/\(marketing\)|components\/marketing|content\/marketing)\/|packages\/contracts\/src\/site-content-seed\.ts$)/;
+/** The marketing site's own files (phase 7: and the three website themes in components/website), and the verified copy bundled with the code that the marketing site falls back to (it is marketing text too). */
+export const MARKETING_FILE_SCOPE = /^(apps\/storefront\/(app\/\(marketing\)|components\/marketing|components\/website|content\/marketing)\/|packages\/contracts\/src\/site-content-seed\.ts$)/;
 
 export const CLAIM_RULES: readonly ClaimRule[] = [
   { id: 'wallet-names', pattern: /\b(jazz\s?cash|easy\s?paisa)\b/i, why: 'there is no JazzCash or EasyPaisa checkout' },

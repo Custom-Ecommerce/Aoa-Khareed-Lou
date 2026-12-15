@@ -1,0 +1,186 @@
+/* ------------------------------------------------------------------------------------------------------------------------------------------ C: Playful 3D */
+
+.cC {
+  --edge: var(--foreground);
+  --ob-1: var(--primary);
+  --ob-2: var(--secondary);
+  --ob-3: var(--accent);
+  --ob-ink: var(--foreground);
+  background: var(--background);
+  color: var(--foreground);
+}
+.cC-on-primary { background: var(--primary); color: var(--primary-foreground); --ob-ink: var(--primary-foreground); --ob-1: var(--accent); }
+.cC-on-tint { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground); }
+.cC-on-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.cC-on-accent { background: var(--accent); color: var(--accent-foreground); }
+.cC-on-muted { background: var(--muted); color: var(--foreground); }
+.cC-on-card { background: var(--card); color: var(--card-foreground); }
+.cC-on-ink { background: var(--foreground); color: var(--background); --ob-ink: var(--background); }
+.cC-on-tint .cx-muted, .cC-on-secondary .cx-muted, .cC-on-accent .cx-muted, .cC-on-ink .cx-muted, .cC-card .cx-bubble-caption { color: inherit; opacity: 0.86; }
+.cC-on-primary .cx-muted { color: inherit; }
+.cC-on-primary .cx-pill, .cC-on-ink .cx-pill { color: inherit; }
+
+.cC-hero { position: relative; padding-block: clamp(3rem, 2rem + 5vw, 7rem); overflow: hidden; }
+.cC-hero-grid { display: grid; gap: 2rem; align-items: center; }
+@media (min-width: 64rem) { .cC-hero-grid { grid-template-columns: 7fr 5fr; } }
+.cC-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; }
+.cC-hook { max-width: 12ch; }
+.cC-button-invert { background: var(--foreground); color: var(--background); border: 3px solid var(--foreground); }
+.cC-button-invert:hover { background: color-mix(in oklch, var(--foreground) 85%, var(--background)); }
+.cC-on-ink .cC-button-invert { background: var(--background); color: var(--foreground); border-color: var(--background); }
+.cC-on-ink .cC-button-invert:hover { background: color-mix(in oklch, var(--background) 85%, var(--foreground)); }
+
+.cC-hero-art { position: relative; min-height: clamp(16rem, 42vw, 30rem); }
+.cC-float {
+  position: absolute;
+  width: clamp(3.5rem, 8vw, 6.5rem);
+  translate: calc(var(--px, 0) * var(--depth, 14px)) calc(var(--py, 0) * var(--depth, 14px));
+  transition: translate var(--motion-slow) var(--motion-ease);
+  transform: rotate(var(--rot, 0deg));
+}
+.cC-float-1 { top: 2%; left: 4%; --rot: -12deg; --depth: 30px; }
+.cC-float-2 { bottom: 6%; left: 0; --rot: 16deg; --depth: 40px; }
+.cC-float-3 { top: 6%; right: 2%; --rot: 8deg; --depth: 22px; }
+.cC-float-4 { bottom: 2%; right: 8%; --rot: -6deg; --depth: 34px; }
+:root[data-cx-motion="on"] .cC-float { animation: cx-drift 6s var(--motion-ease) infinite; }
+:root[data-cx-motion="on"] .cC-float-2 { animation-duration: 8s; animation-delay: -3s; }
+:root[data-cx-motion="on"] .cC-float-3 { animation-duration: 7s; animation-delay: -1s; }
+:root[data-cx-motion="on"] .cC-float-4 { animation-duration: 9s; animation-delay: -5s; }
+
+/* The 3D parcel box. */
+.cC-cube-stage {
+  --s: clamp(8rem, 20vw, 14rem);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.cC-cube-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-16deg + var(--py, 0) * -14deg)) rotateY(calc(var(--px, 0) * 26deg + var(--sp, 0.5) * 120deg - 60deg));
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.cC-cube {
+  position: relative;
+  width: var(--s);
+  height: calc(var(--s) * 0.78);
+  transform-style: preserve-3d;
+  transform: rotateY(-32deg);
+}
+.cC-face {
+  position: absolute;
+  border: 3px solid var(--edge);
+  background: color-mix(in oklch, var(--accent) 70%, var(--card));
+}
+.cC-front, .cC-back { width: var(--s); height: calc(var(--s) * 0.78); }
+.cC-right, .cC-left { width: calc(var(--s) * 0.78); height: calc(var(--s) * 0.78); left: calc(var(--s) * 0.11); }
+.cC-top, .cC-bottom { width: var(--s); height: calc(var(--s) * 0.78); top: 0; }
+.cC-front { transform: translateZ(calc(var(--s) * 0.39)); }
+.cC-back { transform: rotateY(180deg) translateZ(calc(var(--s) * 0.39)); }
+.cC-right { transform: rotateY(90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
+.cC-left { transform: rotateY(-90deg) translateZ(calc(var(--s) * 0.5)); background: color-mix(in oklch, var(--accent) 55%, var(--foreground)); }
+.cC-top {
+  transform: rotateX(90deg) translateZ(calc(var(--s) * 0.39));
+  background:
+    linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%),
+    color-mix(in oklch, var(--accent) 82%, var(--card));
+}
+.cC-bottom { transform: rotateX(-90deg) translateZ(calc(var(--s) * 0.39)); }
+.cC-front { background: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%) top / 100% 30% no-repeat, color-mix(in oklch, var(--accent) 70%, var(--card)); }
+.cC-label {
+  position: absolute;
+  right: 10%;
+  bottom: 12%;
+  display: grid;
+  gap: 0.3rem;
+  width: 38%;
+  padding: 0.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--card);
+}
+.cC-label span { height: 0.3rem; border-radius: 999px; background: color-mix(in oklch, var(--foreground) 45%, var(--card)); }
+.cC-label span:last-child { width: 60%; background: var(--primary); }
+
+/* The coin. */
+.cC-coin-stage { perspective: 600px; width: clamp(4rem, 9vw, 6.5rem); aspect-ratio: 1; }
+.cC-coin { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(calc(var(--sp, 0) * 360deg)); }
+.cC-coin-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--edge);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  backface-visibility: hidden;
+}
+.cC-coin-back { transform: rotateY(180deg); }
+.cC-hero-coin { position: absolute; right: 18%; top: 4%; }
+.cC-on-ink .cC-coin-face { border-color: var(--background); }
+
+/* Chunky cards with a hard offset edge: a solid block of the ink colour, no blur (it reads as the card's thickness, not as a resting shadow). */
+.cC-card {
+  position: relative;
+  border: 3px solid var(--edge);
+  border-radius: 1.75rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  box-shadow: 8px 8px 0 0 var(--edge);
+}
+.cC-pains { padding-block: var(--cx-section); isolation: isolate; }
+.cC-pain-grid { display: grid; gap: 1.75rem; margin: 2rem 0 0; padding: 0; list-style: none; isolation: isolate; }
+@media (min-width: 48rem) { .cC-pain-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 72rem) { .cC-pain-grid { grid-template-columns: repeat(3, 1fr); } .cC-pain-grid > :nth-child(4) { grid-column: span 1; } }
+.cC-card-ob { width: 4.25rem; margin-bottom: 0.75rem; }
+.cC-pain-grid .cC-card:nth-child(odd) { rotate: -0.6deg; }
+.cC-pain-grid .cC-card:nth-child(even) { rotate: 0.8deg; }
+
+.cC-turn { padding-block: var(--cx-section); text-align: center; overflow: hidden; }
+.cC-turn-inner { display: flex; flex-direction: column; align-items: center; }
+.cC-turn .cx-display { max-width: 15ch; margin-top: 1.5rem; }
+.cC-turn .cx-lead { margin-inline: auto; }
+.cC-turn-coin { margin-top: 1rem; }
+
+.cC-walk { padding-block: var(--cx-section); }
+.cC-panels { display: grid; gap: 2.5rem; margin-top: 2.5rem; isolation: isolate; }
+.cC-panel { display: grid; gap: 1.5rem; align-items: center; }
+@media (min-width: 64rem) {
+  .cC-panels { grid-template-columns: 1fr 1fr; }
+  .cC-panel { align-content: start; }
+}
+.cC-panel-shot { position: relative; }
+.cC-panel .cx-shot {
+  border: 3px solid var(--edge);
+  transform: rotate(-1deg) translate(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 6px));
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.cC-panel-bubble { margin-top: 1rem; }
+.cC-panel-bubble .cx-bubble-body { border: 3px solid var(--edge); }
+
+.cC-themes { padding-block: var(--cx-section); }
+.cC-devices { display: grid; gap: clamp(2.5rem, 5vw, 4rem) var(--cx-gap); margin-top: 2rem; }
+@media (min-width: 48rem) { .cC-devices { grid-template-columns: 1fr 1fr; } }
+.cC-themes .cx-devices-caption { color: inherit; }
+.cC-themes .cx-devices-theme { color: inherit; }
+
+.cC-proof { padding-block: var(--cx-section); }
+.cC-proof-grid { display: grid; gap: 2rem; margin-top: 2rem; isolation: isolate; }
+@media (min-width: 64rem) { .cC-proof-grid { grid-template-columns: repeat(3, 1fr); } }
+.cC-store-list { display: grid; gap: 0.75rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.cC-store-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.cC-store-name { font-weight: 700; }
+.cC-store-theme { font-size: 0.6875rem; }
+
+.cC-close { position: relative; padding-block: var(--cx-section); text-align: center; overflow: hidden; }
+.cC-close-inner { display: flex; flex-direction: column; align-items: center; }
+.cC-close .cx-display { max-width: 14ch; margin-top: 1.25rem; }
+.cC-close .cx-lead { margin-inline: auto; }
+.cC-close .cx-small { margin-top: 1rem; opacity: 0.86; }
+.cC-close-cube { position: relative; inset: auto; height: calc(var(--s) * 1.3); --s: clamp(6rem, 14vw, 9rem); --edge: var(--background); }
+.cC-footer { background: var(--foreground); color: var(--background); border-top: 1px solid color-mix(in oklch, var(--background) 20%, transparent); }
+.cC-footer .cx-wordmark { color: color-mix(in oklch, var(--primary) 45%, var(--background)); }
+

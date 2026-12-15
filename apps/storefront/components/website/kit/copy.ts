@@ -49,9 +49,6 @@ export const NEW_COPY = {
   closing: {
     pill: "START",
   },
-  footer: {
-    concept: "Direction round concept, not the live home page.",
-  },
 } as const;
 
 /** The four example stores of phase 5D (seed data on the throwaway database): their name, the storefront theme each uses, and what they sell. */
