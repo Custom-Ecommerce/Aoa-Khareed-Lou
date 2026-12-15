@@ -10,7 +10,12 @@ import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import { DataTable } from "@/components/dashboard/shared/DataTable";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
+import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { FormField } from "@/components/dashboard/shared/FormField";
+import { ROW_MENU_ITEM, RowMenu } from "@/components/dashboard/shared/RowMenu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { Archive, Pencil, Plus, Power, RotateCcw } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import {
   Sheet,
@@ -21,7 +26,6 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -208,18 +212,20 @@ export default function DashboardDiscountsPage() {
     {
       header: "",
       render: (d: DiscountDoc) => (
-        <div className="flex flex-wrap justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {!isRetired(d) && (
-            <Button variant="clay-soft" size="sm" className="h-7 px-2 text-xs" onClick={() => openEdit(d)}>
-              Edit
+            <Button variant="outline" className="h-11 md:h-9" onClick={() => openEdit(d)} aria-label={`Edit ${d.code}`}>
+              <Pencil aria-hidden="true" /> Edit
             </Button>
           )}
-          <Button variant="clay-soft" size="sm" className="h-7 px-2 text-xs" onClick={() => patch(d, { isActive: !d.isActive })}>
-            {d.isActive ? "Deactivate" : "Activate"}
-          </Button>
-          <Button variant="clay-soft" size="sm" className="h-7 px-2 text-xs" onClick={() => patch(d, { archived: true })}>
-            Archive
-          </Button>
+          <RowMenu label={`More actions for ${d.code}`}>
+            <DropdownMenuItem className={ROW_MENU_ITEM} onClick={() => patch(d, { isActive: !d.isActive })}>
+              <Power aria-hidden="true" /> {d.isActive ? "Deactivate" : "Activate"}
+            </DropdownMenuItem>
+            <DropdownMenuItem className={ROW_MENU_ITEM} onClick={() => patch(d, { archived: true })}>
+              <Archive aria-hidden="true" /> Archive
+            </DropdownMenuItem>
+          </RowMenu>
         </div>
       ),
     },
@@ -232,8 +238,8 @@ export default function DashboardDiscountsPage() {
       header: "",
       render: (d: DiscountDoc) => (
         <div className="flex justify-end">
-          <Button variant="clay-soft" size="sm" className="h-7 px-2 text-xs" onClick={() => patch(d, { archived: false })}>
-            Restore
+          <Button variant="outline" className="h-11 md:h-9" onClick={() => patch(d, { archived: false })} aria-label={`Restore ${d.code}`}>
+            <RotateCcw aria-hidden="true" /> Restore
           </Button>
         </div>
       ),
@@ -244,29 +250,35 @@ export default function DashboardDiscountsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Discounts">
-        <div className="flex gap-2">
-          <Button variant="clay" onClick={openNew}>New Coupon</Button>
-          <RefreshButton />
-        </div>
+      <PageHeader title="Discounts" description="Codes shoppers type at checkout. Turn one off any time; past orders keep the discount they got.">
+        <RefreshButton />
+        <Button className="h-11 md:h-9" onClick={openNew}>
+          <Plus aria-hidden="true" /> New discount code
+        </Button>
       </PageHeader>
 
-      {pageError && <p className="mb-4 text-sm text-destructive">{pageError}</p>}
+      {actionError ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{actionError}</p> : null}
 
       {active.loading ? (
-        <LoadingState />
+        <TableSkeleton rows={4} withToolbar={false} label="Loading your discount codes" />
+      ) : active.error || archived.error ? (
+        <ErrorState message={active.error || archived.error || "Could not load your discount codes."} onRetry={reload} />
       ) : discounts.length === 0 ? (
-        <EmptyState title="No discount codes yet" description="Create one to run a promotion." />
+        <EmptyState
+          title="No discount codes yet"
+          description="Create a code to run a promotion, for example 10% off a first order."
+          action={<Button className="h-11 md:h-9" onClick={openNew}><Plus aria-hidden="true" /> Create a discount code</Button>}
+        />
       ) : (
         <SectionCard noPadding>
-          <DataTable data={discounts} columns={columns} keyExtractor={(d) => d.id} />
+          <DataTable data={discounts} columns={columns} keyExtractor={(d) => d.id} stickyHeader caption="Discount codes" />
         </SectionCard>
       )}
 
       {archivedDiscounts.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-1 text-sm font-semibold">Archived</h2>
-          <p className="mb-3 text-xs text-muted-foreground">These codes no longer work. Past orders keep their discount.</p>
+        <div className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">Archived</h2>
+          <p className="text-xs text-muted-foreground">These codes no longer work. Past orders keep their discount.</p>
           <SectionCard noPadding>
             <DataTable data={archivedDiscounts} columns={archivedColumns} keyExtractor={(d) => d.id} />
           </SectionCard>
@@ -276,55 +288,50 @@ export default function DashboardDiscountsPage() {
       <Sheet open={showForm} onOpenChange={setShowForm}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>{editing ? `Edit ${editing.code}` : "New Coupon"}</SheetTitle>
+            <SheetTitle>{editing ? `Edit ${editing.code}` : "New discount code"}</SheetTitle>
           </SheetHeader>
           <form onSubmit={handleSave} className="flex flex-col gap-4 px-6 pb-6">
             {!editing && (
               <>
-                <div>
-                  <Label htmlFor="code" className="mb-1">Code</Label>
-                  <Input id="code" value={form.code} onChange={field("code")} required maxLength={40} className="font-mono uppercase" />
-                </div>
-                <div>
-                  <Label className="mb-1">Type</Label>
-                  <Select value={form.type} onValueChange={(v) => { if (v) setForm((f) => ({ ...f, type: v })); }}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percentage">Percentage</SelectItem>
-                      <SelectItem value="fixed_amount">Fixed Amount</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                <FormField id="code" label="Code" required hint="Shoppers type this at checkout. Letters and numbers, no spaces.">
+                  {(aria) => <Input {...aria} value={form.code} onChange={field("code")} required maxLength={40} autoCapitalize="characters" className="h-11 font-mono uppercase md:h-9" />}
+                </FormField>
+                <FormField id="type" label="Type" hint={form.type === "percentage" ? "Takes a share off the order." : "Takes a fixed number of rupees off the order."}>
+                  {(aria) => (
+                    <Select value={form.type} onValueChange={(v) => { if (v) setForm((f) => ({ ...f, type: v })); }}>
+                      <SelectTrigger {...aria} className="h-11 w-full md:h-9">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="percentage">Percentage off</SelectItem>
+                        <SelectItem value="fixed_amount">Rupees off</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
               </>
             )}
-            <div>
-              <Label htmlFor="value" className="mb-1">{form.type === "percentage" ? "Percent off (1 to 100)" : "Rupees off"}</Label>
-              <Input id="value" type="number" inputMode="numeric" min={1} max={form.type === "percentage" ? 100 : undefined} step={1} value={form.value} onChange={field("value")} required />
-            </div>
-            <div>
-              <Label htmlFor="minOrderAmount" className="mb-1">Minimum order (optional)</Label>
-              <Input id="minOrderAmount" type="number" inputMode="numeric" min={0} step={1} value={form.minOrderAmount} onChange={field("minOrderAmount")} />
-            </div>
-            <div>
-              <Label htmlFor="maxUses" className="mb-1">Maximum total uses (optional)</Label>
-              <Input id="maxUses" type="number" inputMode="numeric" min={0} step={1} value={form.maxUses} onChange={field("maxUses")} />
-            </div>
+            <FormField id="value" label={form.type === "percentage" ? "Percent off" : "Rupees off"} required hint={form.type === "percentage" ? "A whole number from 1 to 100." : "Whole rupees, for example 500."}>
+              {(aria) => <Input {...aria} type="number" inputMode="numeric" min={1} max={form.type === "percentage" ? 100 : undefined} step={1} value={form.value} onChange={field("value")} required className="h-11 tabular-nums md:h-9" />}
+            </FormField>
+            <FormField id="minOrderAmount" label="Minimum order (Rs.)" optional hint="The code works only when the order reaches this amount.">
+              {(aria) => <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.minOrderAmount} onChange={field("minOrderAmount")} className="h-11 tabular-nums md:h-9" />}
+            </FormField>
+            <FormField id="maxUses" label="Maximum total uses" optional hint="Leave empty for no limit.">
+              {(aria) => <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.maxUses} onChange={field("maxUses")} className="h-11 tabular-nums md:h-9" />}
+            </FormField>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="startDate" className="mb-1">Starts (optional)</Label>
-                <Input id="startDate" type="date" value={form.startDate} onChange={field("startDate")} />
-              </div>
-              <div>
-                <Label htmlFor="endDate" className="mb-1">Ends (optional)</Label>
-                <Input id="endDate" type="date" value={form.endDate} onChange={field("endDate")} />
-              </div>
+              <FormField id="startDate" label="Starts" optional>
+                {(aria) => <Input {...aria} type="date" value={form.startDate} onChange={field("startDate")} className="h-11 md:h-9" />}
+              </FormField>
+              <FormField id="endDate" label="Ends" optional>
+                {(aria) => <Input {...aria} type="date" value={form.endDate} onChange={field("endDate")} className="h-11 md:h-9" />}
+              </FormField>
             </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
             <SheetFooter className="px-0">
-              <Button type="submit" variant="clay" disabled={saving}>
-                {saving ? "Saving…" : editing ? "Save changes" : "Create coupon"}
+              <Button type="submit" className="h-11 w-full md:h-9 md:w-auto" disabled={saving}>
+                {saving ? "Saving…" : editing ? "Save changes" : "Create discount code"}
               </Button>
             </SheetFooter>
           </form>

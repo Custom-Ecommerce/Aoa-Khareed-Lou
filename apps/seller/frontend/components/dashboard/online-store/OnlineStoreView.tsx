@@ -8,6 +8,7 @@ import type { StoreSettings } from "@markaz/contracts/store-settings";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/online-store-form";
 import { AppearanceTab } from "./AppearanceTab";
 import { BrandTab, FooterTab, HomeTab, type FooterPage } from "./ContentTabs";
+import { StoreOverview } from "./StoreOverview";
 import { ThemeTabPanel } from "./ThemeTabPanel";
 import { TrustTab } from "./TrustTab";
 
@@ -262,7 +264,7 @@ export function OnlineStoreView() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Online store" description="Choose how your storefront looks and what it says.">
+      <PageHeader title="Online store" description="See your store at a glance, then choose how it looks and what it says.">
         <Button type="button" variant="outline" className="min-h-11" onClick={() => void preview()} disabled={!settings || saving}>
           <Eye className="size-4" aria-hidden="true" /> {dirty ? "Save and preview" : "Preview store"}
         </Button>
@@ -270,6 +272,8 @@ export function OnlineStoreView() {
 
       {/* S11-B9c (D-132): so the platform's bar never surprises a seller. There is no seller control for it. */}
       <p className="text-sm text-muted-foreground">Your store content is shown to shoppers. AoaKhareedLou may also show a platform announcement above your store.</p>
+
+      <StoreOverview themeName={chosenName} onChangeTheme={() => setTab("theme")} />
 
       {loadError ? (
         <FormAlert tone="error">
@@ -279,9 +283,11 @@ export function OnlineStoreView() {
           </button>
         </FormAlert>
       ) : !settings || !draft ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading your online store…
-        </p>
+        <div role="status" aria-busy="true" className="flex flex-col gap-4">
+          <span className="sr-only">Loading your online store…</span>
+          <Skeleton className="h-11 w-full max-w-md rounded-lg" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
       ) : (
         <>
           <Tabs value={tab} onValueChange={(value) => isTab(String(value)) && setTab(String(value) as TabValue)}>

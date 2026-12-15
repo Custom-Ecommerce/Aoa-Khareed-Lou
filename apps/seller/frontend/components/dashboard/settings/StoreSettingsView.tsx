@@ -156,7 +156,7 @@ export function StoreSettingsView() {
           <Tabs value={tab} onValueChange={(value) => changeTab(String(value))}>
             <TabsList className="w-full justify-start" aria-label="Settings sections">
               {visibleTabs.map((item) => (
-                <TabsTrigger key={item.value} value={item.value} className="min-h-9 whitespace-nowrap">
+                <TabsTrigger key={item.value} value={item.value} className="min-h-11 whitespace-nowrap md:min-h-9">
                   {item.label}
                 </TabsTrigger>
               ))}

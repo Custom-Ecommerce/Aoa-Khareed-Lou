@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Eye, Loader2 } from "lucide-react";
+import { Check, Eye, Loader2, Type } from "lucide-react";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { THEME_PICTURES, type ThemeCardData } from "@/lib/online-store-form";
 import { cn } from "@/lib/utils";
@@ -45,8 +46,11 @@ export function ThemeTabPanel({
   onPreviewStore: () => void;
 }) {
   const [looking, setLooking] = useState<ThemeCardData | null>(null);
+  // The theme in use comes first, so the seller sees what they have before what they could have.
+  const ordered = themes ? [...themes].sort((a, b) => Number(b.slug === chosen) - Number(a.slug === chosen)) : null;
 
   return (
+    <>
     <SectionCard title="Theme" description="The design of your storefront. Your products, words and settings stay the same when you switch.">
       {notice ? (
         <div className="mb-4">
@@ -66,14 +70,16 @@ export function ThemeTabPanel({
           </button>
         </FormAlert>
       ) : themes === null ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading themes…
-        </p>
+        <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2">
+          <span className="sr-only">Loading themes…</span>
+          <Skeleton className="h-72 w-full rounded-xl" />
+          <Skeleton className="h-72 w-full rounded-xl" />
+        </div>
       ) : themes.length === 0 ? (
         <p className="text-sm text-muted-foreground">No theme is offered right now. Your store keeps the one it has.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {themes.map((theme) => {
+          {(ordered ?? themes).map((theme) => {
             const current = theme.slug === chosen;
             return (
               <li key={theme.slug} data-testid={"theme-card-" + theme.slug} className={cn("flex min-w-0 flex-col overflow-hidden rounded-xl border", current && "border-primary-ink ring-2 ring-primary-ink/30")}>
@@ -151,5 +157,14 @@ export function ThemeTabPanel({
         </DialogContent>
       </Dialog>
     </SectionCard>
+
+    {/* A clean place for the font choice that comes later; it says so plainly and has no control that does nothing. */}
+    <SectionCard title="Fonts" description="The lettering of your storefront.">
+      <p className="flex items-start gap-3 text-sm text-muted-foreground">
+        <Type className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <span>Each theme comes with its own fonts. Choosing a font pairing for your own store is planned for a later update; nothing to set here yet.</span>
+      </p>
+    </SectionCard>
+    </>
   );
 }
