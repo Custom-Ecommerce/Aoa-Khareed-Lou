@@ -26,7 +26,7 @@ type Seed = { [K in SiteSectionKey]?: SiteContentOf<K> };
 export function buildSeedSections(options: SeedOptions): Seed {
   return {
     settings: {
-      brandName: 'Markazify',
+      brandName: 'AoaKhareedLou',
       tagline: t(''),
       logo: null,
       supportEmail: '',
@@ -69,7 +69,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
           eyebrow: t('Cash on Delivery'),
           title: t('Confirm Cash on Delivery orders before you dispatch'),
           description: t(
-            "Many shoppers in Pakistan pay when the parcel arrives, and some of those orders turn out not to be real. For each Cash on Delivery order, Markazify prepares the WhatsApp message for you in English and Urdu. You send it from your own WhatsApp, then note the customer's answer on the order.",
+            "Many shoppers in Pakistan pay when the parcel arrives, and some of those orders turn out not to be real. For each Cash on Delivery order, AoaKhareedLou prepares the WhatsApp message for you in English and Urdu. You send it from your own WhatsApp, then note the customer's answer on the order.",
           ),
           bullets: [
             t('A ready-to-send WhatsApp message in English and Urdu'),
@@ -95,7 +95,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
           eyebrow: t('Mobile-First Storefronts'),
           title: t('Designed for shoppers on phones'),
           description: t(
-            'Many shoppers open store links on their phones, from WhatsApp, Instagram, or TikTok. Markazify stores are laid out for small screens, with checkout on one simple screen.',
+            'Many shoppers open store links on their phones, from WhatsApp, Instagram, or TikTok. AoaKhareedLou stores are laid out for small screens, with checkout on one simple screen.',
           ),
           bullets: [
             t('Clean product pages and thumb-friendly 44px buttons'),
@@ -126,7 +126,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
       items: [
         {
           title: t('Confirm Cash on Delivery orders'),
-          description: t('Markazify prepares a WhatsApp message in English and Urdu for each Cash on Delivery order. You send it yourself and record whether the customer confirmed.'),
+          description: t('AoaKhareedLou prepares a WhatsApp message in English and Urdu for each Cash on Delivery order. You send it yourself and record whether the customer confirmed.'),
           descriptionFrom: 'text',
           detail: t('You send it from your own WhatsApp'),
           icon: 'message',
@@ -162,7 +162,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
         {
           title: t('Subdomain or your own domain'),
           description: t(
-            'Start on a free Markazify subdomain. Plans that include a custom domain let you connect your own, such as yourbrand.pk. The pricing page shows which plans do.',
+            'Start on a free AoaKhareedLou subdomain. Plans that include a custom domain let you connect your own, such as yourbrand.pk. The pricing page shows which plans do.',
           ),
           descriptionFrom: 'text',
           detail: t('Custom domain depends on the plan'),
@@ -177,7 +177,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
       contactLabel: t('Contact support'),
       items: [
         {
-          question: t('Do I need technical knowledge to set up Markazify?'),
+          question: t('Do I need technical knowledge to set up AoaKhareedLou?'),
           answer: t('No coding is needed. You create your store from the seller dashboard, choose a theme and add your products.'),
           answerFrom: 'text',
         },
@@ -205,17 +205,17 @@ export function buildSeedSections(options: SeedOptions): Seed {
         },
       ],
       buttonLabel: t('Talk to our team'),
-      contactMetaDescription: t('Send Markazify a message about selling online, Cash on Delivery or your store. Write to us in Urdu or English.'),
+      contactMetaDescription: t('Send AoaKhareedLou a message about selling online, Cash on Delivery or your store. Write to us in Urdu or English.'),
       contactTitle: t('Contact us'),
       contactLead: t('Ask about selling online, Cash on Delivery or your store. Fill in the form below and send us your message.'),
     },
     about: {
-      metaDescription: t('About Markazify, an online store platform for sellers in Pakistan: Cash on Delivery, WhatsApp messages to confirm orders, and prices in rupees.'),
-      title: t('About Markazify'),
-      lead: t('Markazify helps sellers in Pakistan open an online store with Cash on Delivery and order tools built in.'),
+      metaDescription: t('About AoaKhareedLou, an online store platform for sellers in Pakistan: Cash on Delivery, WhatsApp messages to confirm orders, and prices in rupees.'),
+      title: t('About AoaKhareedLou'),
+      lead: t('AoaKhareedLou helps sellers in Pakistan open an online store with Cash on Delivery and order tools built in.'),
       paragraphs: [
         t('Our goal is simple: give sellers a store that looks good on a phone, and the tools to take orders, so they can focus on their brand and their customers.'),
-        t('Markazify is built around how people shop in Pakistan. That means Cash on Delivery, a WhatsApp message you can send to confirm an order, and prices in rupees.'),
+        t('AoaKhareedLou is built around how people shop in Pakistan. That means Cash on Delivery, a WhatsApp message you can send to confirm an order, and prices in rupees.'),
       ],
     },
     footer: {
@@ -249,7 +249,7 @@ export function buildSeedSections(options: SeedOptions): Seed {
       rightsText: t('All rights reserved.'),
     },
     themes: {
-      metaDescription: t('Choose a theme for your Markazify store. Every theme is on every plan, so pick the one that fits your brand.'),
+      metaDescription: t('Choose a theme for your AoaKhareedLou store. Every theme is on every plan, so pick the one that fits your brand.'),
       eyebrow: t('Themes'),
       title: t('Themes for your brand'),
       lead: t('Every theme is on every plan, the Free plan too. Pick the one that fits your brand.'),

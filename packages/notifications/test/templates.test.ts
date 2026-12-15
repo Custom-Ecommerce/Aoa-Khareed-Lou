@@ -38,7 +38,7 @@ const FULL: TemplateVars = {
   dashboardLink: 'https://seller.markazify.com/s/1/orders/2',
   productName: 'Lawn suit (Blue)',
   stockLeft: '3',
-  appName: 'Markazify',
+  appName: 'AoaKhareedLou',
   actionLink: 'https://seller.markazify.com/reset-password?token=abc',
   validFor: '30 minutes',
   newEmail: 'new@example.com',
@@ -235,8 +235,8 @@ test('Sprint 6: the paused, suspended and reactivated emails exist, are bilingua
     assert.equal(/\{\{/.test(out.text + out.html + out.subject + out.whatsapp), false, name);
   }
   assert.equal(renderTemplate('store_paused', FULL).subject, 'Zara Lawn was paused');
-  assert.equal(renderTemplate('account_suspended', FULL).subject, 'Markazify: your account was suspended');
-  assert.equal(renderTemplate('account_reactivated', FULL).subject, 'Markazify: your account is active again');
+  assert.equal(renderTemplate('account_suspended', FULL).subject, 'AoaKhareedLou: your account was suspended');
+  assert.equal(renderTemplate('account_reactivated', FULL).subject, 'AoaKhareedLou: your account is active again');
 });
 
 test('Sprint 6: the operator reason is shown in the suspended and paused emails and escaped in HTML', () => {
@@ -318,7 +318,7 @@ test('Sprint 7 (S7-B4): the four support templates exist, keep a message on sepa
   assert.ok(out.text.includes('second line'));
   const reply = renderTemplate('contact_reply', { ...FULL, replyText: '<b>hi</b>' });
   assert.equal(reply.html.includes('<b>hi</b>'), false);
-  assert.equal(renderTemplate('ticket_admin_reply', FULL).subject, 'Markazify support answered: My payout is late');
+  assert.equal(renderTemplate('ticket_admin_reply', FULL).subject, 'AoaKhareedLou support answered: My payout is late');
   assert.deepEqual(templateProblems(), []);
 });
 
@@ -361,7 +361,7 @@ test('Sprint 8 (S8-B1): the tax line is escaped in HTML and cannot add lines; th
 test('Sprint 8 (S8-B2): the three team templates exist, carry the store, the role and the link, and are valid', () => {
   for (const name of ['staff_invite', 'staff_invite_accepted', 'staff_access_removed'] as const) assert.ok((TEMPLATE_NAMES as readonly string[]).includes(name), name);
   const invite = renderTemplate('staff_invite', { ...FULL, storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://seller.markazify.com/accept-invite?token=abc', validFor: '7 days' });
-  assert.equal(invite.subject, 'Ayesha Khan invited you to Zara Lawn on Markazify');
+  assert.equal(invite.subject, 'Ayesha Khan invited you to Zara Lawn on AoaKhareedLou');
   assert.ok(invite.text.includes('as Support'));
   assert.ok(invite.text.includes('https://seller.markazify.com/accept-invite?token=abc'));
   assert.ok(invite.text.includes('7 days'));
@@ -414,4 +414,18 @@ test('Sprint 8 (S8-B6): the referral emails exist, render in both languages, car
   assert.ok(rewarded.subject.includes('2 free month(s)'));
   assert.ok(rewarded.text.includes('It will be added to your next confirmed plan payment.'));
   assert.deepEqual(templateProblems(), []);
+});
+
+test('Sprint 15 (phase 7B): platformName is built in; a template may use it undeclared, a render without it uses the built-in name, one with it uses the owner\'s name escaped', () => {
+  assert.deepEqual(templateProblems(), []);
+  const plain = renderTemplate('staff_invite', { ...FULL, storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://x.test/a', validFor: '7 days' });
+  assert.equal(plain.subject, 'Ayesha Khan invited you to Zara Lawn on AoaKhareedLou');
+  const named = renderTemplate('staff_invite', { ...FULL, platformName: 'Dukaan <b>Hub</b>', storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://x.test/a', validFor: '7 days' });
+  assert.equal(named.subject, 'Ayesha Khan invited you to Zara Lawn on Dukaan <b>Hub</b>', 'the subject is plain text');
+  assert.ok(named.html.includes('Dukaan &lt;b&gt;Hub&lt;/b&gt;'), 'the HTML escapes it');
+  assert.equal(named.html.includes('<b>Hub</b>'), false);
+  const blank = renderTemplate('staff_invite', { ...FULL, platformName: '  \n ', storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://x.test/a', validFor: '7 days' });
+  assert.equal(blank.subject, plain.subject, 'a blank name falls back to the built-in one');
+  const broken = { fake: { subject: 'x {{platformName}}', variables: [], en: ['a'], ur: ['b'], whatsapp: 'c' } } as unknown as Record<string, TemplateDefinition>;
+  assert.deepEqual(templateProblems(broken), [], 'no declaration needed');
 });

@@ -77,7 +77,7 @@ test("the guard fails on a trend chip typed by hand, in JSX text and in a prop",
 
 test("true wording passes, and a comment may explain a removed claim", async () => {
   const guard = await load();
-  assert.deepEqual(rules(guard, 'export const a = "Markazify prepares a WhatsApp message in English and Urdu. You send it yourself.";'), []);
+  assert.deepEqual(rules(guard, 'export const a = "AoaKhareedLou prepares a WhatsApp message in English and Urdu. You send it yourself.";'), []);
   assert.deepEqual(rules(guard, '// JazzCash and EasyPaisa checkout was removed: there is no gateway\n/* TCS booking, automatic WhatsApp */\nexport const a = "Cash on Delivery";'), []);
 });
 

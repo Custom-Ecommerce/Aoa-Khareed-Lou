@@ -22,7 +22,7 @@ export const FILM_SCENES = [
   { start: 0, end: 8, title: "Start the day", caption: "Start the day on your dashboard. What needs your attention is listed first." },
   { start: 8, end: 16, title: "Orders arrive", caption: "Orders arrive in one list, each with its status." },
   { start: 16, end: 24, title: "Confirm the order", caption: "A new Cash on Delivery order waits for you to confirm it." },
-  { start: 24, end: 32, title: "Message on WhatsApp", caption: "Markazify prepares the WhatsApp message in English and Urdu. You open it in WhatsApp and send it yourself." },
+  { start: 24, end: 32, title: "Message on WhatsApp", caption: "AoaKhareedLou prepares the WhatsApp message in English and Urdu. You open it in WhatsApp and send it yourself." },
   { start: 32, end: 40, title: "Print the label", caption: "Print the shipping label with the Cash on Delivery amount on it." },
   { start: 40, end: 47, title: "Track the parcel", caption: "Add the courier and tracking number to the order, so you and your customer can follow it." },
   { start: 47, end: 54, title: "Handle a return", caption: "When a customer asks for a return, approve it, record what came back, and record the refund you paid." },
@@ -42,7 +42,7 @@ export const FILM_COPY = {
   captionsOff: "Show captions",
   board: "The film as steps",
   boardNote: "Example store. The names, phone numbers and orders are invented for the example.",
-  videoLabel: "Product film: a day in the Markazify seller portal, with captions",
+  videoLabel: "Product film: a day in the AoaKhareedLou seller portal, with captions",
 } as const;
 
 export const filmStoryboardPath = (index: number): string => `${FILM_BASE}/storyboard-${index + 1}.webp`;

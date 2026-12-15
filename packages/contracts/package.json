@@ -5,6 +5,7 @@
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./brand": "./src/brand.ts",
     "./checkout": "./src/checkout.ts",
     "./store-settings": "./src/store-settings.ts",
     "./theme-config": "./src/theme-config.ts",

@@ -6,6 +6,7 @@ import { Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { THEMES, type ThemeId, type ThemeInfo } from "@markaz/design-tokens";
 import { PlatformFontSection } from "@/components/appearance/platform-font-section";
+import { PlatformNameSection } from "@/components/appearance/platform-name-section";
 import { WebsiteThemeSection } from "@/components/appearance/website-theme-section";
 import { PageHeader } from "@/components/layout/PageContainer";
 import { Badge } from "@/components/ui/badge";
@@ -148,8 +149,9 @@ export function AppearanceView() {
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title="Appearance"
-        description="The website theme of the marketing site, and the default accent and font pairing of the seller portal, this console and the marketing site. Seller stores keep their own storefront themes. Anyone can still pick another accent or font for themselves from their account menu."
+        description="The platform name, the website theme of the marketing site, and the default accent and font pairing of the seller portal, this console and the marketing site. Seller stores keep their own storefront themes. Anyone can still pick another accent or font for themselves from their account menu."
       />
+      <PlatformNameSection />
       <WebsiteThemeSection />
       <h2 className="font-heading text-xl font-semibold">Accent</h2>
       {data !== null ? (

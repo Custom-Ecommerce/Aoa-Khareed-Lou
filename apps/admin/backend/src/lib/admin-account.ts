@@ -7,6 +7,7 @@ import { resolveClientIp } from '@markaz/platform-kit/client-ip';
 import { verifiedClientAddress } from '@markaz/platform-kit/signed-client-address';
 import * as contractsNs from '@markaz/contracts';
 import { AdminHttpError } from '@/lib/admin-auth';
+import { varsWithPlatformName } from '@/lib/platform-name-read';
 import { unwrapCjs } from '@/lib/cjs';
 import { connectDb } from '@/lib/db';
 import {
@@ -52,8 +53,10 @@ export function runAfterResponse(label: string, job: () => Promise<unknown>): vo
 
 export const outboxModel = (): NotificationOutboxModel => NotificationOutbox as unknown as NotificationOutboxModel;
 
-export function enqueueEmail(input: EnqueueInput): Promise<unknown> {
-  return notifications.enqueueNotification(outboxModel(), input, {
+export async function enqueueEmail(input: EnqueueInput): Promise<unknown> {
+  // Phase 7B: the platform's name as the owner set it goes into the message (cached read; the built-in name when the database is not open).
+  const vars = await varsWithPlatformName(input.vars);
+  return notifications.enqueueNotification(outboxModel(), { ...input, vars }, {
     schedule: (run) => {
       void run();
     },
@@ -120,7 +123,7 @@ export function adminAccountDeps(): AccountFlowDeps {
     // The admin guard reads the account on every request, so there is no cache entry to clear.
     forgetSession: () => {},
     role: 'admin',
-    appName: 'Markazify admin',
+    appName: 'AoaKhareedLou admin',
   };
 }
 

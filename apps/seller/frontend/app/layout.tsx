@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { fontPreloads } from "@markaz/design-tokens";
+import { PlatformNameProvider } from "@/components/shared/PlatformName";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { resolveHtmlTheme } from "@/lib/platform-theme";
+import { loadPlatformAppearance, resolveHtmlTheme } from "@/lib/platform-theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -13,10 +14,14 @@ import "./globals.css";
  * packages/design-tokens; the font files are self-hosted and served from /mz-fonts/.
  * Light and dark are still next-themes' job (class on <html>); the server only writes `dark` for an explicit "dark" choice, so that one has no flash either.
  */
-export const metadata: Metadata = {
-  title: { default: "Markazify Seller Portal", template: "%s | Markazify" },
-  description: "Manage your store on the Markazify platform.",
-};
+/** Phase 7B: the title and description carry the platform's name as the owner set it (admin console, Settings, Appearance, Platform name). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await loadPlatformAppearance();
+  return {
+    title: { default: `${name} Seller Portal`, template: `%s | ${name}` },
+    description: `Manage your store on the ${name} platform.`,
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme, dark, font, motion, platform } = await resolveHtmlTheme();
@@ -39,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
+          <PlatformNameProvider name={platform.name}>{children}</PlatformNameProvider>
           <Toaster richColors position="bottom-right" />
         </ThemeProvider>
       </body>

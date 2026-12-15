@@ -12,7 +12,7 @@ import { faqData, jsonLd, organizationData } from "@/lib/structured-data";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await loadSiteContent();
   const settings = settingsModel(site, BRAND.name);
-  return buildPageMetadata({
+  return buildPageMetadata({ brand: (await loadPlatformAppearance()).name,
     absoluteTitle: settings.tagline ? `${settings.brandName}: ${settings.tagline}` : undefined,
     description: heroModel(site)?.lead,
     path: "/",

@@ -11,14 +11,15 @@ const STOREFRONT = join(ROOT, 'apps', 'storefront');
 const read = (path: string) => readFile(join(STOREFRONT, path), 'utf8');
 
 test('the logo path is the same in the React component, the brand generator and every SVG file', async () => {
-  const component = await read('components/brand/logo-mark.tsx');
-  const fromComponent = /LOGO_MARK_PATH =\s*"([^"]+)"/.exec(component)![1];
+  const contracts = await readFile(join(ROOT, 'packages', 'contracts', 'src', 'brand.ts'), 'utf8');
+  const fromComponent = /LOGO_MARK_PATH =\s*'([^']+)'/.exec(contracts)![1];
+  assert.match(await read('components/brand/logo-mark.tsx'), /from "@markaz\/contracts\/brand"/);
   const generator = await readFile(join(ROOT, 'brand', 'build-brand.mjs'), 'utf8');
   assert.equal(/MARK_PATH =\s*'([^']+)'/.exec(generator)![1], fromComponent);
   for (const file of ['logo-mark.svg', 'logo-mark-mono.svg', 'favicon.svg', 'apple-icon.svg', 'og-source.svg']) {
     assert.ok((await readFile(join(ROOT, 'brand', file), 'utf8')).includes(fromComponent), file);
   }
-  assert.equal(/TILE_TRANSFORM =\s*'([^']+)'/.exec(generator)![1], /LOGO_TILE_TRANSFORM = "([^"]+)"/.exec(component)![1]);
+  assert.equal(/TILE_TRANSFORM =\s*'([^']+)'/.exec(generator)![1], /LOGO_TILE_TRANSFORM =\s*'([^']+)'/.exec(contracts)![1]);
 });
 
 test('the mark has no text and takes its colours from tokens (tile) or the text colour (mono)', async () => {

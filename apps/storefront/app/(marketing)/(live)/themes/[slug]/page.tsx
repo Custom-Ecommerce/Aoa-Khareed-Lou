@@ -6,6 +6,7 @@ import { galleryThemes, toThemeItem } from "@/content/marketing/themes";
 import { BRAND } from "@/lib/brand";
 import { loadSiteContent } from "@/lib/site-content";
 import { isLinkLive, shareImage, themesModel } from "@/lib/site-view";
+import { loadPlatformAppearance } from "@/lib/platform-theme";
 import { buildPageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -26,9 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await findTheme(slug);
   if (found === null) return { title: "Theme not found", robots: { index: false } };
 
-  return buildPageMetadata({
+  return buildPageMetadata({ brand: (await loadPlatformAppearance()).name,
     title: `${found.theme.name} theme`,
-    description: `${found.theme.name}: ${found.theme.description} Free on every Markazify plan.`,
+    description: `${found.theme.name}: ${found.theme.description} Free on every AoaKhareedLou plan.`,
     path: `/themes/${found.theme.id}`,
     image: found.theme.image ?? shareImage(found.site, BRAND.name),
   });

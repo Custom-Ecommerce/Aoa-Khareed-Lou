@@ -93,7 +93,7 @@ export function validateCustomDomain(input: unknown, platformHosts: readonly str
   for (const platform of platformHosts) {
     const base = normalisePlatformHost(platform).replace(/^www\./, '');
     if (base !== '' && (ascii === base || ascii === 'www.' + base || ascii.endsWith('.' + base))) {
-      return refuse('platform', 'This is a Markazify address. Use your own domain.');
+      return refuse('platform', 'This is a AoaKhareedLou address. Use your own domain.');
     }
   }
   if (FORBIDDEN_SUFFIXES.some((suffix) => ascii === suffix || ascii.endsWith('.' + suffix))) return refuse('reserved', 'This name is reserved and cannot be used as a store domain.');

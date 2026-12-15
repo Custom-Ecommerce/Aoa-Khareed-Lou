@@ -98,7 +98,7 @@ function queueInvite(email: string, raw: string, store: StoreFacts, role: string
         storeName: store.name,
         memberRole: ROLE_LABELS[role] ?? role,
         invitedBy: store.ownerName || store.ownerEmail || 'the store owner',
-        actionLink: inviteLink(raw) ?? 'the Markazify seller portal (ask the store owner for the link)',
+        actionLink: inviteLink(raw) ?? 'the AoaKhareedLou seller portal (ask the store owner for the link)',
         validFor: TEAM_INVITE_TTL_DAYS + ' days',
       },
       // A resend is a new revision, so it queues a new email; the same call twice queues one.
@@ -311,7 +311,7 @@ export async function acceptInvite(actor: { userId: string; userObjectId: mongoo
         storeName: String(store.name ?? ''),
         memberName: String(row!.email),
         memberRole: ROLE_LABELS[String(row!.role)] ?? String(row!.role),
-        dashboardLink: sellerDashboardLink(storeId, '/team') ?? 'your Markazify dashboard',
+        dashboardLink: sellerDashboardLink(storeId, '/team') ?? 'your AoaKhareedLou dashboard',
       },
       dedupeKey: 'staff_invite_accepted:' + String(row!._id),
     });

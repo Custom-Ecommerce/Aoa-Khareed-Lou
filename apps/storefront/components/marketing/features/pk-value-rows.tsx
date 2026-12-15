@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 
 const PANEL = "mk-card w-full max-w-md rounded-xl border border-border bg-card p-5 sm:p-6";
 
-/** The message Markazify prepares, with the order's own values left as {names} (the same wording as the seller dashboard, English first). No order, name or amount is invented. */
+/** The message AoaKhareedLou prepares, with the order's own values left as {names} (the same wording as the seller dashboard, English first). No order, name or amount is invented. */
 function CodWhatsappVisual() {
   return (
     <div className={PANEL}>
-      <p className="text-base font-semibold text-foreground">The message Markazify prepares</p>
+      <p className="text-base font-semibold text-foreground">The message AoaKhareedLou prepares</p>
       <p className="mt-1 text-base text-muted-foreground">You open it in WhatsApp and press send.</p>
       <p className="mt-4 rounded-xl rounded-ss-sm border border-border bg-muted px-4 py-3 text-base leading-relaxed text-foreground">
         Hi {"{customer}"}, this is {"{store}"}. Please confirm your order {"{order number}"} ({"{total}"}, cash on delivery). Reply YES to confirm or tell us what to change.

@@ -20,6 +20,7 @@ import { SidebarScrollArea } from "@/components/dashboard/SidebarScrollArea";
 import { UserMenu } from "@/components/dashboard/UserMenu";
 import { StoreSwitcher } from "@/components/dashboard/StoreSwitcher";
 import { BrandMark } from "@/components/shared/BrandMark";
+import { LogoMark } from "@/components/shared/LogoMark";
 import { Button } from "@/components/ui/button";
 import { useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { storeBasePath } from "@/lib/store-routes";
@@ -148,7 +149,7 @@ export const NAV_GROUPS = [
       { href: "/api-keys", label: "API keys", icon: KeyRound },
       // Sprint 4 EP-08.US04.T02: the seller's own account (profile, password, email, devices).
       { href: "/account", label: "Account", icon: UserCog },
-      // Sprint 7 (S7-B4): the seller's tickets to the Markazify team.
+      // Sprint 7 (S7-B4): the seller's tickets to the AoaKhareedLou team.
       { href: "/support", label: "Support", icon: LifeBuoy },
     ],
   },
@@ -201,16 +202,14 @@ export function DashboardSidebar({ initialOpenGroups }: { initialOpenGroups: rea
       variant="floating"
       className="border-0 bg-transparent"
     >
-      {/* Header: BrandMark collapses to the "M" tile in icon mode via sidebar CSS */}
+      {/* Header: BrandMark collapses to the logo mark in icon mode via sidebar CSS */}
       <SidebarHeader className="shrink-0 px-3 py-4">
         <div className="group-data-[collapsible=icon]:hidden">
           <BrandMark href="/" className="max-md:min-h-11" />
         </div>
-        {/* Icon mode: just the "M" tile */}
+        {/* Icon mode: just the logo mark */}
         <div className="hidden group-data-[collapsible=icon]:flex items-center justify-center">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary font-heading text-lg font-semibold text-primary-foreground">
-            M
-          </div>
+          <LogoMark />
         </div>
       </SidebarHeader>
 

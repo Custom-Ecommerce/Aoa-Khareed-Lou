@@ -87,9 +87,9 @@ export const SECTION_FORMS: Readonly<Record<SiteSectionKey, readonly FieldGroup[
     {
       title: "Brand",
       fields: [
-        line("brandName", "Brand name", 60),
+        line("brandName", "Brand name", 60, { hint: "The website shows the platform name from Settings, Appearance, Platform name; change the name there. This field is no longer used." }),
         text("tagline", "Tagline", 120),
-        { kind: "image", name: "logo", label: "Logo", hint: "Upload a picture and describe it in the alt text. Without a logo the site shows the brand name." },
+        { kind: "image", name: "logo", label: "Logo", hint: "Upload a picture and describe it in the alt text. Without an uploaded logo the website shows the AoaKhareedLou logo mark." },
       ],
     },
     {

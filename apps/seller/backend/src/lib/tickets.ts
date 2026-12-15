@@ -108,7 +108,7 @@ export async function sendTicketAdminReply(ticket: { id: string; seller: string;
   await enqueueEmail({
     template: 'ticket_admin_reply',
     to: seller.email,
-    vars: { customerName: seller.name, ticketSubject: ticket.subject, replyText: text.length > 3000 ? text.slice(0, 3000) : text, dashboardLink: link ?? 'your Markazify dashboard (Support)' },
+    vars: { customerName: seller.name, ticketSubject: ticket.subject, replyText: text.length > 3000 ? text.slice(0, 3000) : text, dashboardLink: link ?? 'your AoaKhareedLou dashboard (Support)' },
     dedupeKey: 'ticket_reply:' + ticket.id + ':' + ticket.revision,
   });
 }

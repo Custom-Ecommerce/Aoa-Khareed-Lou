@@ -136,6 +136,6 @@ export const redirectSettingBody = (on: boolean): { domain: { redirectToCustomDo
 /** What the switch says, in plain words. */
 export function redirectText(on: boolean, domain: string): string {
   return on
-    ? `Visitors who open your Markazify address are sent to ${domain}.`
-    : `Your Markazify address keeps working next to ${domain}. Turn this on to send visitors to ${domain} instead.`;
+    ? `Visitors who open your AoaKhareedLou address are sent to ${domain}.`
+    : `Your AoaKhareedLou address keeps working next to ${domain}. Turn this on to send visitors to ${domain} instead.`;
 }

@@ -140,7 +140,7 @@ export function PlatformBannerBar({ banner, onClose, forceMode }: PlatformBanner
     <div
       className="mz-pb"
       role="region"
-      aria-label="Announcement from Markazify"
+      aria-label="Announcement from AoaKhareedLou"
       data-platform-banner=""
       data-style={banner.style}
       data-force={forceMode}

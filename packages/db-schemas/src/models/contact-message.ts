@@ -2,7 +2,7 @@ import mongoose, { Schema, type Document, type Model, type Types } from 'mongoos
 
 /**
  * Collection: contactmessages (Sprint 7, S7-B4). A message from the public contact form. scope 'store': a shopper writing to a store (the seller reads it in
- * their inbox). scope 'platform': a visitor writing to Markazify (the admin reads it). Plain text only: it is escaped wherever it is shown.
+ * their inbox). scope 'platform': a visitor writing to AoaKhareedLou (the admin reads it). Plain text only: it is escaped wherever it is shown.
  */
 export const CONTACT_SCOPES = ['platform', 'store'] as const;
 export const CONTACT_STATUSES = ['new', 'read', 'replied', 'closed'] as const;

@@ -42,7 +42,7 @@ test('unpublishing a section takes every link to it with it: the header and the 
     delete sections[key];
     const site = view(sections);
     for (const href of hrefs) assert.equal(isLinkLive(site, href), false, key + ' hidden: ' + href);
-    const shown = [...navLinks.filter((link) => isLinkLive(site, link.href)).map((link) => link.href), ...footerModel(site, 'Markazify').columns.flatMap((column) => column.links.map((link) => link.href))];
+    const shown = [...navLinks.filter((link) => isLinkLive(site, link.href)).map((link) => link.href), ...footerModel(site, 'AoaKhareedLou').columns.flatMap((column) => column.links.map((link) => link.href))];
     for (const href of hrefs) assert.ok(!shown.includes(href), key + ' hidden but still linked: ' + href);
   }
 });
@@ -66,7 +66,7 @@ test('the contact lines of the settings still reach the footer when a group link
   const base = seed();
   const sections: Record<string, unknown> = { ...base, settings: { ...base.settings!, supportEmail: 'help@example.com' } };
   delete sections.faq;
-  const columns = footerModel(view(sections), 'Markazify').columns;
+  const columns = footerModel(view(sections), 'AoaKhareedLou').columns;
   assert.equal(columns.filter((column) => column.email === 'help@example.com').length, 1);
 });
 
@@ -90,11 +90,11 @@ test('a hero picture cannot be published without alt text, or from a host that i
 
 test('the picture on a shared link is the hero picture, else the logo, else none', () => {
   const base = seed();
-  assert.equal(shareImage(view(base), 'Markazify'), null);
+  assert.equal(shareImage(view(base), 'AoaKhareedLou'), null);
   const logo = view({ ...base, settings: { ...base.settings!, logo: picture('Logo', 'logo') } });
-  assert.equal(shareImage(logo, 'Markazify')!.url, 'https://res.cloudinary.com/logo.png');
+  assert.equal(shareImage(logo, 'AoaKhareedLou')!.url, 'https://res.cloudinary.com/logo.png');
   const both = view({ ...base, settings: { ...base.settings!, logo: picture('Logo', 'logo') }, hero: { ...base.hero!, screenshot: picture('Store', 'hero') } });
-  assert.equal(shareImage(both, 'Markazify')!.url, 'https://res.cloudinary.com/hero.png');
+  assert.equal(shareImage(both, 'AoaKhareedLou')!.url, 'https://res.cloudinary.com/hero.png');
 });
 
 test('a theme without an uploaded picture has no picture at all (no bundled screenshot), and is described from the theme list', () => {
@@ -146,9 +146,9 @@ test('only a 2xx is a success; a refusal that names a field is shown on that fie
 
 test('the organisation data carries only what the site settings really hold', () => {
   const base = seed();
-  assert.deepEqual(organizationData(settingsModel(view(base), 'Markazify'), 'https://example.pk/'), { '@context': 'https://schema.org', '@type': 'Organization', name: 'Markazify', url: 'https://example.pk/' });
+  assert.deepEqual(organizationData(settingsModel(view(base), 'AoaKhareedLou'), 'https://example.pk/'), { '@context': 'https://schema.org', '@type': 'Organization', name: 'AoaKhareedLou', url: 'https://example.pk/' });
   const full = view({ ...base, settings: { ...base.settings!, supportEmail: 'help@example.com', logo: picture('Logo', 'logo'), social: [{ label: 'Instagram', url: 'https://instagram.com/x' }] } });
-  const data = organizationData(settingsModel(full, 'Markazify'), 'https://example.pk/');
+  const data = organizationData(settingsModel(full, 'AoaKhareedLou'), 'https://example.pk/');
   assert.deepEqual([data.email, data.logo, data.sameAs], ['help@example.com', 'https://res.cloudinary.com/logo.png', ['https://instagram.com/x']]);
 });
 

@@ -82,6 +82,20 @@ const websiteThemeSchema = new Schema(
   { _id: false },
 );
 
+/**
+ * Sprint 15 phase 7B: the platform's name (default AoaKhareedLou; contracts/src/brand.ts), checked by the admin backend before every write (2 to 40 characters,
+ * plain text). Its own field, like the font: a save of one never replaces another. A missing or invalid value reads as the default.
+ */
+const platformNameSchema = new Schema(
+  {
+    name: { type: String, maxlength: 80 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
 const platformSettingsSchema = new Schema(
   {
     globalType: { type: String, required: true },
@@ -116,6 +130,7 @@ const platformSettingsSchema = new Schema(
     platform: { type: platformLookSchema, default: undefined },
     platformFont: { type: platformFontSchema, default: undefined },
     websiteTheme: { type: websiteThemeSchema, default: undefined },
+    platformName: { type: platformNameSchema, default: undefined },
   },
   { timestamps: true, collection: 'globals' },
 );

@@ -1,7 +1,8 @@
 import React from "react";
 import { AppProviders } from "@/context/app-providers";
 import { loadPlatformAppearance } from "@/lib/platform-theme";
-import { rootMetadata, rootViewport } from "@/lib/root-metadata";
+import type { Metadata } from "next";
+import { buildRootMetadata, rootViewport } from "@/lib/root-metadata";
 import { fontBootScript, motionBootScript, themeBootScript } from "@/lib/theme-boot";
 import "../globals.css";
 // Sprint 15 phase 7 part C: the shared parts of every page (header, page title band, cards, questions, footer) wearing the active website theme.
@@ -15,7 +16,10 @@ import "@markaz/design-tokens/css/fonts.css";
 import "@markaz/design-tokens/css/motion.css";
 import "./marketing.css";
 
-export const metadata = rootMetadata;
+// Phase 7B: the title, template and description carry the platform name the owner saved (the built-in name when none).
+export async function generateMetadata(): Promise<Metadata> {
+  return buildRootMetadata((await loadPlatformAppearance()).name);
+}
 export const viewport = rootViewport;
 
 /**

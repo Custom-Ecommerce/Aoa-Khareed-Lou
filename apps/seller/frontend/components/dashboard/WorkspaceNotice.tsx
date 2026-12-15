@@ -84,7 +84,7 @@ export function authFailureView(err: unknown): ReactNode {
       return (
         <WorkspaceNotice
           title="Your account is suspended"
-          description="Access to the seller dashboard is blocked for this account. Contact Markazify support if you think this is a mistake."
+          description="Access to the seller dashboard is blocked for this account. Contact AoaKhareedLou support if you think this is a mistake."
           actions={[{ label: "Sign out", href: "/login?clear=1", hard: true }]}
         />
       );

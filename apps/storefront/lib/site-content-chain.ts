@@ -24,6 +24,13 @@ export interface SiteView {
   readonly preview: boolean;
   /** The published copy of a section, or null when it is hidden (nothing published, or it did not pass the contract). */
   section<K extends SiteSectionKey>(key: K): SiteContentOf<K> | null;
+  /** Sprint 15 phase 7B: the platform's name as the owner saved it (set by lib/site-content.ts). When present it IS the brand name on every page, over the "Brand name" of the site settings. */
+  readonly platformName?: string;
+}
+
+/** The same view, carrying the platform's name. */
+export function withPlatformName(view: SiteView, name: string): SiteView {
+  return { ...view, platformName: name };
 }
 
 /** The tags of the content read: the whole site, and each section on its own. A publish drops the one it changed. */

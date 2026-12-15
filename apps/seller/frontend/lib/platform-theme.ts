@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { PLATFORM_NAME_DEFAULT, platformNameOrDefault } from "@markaz/contracts/brand";
 import {
   DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, normalizeFontId, normalizeThemeId, parseMotionCookie, resolveFont, themeHtmlAttributes, type FontId,
   type MotionChoice, type ThemeId,
@@ -13,6 +14,8 @@ const READ_TIMEOUT_MS = 1500;
 export interface PlatformAppearance {
   theme: ThemeId;
   font: FontId;
+  /** The platform's name as the owner set it in the admin console (phase 7B); the built-in default when unset or unreadable. */
+  name: string;
 }
 
 /**
@@ -20,7 +23,7 @@ export interface PlatformAppearance {
  * failure (the backend is down, slow, rate limited or answers something odd) is the default: this never throws and never delays a page by more than the timeout.
  */
 export async function loadPlatformAppearance(): Promise<PlatformAppearance> {
-  const fallback: PlatformAppearance = { theme: DEFAULT_THEME_ID, font: DEFAULT_FONT_ID };
+  const fallback: PlatformAppearance = { theme: DEFAULT_THEME_ID, font: DEFAULT_FONT_ID, name: PLATFORM_NAME_DEFAULT };
   try {
     const base = (process.env.SELLER_BACKEND_API_URL || "http://localhost:4001").replace(/\/+$/, "");
     const response = await fetch(base + "/api/storefront/v1/platform-theme", {
@@ -29,10 +32,11 @@ export async function loadPlatformAppearance(): Promise<PlatformAppearance> {
       signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     });
     if (!response.ok) return fallback;
-    const body = (await response.json()) as { data?: { theme?: unknown; font?: unknown } };
+    const body = (await response.json()) as { data?: { theme?: unknown; font?: unknown; name?: unknown } };
     return {
       theme: normalizeThemeId(body?.data?.theme) ?? DEFAULT_THEME_ID,
       font: normalizeFontId(body?.data?.font) ?? DEFAULT_FONT_ID,
+      name: platformNameOrDefault(body?.data?.name),
     };
   } catch {
     return fallback;

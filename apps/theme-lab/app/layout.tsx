@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Theme Lab",
-  description: "Design and test Markazify themes on seeded fake data. Local only.",
+  description: "Design and test AoaKhareedLou themes on seeded fake data. Local only.",
   robots: { index: false, follow: false },
 };
 

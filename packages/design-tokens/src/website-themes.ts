@@ -1,5 +1,5 @@
 /**
- * Sprint 15 phase 7: the WEBSITE THEMES, the three compositions and styles of the Markazify marketing website. The owner picks one in the admin console
+ * Sprint 15 phase 7: the WEBSITE THEMES, the three compositions and styles of the AoaKhareedLou marketing website. The owner picks one in the admin console
  * (Settings, "Website theme"); it is a third, independent choice next to the accent (caffeine, candyland, claude: src/index.ts) and the font pairing
  * (src/fonts.ts). So the marketing site is: website theme x accent x light/dark x font.
  *

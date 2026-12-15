@@ -45,20 +45,20 @@ function Unsubscribe() {
 
   if (state.kind === "done") {
     return (
-      <AccountCard eyebrow="Markazify" title="You are unsubscribed" intro="You will not get any more broadcast emails from this store. Emails about your own orders are not affected.">
+      <AccountCard eyebrow="AoaKhareedLou" title="You are unsubscribed" intro="You will not get any more broadcast emails from this store. Emails about your own orders are not affected.">
         <p className="text-sm text-muted-foreground">You can close this page.</p>
       </AccountCard>
     );
   }
   if (state.kind === "invalid") {
     return (
-      <AccountCard eyebrow="Markazify" title="This link is not valid" intro="Open the link from the email again, or copy the whole address into your browser.">
+      <AccountCard eyebrow="AoaKhareedLou" title="This link is not valid" intro="Open the link from the email again, or copy the whole address into your browser.">
         <p className="text-sm text-muted-foreground">You can close this page.</p>
       </AccountCard>
     );
   }
   return (
-    <AccountCard eyebrow="Markazify" title="Unsubscribe" intro="Stop getting broadcast emails from this store. Emails about your own orders will still reach you.">
+    <AccountCard eyebrow="AoaKhareedLou" title="Unsubscribe" intro="Stop getting broadcast emails from this store. Emails about your own orders will still reach you.">
       <div className="flex flex-col gap-4">
         {state.kind === "error" ? <FormAlert tone="error">{state.message}</FormAlert> : null}
         <Button variant="clay" size="lg" className="w-full" onClick={() => void confirm()} disabled={state.kind === "busy"} aria-busy={state.kind === "busy"}>

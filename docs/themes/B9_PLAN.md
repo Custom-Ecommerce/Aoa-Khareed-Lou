@@ -24,7 +24,7 @@ Owner decisions this plan follows:
 | 5 | **Stiletto live stores** still show two Cloudinary videos, an Unsplash banner, Unsplash feedback pictures, a fixed "philosophy" text and dead `#` links. | Breaks D-130 on stores that exist today. |
 | 6 | Milli, Rang and Noor show their **demo hero video** when a store has no picture. | Breaks D-130. |
 | 7 | Default About and Contact copy (`apps/storefront/lib/content-pages.ts`) says "pay cash on delivery" whatever the store's setting is. | Untrue claim. |
-| 8 | A store without a description inherits **Markazify's marketing description**, favicon and theme colour from the root layout. | Platform content on a seller's shop. |
+| 8 | A store without a description inherits **AoaKhareedLou's marketing description**, favicon and theme colour from the root layout. | Platform content on a seller's shop. |
 | 9 | Store creation does not check reserved slugs (`POST /api/stores` and `provisionStore`). | A store named "Noor" is shadowed by the theme page. |
 | 10 | Themes export their `demo` fixtures from the package entry, so demo data is bundled into the live storefront. | D-130, and weight. |
 
@@ -37,7 +37,7 @@ Themes: **S** Stiletto, **M** Milli, **R** Rang, **N** Noor. "Portal" = can the 
 | Id | Content | Themes | Source today | Portal | Gap |
 | --- | --- | --- | --- | --- | --- |
 | C1 | Logo | SMRN | `storefront.logo` | Yes (Settings, Profile) | none |
-| C2 | Favicon | SMRN | Markazify's `favicon.ico` | No | new field |
+| C2 | Favicon | SMRN | AoaKhareedLou's `favicon.ico` | No | new field |
 | C3 | Store name | SMRN | `store.name` | Yes | none |
 | C4 | Tagline | SMRN | none (themes reuse the description) | No | new field |
 | C5 | Announcement bar | SMRN | `themeConfig.announcementText/Enabled`, else `storefront.announcementText` (no screen writes it) | Yes (Theme tab) | keep; legacy key stays as fallback |

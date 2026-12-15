@@ -124,3 +124,6 @@ export * from './mobile-data';
 export * from "./claim-rules";
 export * from "./site-content";
 export * from "./site-content-seed";
+
+// Sprint 15 phase 7B: the platform's name (default AoaKhareedLou, changeable in the admin console).
+export * from './brand';

@@ -1,4 +1,4 @@
-# Markazify setup
+# AoaKhareedLou setup
 
 A pnpm + turbo monorepo: five Next.js apps, shared packages and two storefront themes.
 
@@ -606,8 +606,8 @@ A store has a **blog** and **static pages**. Sellers write both in the dashboard
 
 ## 10. Store tax (Sprint 8, S8-B1, D-118)
 
-A store can charge **one** tax on its orders. It is deliberately simple. Markazify only calculates what the seller enters; it does not know the seller's tax
-rules, and the settings screen says so ("Check your own tax rules; Markazify only calculates what you enter").
+A store can charge **one** tax on its orders. It is deliberately simple. AoaKhareedLou only calculates what the seller enters; it does not know the seller's tax
+rules, and the settings screen says so ("Check your own tax rules; AoaKhareedLou only calculates what you enter").
 
 - **PKR only, whole rupees.** There is no other currency and no paisa.
 - **Off by default.** A store that never saved tax, and every store that existed before Sprint 8, charges none. The settings group is `tax` of
@@ -769,7 +769,7 @@ wins. Everything else says it needs the network. Speed and release checks: `docs
 
 ## 15. Theme Lab (Sprint 11, D-126): local only, never deployed
 
-`apps/theme-lab` (`@markaz/theme-lab`) is where storefront themes are designed and tested on seeded fake data before they touch Markazify. It needs
+`apps/theme-lab` (`@markaz/theme-lab`) is where storefront themes are designed and tested on seeded fake data before they touch AoaKhareedLou. It needs
 no database, no `.env`, no secret and no network: its pictures are generated SVG data URIs and `next/image` allows no remote host.
 
 - Start: `pnpm --filter @markaz/theme-lab dev` (or `pnpm dev:theme-lab`), then open http://localhost:3100/lab. Every other path of the lab
@@ -792,3 +792,13 @@ no database, no `.env`, no secret and no network: its pictures are generated SVG
 - Never deployed: the root `pnpm build` filters it out (`--filter=!@markaz/theme-lab`), the CI build matrix does not list it, and
   `apps/theme-lab/vercel.json` turns Vercel deployments off (`git.deploymentEnabled: false`, `ignoreCommand: exit 0`). Do not create a Vercel
   project for it. No other app may import it (a check fails if one does). Its type check and checks still run in CI with every workspace.
+
+
+## The platform's name and brand (Sprint 15 phase 7B)
+
+The platform is called **AoaKhareedLou** (one word, capital A, K and L). The built-in default lives in ONE place, `packages/contracts/src/brand.ts` (`PLATFORM_NAME_DEFAULT`); the logo mark path lives there too, and `brand/` holds the source files (`brand/README.md` says how to replace the logo).
+
+- **Rename from the admin console:** Settings, Appearance, **Platform name** (owner level only, 2 to 40 characters of plain text). It changes the website footer, page titles, share cards and structured data, the seller portal and admin console lockups and titles, and the e-mails sent from now on. Legal pages, e-mail templates that were already saved and printed documents keep the name they were made with. The change is audited (`platform_name.update`).
+- **What is NOT the brand and is kept on purpose** (`pnpm check:brand --list` shows the guard's allow-list): the npm scope `@markaz/*`, package and folder names, the cookie names `mz-*`, database and collection names, environment variable names, internal route names, the repository name.
+- **Guard:** `pnpm check:brand` fails when the previous name (in any capitalisation of the brand, or the bare previous word) appears in user-facing source.
+- **Owner TODO (never invented here):** the real domain (the code still uses the placeholder `markazify.com` and its subdomains for the platform host, the DNS TXT label `_markazify-verify` and the CNAME target `cname.markazify.com`), the support and sender e-mail addresses (`name@markazify.com` placeholders and the sender example in both `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.

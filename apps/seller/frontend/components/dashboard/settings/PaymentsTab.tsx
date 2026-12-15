@@ -82,7 +82,7 @@ function PaymentSwitches({ settings, save, onDirty }: TabProps) {
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <Label htmlFor="card">Card payments</Label>
-                <p className="text-sm text-muted-foreground">Card money is collected by Markazify and paid out to you after our commission.</p>
+                <p className="text-sm text-muted-foreground">Card money is collected by AoaKhareedLou and paid out to you after our commission.</p>
               </div>
               <Switch id="card" checked={draft.cardEnabled} onCheckedChange={(on) => toggle("cardEnabled", on)} aria-label="Card payments" />
             </div>

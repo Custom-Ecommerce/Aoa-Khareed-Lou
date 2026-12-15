@@ -150,7 +150,7 @@ export default function DashboardDomainPage() {
         <SectionCard>
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium">A custom domain is part of the Growth plan.</p>
-            <p className="text-sm text-muted-foreground">Upgrade your plan to use your own domain. Your store keeps working on its Markazify address.</p>
+            <p className="text-sm text-muted-foreground">Upgrade your plan to use your own domain. Your store keeps working on its AoaKhareedLou address.</p>
             <Link href={href("/billing")} className="text-sm underline">
               See plans
             </Link>
@@ -236,7 +236,7 @@ export default function DashboardDomainPage() {
                 </Button>
               )}
             </div>
-            {confirmOff && <p className="text-xs text-muted-foreground">Your store will go back to its Markazify address only.</p>}
+            {confirmOff && <p className="text-xs text-muted-foreground">Your store will go back to its AoaKhareedLou address only.</p>}
           </div>
         </SectionCard>
       )}

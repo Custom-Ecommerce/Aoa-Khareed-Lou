@@ -32,7 +32,7 @@ export function createAppearanceStore(dir: string): AppearanceStore {
     },
     async write(appearance) {
       try {
-        const key = JSON.stringify([appearance.theme, appearance.font, appearance.website]);
+        const key = JSON.stringify([appearance.theme, appearance.font, appearance.website, appearance.name]);
         if (key === last) return;
         await mkdir(dir, { recursive: true });
         const temporary = file + "." + process.pid + ".tmp";

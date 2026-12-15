@@ -14,7 +14,7 @@ export default function TabsLayout() {
   const bar = useTabBarOptions();
   const visible = (screen: AdminTab) => (tabs.includes(screen) ? {} : NO_BUTTON);
   return (
-    <Tabs screenOptions={{ ...bar, header: ({ options }) => <AppHeader title={options.title ?? ''} subtitle="Markazify admin" /> }}>
+    <Tabs screenOptions={{ ...bar, header: ({ options }) => <AppHeader title={options.title ?? ''} subtitle="AoaKhareedLou admin" /> }}>
       <Tabs.Screen name="index" options={{ ...tab('Overview', LayoutDashboard), ...visible('overview') }} />
       <Tabs.Screen name="orders" options={{ ...tab('Orders', ShoppingCart), ...visible('orders') }} />
       <Tabs.Screen name="payments" options={{ ...tab('Payments', CreditCard), ...visible('payments') }} />

@@ -2,7 +2,7 @@
   "name": "markazify",
   "version": "1.0.0",
   "private": true,
-  "description": "Markaz monorepo — Payload CMS admin, Next.js storefront, and shared core packages.",
+  "description": "AoaKhareedLou monorepo — Payload CMS admin, Next.js storefront, and shared core packages.",
   "engines": {
     "node": ">=22",
     "pnpm": ">=9.0.0"
@@ -24,6 +24,7 @@
     "check:page-wrappers": "node scripts/check-page-wrappers.mjs",
     "check:motion": "node scripts/check-motion.mjs",
     "check:claims": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/check-claims.mjs",
+    "check:brand": "node scripts/check-brand.mjs",
     "check:tokens": "pnpm --filter @markaz/storefront check:tokens",
     "bootstrap:admin": "node scripts/bootstrap-admin-data.mjs",
     "backfill:phone-key": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/backfill-order-phone-key.mjs",

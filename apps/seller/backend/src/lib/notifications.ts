@@ -8,6 +8,7 @@ import { readConfirmationStatus, readNotificationPrefs, readOrderTax, taxLineLab
 import { pushOrderPlaced } from '@/lib/push';
 import { NotificationOutbox, SellerAlert, Store, User } from '@/lib/services';
 import { readMessages } from '@/lib/store-settings';
+import { varsWithPlatformName } from '@/lib/storefront/platform-theme';
 
 // The package is CommonJS, read through the default object like the other workspace packages (see services.ts).
 const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
@@ -23,6 +24,11 @@ const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
 
 export function databaseReady(): boolean {
   return mongoose.connection.readyState === 1;
+}
+
+/** An open connection that really has a database handle (a unit test that only fakes readyState has none): the platform name is read only then. */
+function connectionHasDatabase(): boolean {
+  return mongoose.connection.readyState === 1 && (mongoose.connection as unknown as { db?: unknown }).db !== undefined;
 }
 
 const errorText = (err: unknown): string => notifications.errorText(err);
@@ -51,9 +57,11 @@ const startNow = (run: () => Promise<void>): void => {
   void run();
 };
 
-/** Queues one email (see @markaz/notifications enqueueNotification). Never throws. */
-export function enqueueEmail(input: EnqueueInput, options: { sendNow?: boolean } = {}): Promise<EnqueueResult> {
-  return notifications.enqueueNotification(outboxModel(), input, { schedule: startNow, ...(options.sendNow === undefined ? {} : { sendNow: options.sendNow }) });
+/** Queues one email (see @markaz/notifications enqueueNotification). Never throws (the name read cannot throw). */
+export async function enqueueEmail(input: EnqueueInput, options: { sendNow?: boolean } = {}): Promise<EnqueueResult> {
+  // Phase 7B: the platform's name as the owner set it goes into the message (a short cached read; only with an open connection, the built-in name otherwise).
+  const vars = connectionHasDatabase() ? await varsWithPlatformName(input.vars) : input.vars;
+  return notifications.enqueueNotification(outboxModel(), vars === input.vars ? input : { ...input, vars }, { schedule: startNow, ...(options.sendNow === undefined ? {} : { sendNow: options.sendNow }) });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -82,7 +90,7 @@ export function sellerDashboardLink(storeId: string, path: string): string | nul
 }
 
 const TRACKING_FALLBACK = 'the Track Order page of the store';
-const DASHBOARD_FALLBACK = 'your Markazify dashboard';
+const DASHBOARD_FALLBACK = 'your AoaKhareedLou dashboard';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Store and owner

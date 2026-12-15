@@ -17,7 +17,7 @@ export const PLAN_SEEDS = Object.freeze([
     priceRs: 0,
     interval: 'month',
     limits: Object.freeze({ stores: 1, products: 10, staffSeats: 0, apiKeys: 0, customDomain: false }),
-    features: Object.freeze(['Up to 10 products', 'All themes', 'Cash on Delivery', 'Community support', 'Markazify subdomain']),
+    features: Object.freeze(['Up to 10 products', 'All themes', 'Cash on Delivery', 'Community support', 'AoaKhareedLou subdomain']),
     sortOrder: 1,
   }),
   Object.freeze({

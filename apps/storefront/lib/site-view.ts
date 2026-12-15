@@ -115,7 +115,8 @@ export interface SiteSettings {
 export function settingsModel(site: SiteView, fallbackBrand: string): SiteSettings {
   const settings = site.section("settings");
   return {
-    brandName: settings !== null && filled(settings.brandName) ? settings.brandName.trim() : fallbackBrand,
+    // Phase 7B: the platform name the owner saved (the view carries it) is the brand; the "Brand name" of the settings only serves a view that carries none.
+    brandName: site.platformName ?? (settings !== null && filled(settings.brandName) ? settings.brandName.trim() : fallbackBrand),
     tagline: settings === null ? "" : words(settings.tagline),
     logo: settings === null ? null : picture(settings.logo),
     email: settings === null ? "" : settings.supportEmail.trim(),

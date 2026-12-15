@@ -174,7 +174,7 @@ test('the whole outage story with the real file: live (saved), then the backend 
     assert.equal(during.source, 'last-good');
     assert.equal(heroModel(during)?.headline, 'Edited by the owner');
     assert.deepEqual(faqModel(during, COD), faqModel(before, COD));
-    assert.deepEqual(footerModel(during, 'Markazify'), footerModel(before, 'Markazify'));
+    assert.deepEqual(footerModel(during, 'AoaKhareedLou'), footerModel(before, 'AoaKhareedLou'));
     // A new process (a restart) finds the same file.
     const restarted = createLastGoodStore(dir);
     const after = await resolveSiteContent({ readLastGood: () => restarted.read(), writeLastGood: async () => undefined, seed: seedContent, fetchLive: async () => null });
@@ -253,7 +253,7 @@ test('the seed fills every verified part, and the parts that were never verified
   assert.equal(testimonialsModel(view), null);
   assert.equal(integrationsModel(view), null);
   assert.equal(legalModel(view, 'legal-privacy'), null);
-  assert.equal(footerModel(view, 'Markazify').legal.length, 0, 'no legal link to a page that is not published');
+  assert.equal(footerModel(view, 'AoaKhareedLou').legal.length, 0, 'no legal link to a page that is not published');
 });
 
 test('a hero with no dashboard rows draws no dashboard; an empty badge is not drawn; a headline is the one thing it cannot do without', () => {
@@ -306,36 +306,36 @@ test('PAYMENT WORDING follows the real card switch and is never read from the co
 });
 
 test('the footer: link groups from the content, contact lines from the settings, and nothing for a detail that is not set', () => {
-  const none = footerModel(seedView(), 'Markazify');
+  const none = footerModel(seedView(), 'AoaKhareedLou');
   assert.ok(none.columns.length >= 4);
   assert.ok(none.columns.every((column) => column.whatsapp === undefined && column.email === undefined), 'no WhatsApp or email line without a number');
   const base = buildSeedSections({ themeSlugs: THEMES });
   const view = bare({ ...base, settings: { ...base.settings!, whatsappNumber: '+923001234567', supportEmail: 'help@example.com', social: [{ label: 'Instagram', url: 'https://instagram.com/x' }] } });
-  const model = footerModel(view, 'Markazify');
+  const model = footerModel(view, 'AoaKhareedLou');
   const support = model.columns.find((column) => column.title === 'Support')!;
   assert.equal(support.whatsapp, '923001234567');
   assert.equal(support.email, 'help@example.com');
   assert.deepEqual(model.social, [{ label: 'Instagram', url: 'https://instagram.com/x' }]);
   // No Support group in the content: the contact lines get a column of their own.
   const noSupport = bare({ ...base, footer: { ...base.footer!, groups: base.footer!.groups.filter((group) => words(group.title) !== 'Support') }, settings: { ...base.settings!, supportEmail: 'help@example.com' } });
-  assert.equal(footerModel(noSupport, 'Markazify').columns.at(-1)!.title, 'Contact');
+  assert.equal(footerModel(noSupport, 'AoaKhareedLou').columns.at(-1)!.title, 'Contact');
 });
 
 test('a footer link to the FAQ block goes when the FAQ is hidden, and a group left with no link goes too', () => {
   const base = buildSeedSections({ themeSlugs: THEMES });
-  const hrefs = (view: ReturnType<typeof bare>) => footerModel(view, 'Markazify').columns.flatMap((column) => column.links.map((link) => link.href));
+  const hrefs = (view: ReturnType<typeof bare>) => footerModel(view, 'AoaKhareedLou').columns.flatMap((column) => column.links.map((link) => link.href));
   assert.ok(hrefs(bare(base)).includes('/#faq'), 'the seed footer links to the FAQ');
   const { faq: _faq, ...withoutFaq } = base;
   assert.ok(!hrefs(bare(withoutFaq)).includes('/#faq'));
   const only = bare({ footer: { ...base.footer!, groups: [{ title: { en: 'Resources', ur: '' }, links: [{ label: { en: 'FAQ', ur: '' }, href: '/#faq' }] }] } });
-  assert.deepEqual(footerModel(only, 'Markazify').columns, []);
+  assert.deepEqual(footerModel(only, 'AoaKhareedLou').columns, []);
 });
 
 test('the contact page: WhatsApp, email and hours come from the settings and are empty (so not drawn) when unset', () => {
   const base = buildSeedSections({ themeSlugs: THEMES });
-  const unset = contactModel(bare(base), 'Markazify');
+  const unset = contactModel(bare(base), 'AoaKhareedLou');
   assert.deepEqual([unset.whatsapp, unset.email, unset.hours], ['', '', '']);
-  const set = contactModel(bare({ ...base, settings: { ...base.settings!, whatsappNumber: '923001234567', supportEmail: 'a@b.co', supportHours: { en: 'Mon to Sat', ur: '' } } }), 'Markazify');
+  const set = contactModel(bare({ ...base, settings: { ...base.settings!, whatsappNumber: '923001234567', supportEmail: 'a@b.co', supportHours: { en: 'Mon to Sat', ur: '' } } }), 'AoaKhareedLou');
   assert.deepEqual([set.whatsapp, set.email, set.hours], ['923001234567', 'a@b.co', 'Mon to Sat']);
   assert.ok(unset.title !== '', 'the words of the page come from the support section');
 });
@@ -352,7 +352,7 @@ test('legal pages: a published document is shown with its date and version; anyt
   ]);
   assert.equal(legalModel(view, 'legal-terms'), null);
   assert.equal(legalModel(bare({ 'legal-terms': { ...doc, body: { en: '  ', ur: '' } } }), 'legal-terms'), null);
-  assert.deepEqual(footerModel(view, 'Markazify').legal, [{ label: 'Privacy Policy', href: '/legal/privacy' }]);
+  assert.deepEqual(footerModel(view, 'AoaKhareedLou').legal, [{ label: 'Privacy Policy', href: '/legal/privacy' }]);
 });
 
 test('legal text is plain: markup in it stays text (the page draws it as text nodes only)', () => {
@@ -373,10 +373,10 @@ test('a picture is shown only with an address and alt text; the themes list keep
 });
 
 test('settings: the brand name falls back to the code\'s name, a logo needs alt text, social links need both parts', () => {
-  assert.equal(settingsModel(bare({}), 'Markazify').brandName, 'Markazify');
+  assert.equal(settingsModel(bare({}), 'AoaKhareedLou').brandName, 'AoaKhareedLou');
   const base = buildSeedSections({ themeSlugs: THEMES }).settings!;
   const view = bare({ settings: { ...base, brandName: 'Shop Co', logo: { url: 'https://res.cloudinary.com/l.png', alt: { en: '', ur: '' }, publicId: 'l' }, social: [{ label: 'X', url: '' }, { label: 'Y', url: 'https://y.example.com' }] } });
-  const model = settingsModel(view, 'Markazify');
+  const model = settingsModel(view, 'AoaKhareedLou');
   assert.equal(model.brandName, 'Shop Co');
   assert.equal(model.logo, null);
   assert.deepEqual(model.social, [{ label: 'Y', url: 'https://y.example.com' }]);

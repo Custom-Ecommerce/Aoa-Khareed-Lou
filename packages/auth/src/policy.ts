@@ -83,6 +83,8 @@ export const ADMIN_PLATFORM_SETTINGS_WRITABLE_FIELDS = [
 'platformFont',
 // Sprint 15 phase 7: the website theme of the marketing site (websiteTheme.theme). Same capability, its own route.
 'websiteTheme',
+// Sprint 15 phase 7B: the platform's name (platformName.name). Same capability, its own route.
+'platformName',
 ] as const;
 
 // Sprint 6 EP-14 (D-118): subscription plans are data. What a seller (or the public) may read of a plan: the plan facts, never the Stripe

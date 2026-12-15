@@ -100,7 +100,7 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
       </div>
       {review.status === "rejected" ? (
         <p className="mt-2 rounded-md bg-destructive/10 px-2 py-1 text-xs text-foreground">
-          Hidden by Markazify{review.hiddenReason ? `: ${review.hiddenReason}` : "."} Shoppers no longer see it.
+          Hidden by AoaKhareedLou{review.hiddenReason ? `: ${review.hiddenReason}` : "."} Shoppers no longer see it.
         </p>
       ) : null}
       {review.title ? <h3 className="mt-2 break-words text-sm font-semibold">{review.title}</h3> : null}

@@ -8,8 +8,10 @@
  *   3. last good   the last good answer, persisted on disk (lib/platform-appearance-store.ts), when step 1 gives nothing usable
  *   4. bundled     claude, playfair and DUSK: the default of each axis, so the site always renders
  *
- * Nothing here throws. A value that is not on a whitelist reads as the default of ITS axis only (a bad font does not reset the website theme).
+ * Nothing here throws. A value that is not on a whitelist reads as the default of ITS axis only (a bad font does not reset the website theme). Phase 7B: the
+ * platform's name travels the same way (a name that is not valid reads as AoaKhareedLou and does not reset the look).
  */
+import { PLATFORM_NAME_DEFAULT, normalizePlatformName } from "@markaz/contracts/brand";
 import {
   DEFAULT_FONT_ID,
   DEFAULT_THEME_ID,
@@ -29,10 +31,12 @@ export interface PlatformAppearance {
   font: FontId;
   /** The website theme (dusk, editorial, playful). */
   website: WebsiteThemeId;
+  /** Sprint 15 phase 7B: the platform's name (AoaKhareedLou unless the owner set another; contracts/src/brand.ts). */
+  name: string;
 }
 
 /** Step 4: what the site shows when nothing else is available. */
-export const BUNDLED_APPEARANCE: Readonly<PlatformAppearance> = { theme: DEFAULT_THEME_ID, font: DEFAULT_FONT_ID, website: DEFAULT_WEBSITE_THEME_ID };
+export const BUNDLED_APPEARANCE: Readonly<PlatformAppearance> = { theme: DEFAULT_THEME_ID, font: DEFAULT_FONT_ID, website: DEFAULT_WEBSITE_THEME_ID, name: PLATFORM_NAME_DEFAULT };
 
 export type AppearanceSource = "live" | "last-good" | "bundled";
 
@@ -46,6 +50,7 @@ export function readAppearanceBody(body: unknown): PlatformAppearance | null {
     theme: normalizeThemeId(record.theme) ?? DEFAULT_THEME_ID,
     font: normalizeFontId(record.font) ?? DEFAULT_FONT_ID,
     website: normalizeWebsiteThemeId(record.website) ?? DEFAULT_WEBSITE_THEME_ID,
+    name: normalizePlatformName(record.name) ?? PLATFORM_NAME_DEFAULT,
   };
 }
 

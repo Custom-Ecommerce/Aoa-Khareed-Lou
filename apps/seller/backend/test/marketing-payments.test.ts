@@ -28,7 +28,7 @@ const everyMarketingString = (cardCheckout: boolean): string[] => {
 test('switch off: the FAQ, the steps and the features card speak of Cash on Delivery only, and the word card appears nowhere', () => {
   assert.equal(
     faqAnswer(false),
-    "Cash on Delivery is built in: the shopper pays when the order arrives. For each Cash on Delivery order, Markazify prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.",
+    "Cash on Delivery is built in: the shopper pays when the order arrives. For each Cash on Delivery order, AoaKhareedLou prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.",
   );
   assert.equal(lastStep(false), 'Your store is ready to sell. Shoppers can order and pay cash on delivery.');
   assert.equal(paymentsCard(false), 'Shoppers pay when the order arrives. Your prices and totals are in PKR.');
@@ -42,7 +42,7 @@ test('switch on: each of the three strings gains the one clause, and nothing say
   assert.equal(CARD_CLAUSE, 'or by card where your store offers it');
   assert.equal(
     faqAnswer(true),
-    "Cash on Delivery is built in: the shopper pays when the order arrives, or by card where your store offers it. For each Cash on Delivery order, Markazify prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.",
+    "Cash on Delivery is built in: the shopper pays when the order arrives, or by card where your store offers it. For each Cash on Delivery order, AoaKhareedLou prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.",
   );
   assert.equal(lastStep(true), 'Your store is ready to sell. Shoppers can order and pay cash on delivery, or by card where your store offers it.');
   assert.equal(paymentsCard(true), 'Shoppers pay when the order arrives, or by card where your store offers it. Your prices and totals are in PKR.');

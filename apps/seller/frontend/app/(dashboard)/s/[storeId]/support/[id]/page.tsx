@@ -81,7 +81,7 @@ export default function TicketPage({ params }: { params: Promise<{ id: string }>
       <ul className="flex max-w-2xl flex-col gap-3" aria-label="Messages" data-slot="ticket-thread">
         {(ticket.messages ?? []).map((message, index) => (
           <li key={index} className={"rounded-xl border p-4 " + (message.from === "admin" ? "bg-muted/40" : "")}>
-            <p className="text-xs font-medium text-muted-foreground">{message.from === "admin" ? "Markazify support" : "You"}</p>
+            <p className="text-xs font-medium text-muted-foreground">{message.from === "admin" ? "AoaKhareedLou support" : "You"}</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{message.text}</p>
           </li>
         ))}

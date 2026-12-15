@@ -8,7 +8,7 @@ import type { Extension } from '@/lib/subscription-credits';
  * carries the referred seller's email: only a masked name. A message can never change, delay or fail the signup or the payment that caused it.
  */
 
-const DASHBOARD_FALLBACK = 'your Markazify dashboard';
+const DASHBOARD_FALLBACK = 'your AoaKhareedLou dashboard';
 
 async function referrerInfo(userId: string): Promise<{ name: string; email: string } | null> {
   const user = (await User.findById(userId).select('name email').lean()) as { name?: unknown; email?: unknown } | null;

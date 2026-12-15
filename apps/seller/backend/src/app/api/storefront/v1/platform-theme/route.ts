@@ -14,7 +14,7 @@ const THEME_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=60, stale-while-
 /**
  * GET /api/storefront/v1/platform-theme (Sprint 15a)
  *
- * Public: no session, no store. { data: { theme, font, website } }: the ids of the platform's default accent, (phase 5) font pairing and (phase 7) website theme
+ * Public: no session, no store. { data: { theme, font, website, name } }: the platform's name (phase 7B, AoaKhareedLou unless the owner set another) and the ids of the platform's default accent, (phase 5) font pairing and (phase 7) website theme
  * (claude, playfair and dusk when nobody chose one, or when the setting cannot be read: the answer is always usable). Nothing else about the platform leaves.
  *
  *   429 RATE_LIMITED

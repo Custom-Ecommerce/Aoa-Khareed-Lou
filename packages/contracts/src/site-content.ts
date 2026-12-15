@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { findClaims } from './claim-rules';
 
 /**
- * Sprint 15 phase 3: "Site content". The Markazify marketing site's words and pictures are data an admin edits, not text typed in code. This module is
+ * Sprint 15 phase 3: "Site content". The AoaKhareedLou marketing site's words and pictures are data an admin edits, not text typed in code. This module is
  * the whole contract and is pure (no I/O): the sections and their keys, the shape of each one, who may edit which, the publish checks, and the public view.
  *
  * A section is ONE document (key unique) with a draft and a published copy, a revision (compare-and-set), who saved and who published and when, and
@@ -172,7 +172,7 @@ const heroSchema = z
     secondaryCta: text(30).default({ en: '', ur: '' }),
     note: text(120).default({ en: '', ur: '' }),
     trustPoints: list(text(60), 4),
-    /** Sprint 15 phase 4: a real picture for the first screen (for example a screenshot of a Markazify-owned demo store). Without one the site draws its own shapes. */
+    /** Sprint 15 phase 4: a real picture for the first screen (for example a screenshot of a AoaKhareedLou-owned demo store). Without one the site draws its own shapes. */
     screenshot: image.default(null),
     dashboardTitle: text(60).default({ en: '', ur: '' }),
     dashboardItems: list(z.object({ title: text(60), detail: text(100) }).strict(), 10),
@@ -417,7 +417,7 @@ export interface PublishOptions {
   themeSlugs: readonly string[];
 }
 
-export const BANNED_CLAIM_MESSAGE = (match: string, why: string): string => 'This text says something Markazify does not do ("' + match + '"): ' + why + '. Remove it to publish.';
+export const BANNED_CLAIM_MESSAGE = (match: string, why: string): string => 'This text says something AoaKhareedLou does not do ("' + match + '"): ' + why + '. Remove it to publish.';
 
 /**
  * Everything that must hold before a section can go live. Returns the problems, each with the field it belongs to; none means it may be published.

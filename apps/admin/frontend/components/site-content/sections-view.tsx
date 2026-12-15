@@ -39,7 +39,7 @@ export function SectionsView() {
       <div>
         <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Site content</h2>
         <p className="text-sm text-muted-foreground">
-          The words and pictures of the Markazify marketing site. Save a draft, preview it on the real page, then publish. A section with nothing published is hidden on the site. Plans and prices are never edited here: they always come from the real plans.
+          The words and pictures of the AoaKhareedLou marketing site. Save a draft, preview it on the real page, then publish. A section with nothing published is hidden on the site. Plans and prices are never edited here: they always come from the real plans.
         </p>
       </div>
 

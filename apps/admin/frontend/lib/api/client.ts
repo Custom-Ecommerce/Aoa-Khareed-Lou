@@ -434,6 +434,48 @@ export function updatePlatformWebsiteTheme(theme: WebsiteThemeId): Promise<Admin
   return call("/api/platform-website-theme", websiteThemeParser, { method: "PUT", body: JSON.stringify({ theme }) });
 }
 
+/** Sprint 15 phase 7B: the platform's name (Settings, Appearance, Platform name). */
+export interface AdminPlatformName {
+  name: string;
+  /** The built-in name that applies when none is saved. */
+  defaultName: string;
+  /** True when nobody has saved a name yet (the built-in name applies). */
+  isDefault: boolean;
+  canEdit: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  /** Only after a save: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
+  revalidated?: boolean;
+}
+
+const platformNameParser: Parser<AdminPlatformName> = {
+  safeParse(input) {
+    const v = input as Partial<AdminPlatformName> | null;
+    if (v === null || typeof v !== "object" || typeof v.name !== "string" || typeof v.defaultName !== "string" || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
+    return {
+      success: true,
+      data: {
+        name: v.name,
+        defaultName: v.defaultName,
+        isDefault: v.isDefault,
+        canEdit: v.canEdit,
+        updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
+        updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null,
+        revalidated: typeof v.revalidated === "boolean" ? v.revalidated : undefined,
+      },
+    };
+  },
+};
+
+export function getPlatformName(signal?: AbortSignal): Promise<AdminPlatformName> {
+  return call("/api/platform-name", platformNameParser, { signal });
+}
+
+/** Saves the platform's name (owner level only; anyone else gets 403). */
+export function updatePlatformName(name: string): Promise<AdminPlatformName> {
+  return call("/api/platform-name", platformNameParser, { method: "PUT", body: JSON.stringify({ name }) });
+}
+
 /** The platform's headline numbers: stores, sellers, ledger totals, and outbox health, in one call. */
 export function getOverview(signal?: AbortSignal): Promise<AdminOverview> {
   return call("/api/overview", adminOverviewSchema as Parser<AdminOverview>, { signal });

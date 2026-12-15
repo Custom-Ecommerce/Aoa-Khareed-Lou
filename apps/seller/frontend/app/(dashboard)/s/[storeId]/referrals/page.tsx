@@ -56,7 +56,7 @@ export default function ReferralsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Referrals" description="Invite other sellers to Markazify." />
+      <PageHeader title="Referrals" description="Invite other sellers to AoaKhareedLou." />
 
       {!owner ? (
         <p className="text-sm text-muted-foreground">{OWNER_ONLY_TEXT}</p>

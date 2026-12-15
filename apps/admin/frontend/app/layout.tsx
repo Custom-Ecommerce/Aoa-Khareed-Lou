@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import { fontPreloads } from "@markaz/design-tokens";
+import { PlatformNameProvider } from "@/components/shared/platform-name";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { resolveHtmlTheme } from "@/lib/platform-theme";
+import { loadPlatformAppearance, resolveHtmlTheme } from "@/lib/platform-theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Markazify Admin", template: "%s | Markazify Admin" },
-  description: "Operator console for the Markazify platform.",
-  robots: { index: false, follow: false },
-};
+/** Phase 7B: the title carries the platform's name as the owner set it (Settings, Appearance, Platform name). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await loadPlatformAppearance();
+  return {
+    title: { default: `${name} Admin`, template: `%s | ${name} Admin` },
+    description: `Operator console for the ${name} platform.`,
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Sprint 15a: <html data-theme="..."> is written on the server (user cookie mz-theme > the platform default > claude), so there is no flash of
@@ -37,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
+          <PlatformNameProvider name={platform.name}>{children}</PlatformNameProvider>
           <Toaster richColors position="bottom-right" />
         </ThemeProvider>
       </body>

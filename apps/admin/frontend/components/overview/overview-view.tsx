@@ -209,7 +209,7 @@ export function OverviewView() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Overview</h2>
-          <p className="text-sm text-muted-foreground">Operator console for the Markazify platform.</p>
+          <p className="text-sm text-muted-foreground">Operator console for the AoaKhareedLou platform.</p>
         </div>
         <div className="flex items-center gap-3">
           {data !== null ? (

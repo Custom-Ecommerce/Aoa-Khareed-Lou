@@ -28,16 +28,25 @@ const body = (website: unknown, theme: unknown = 'claude', font: unknown = 'play
 // ------------------------------------------------------------------------------------------------------------------------------ reading the answer
 
 test('the answer of the endpoint is read axis by axis: each value is checked against its own whitelist and a bad one is its own default only', () => {
-  assert.deepEqual(readAppearanceBody(body('playful', 'caffeine', 'lora')), { theme: 'caffeine', font: 'lora', website: 'playful' });
-  assert.deepEqual(readAppearanceBody(body('editorial')), { theme: 'claude', font: 'playfair', website: 'editorial' });
+  assert.deepEqual(readAppearanceBody(body('playful', 'caffeine', 'lora')), { theme: 'caffeine', font: 'lora', website: 'playful', name: 'AoaKhareedLou' });
+  assert.deepEqual(readAppearanceBody(body('editorial')), { theme: 'claude', font: 'playfair', website: 'editorial', name: 'AoaKhareedLou' });
   // The old endpoint (before phase 7) has no website field: dusk.
-  assert.deepEqual(readAppearanceBody({ data: { theme: 'candyland', font: 'cinzel' } }), { theme: 'candyland', font: 'cinzel', website: 'dusk' });
+  assert.deepEqual(readAppearanceBody({ data: { theme: 'candyland', font: 'cinzel' } }), { theme: 'candyland', font: 'cinzel', website: 'dusk', name: 'AoaKhareedLou' });
   // A bad font does not reset the website theme, and a bad website theme does not reset the font.
-  assert.deepEqual(readAppearanceBody(body('playful', 'claude', 'comic-sans')), { theme: 'claude', font: 'playfair', website: 'playful' });
+  assert.deepEqual(readAppearanceBody(body('playful', 'claude', 'comic-sans')), { theme: 'claude', font: 'playfair', website: 'playful', name: 'AoaKhareedLou' });
   for (const website of ['Dusk', 'concept-a', 'toString', '__proto__', '', 4, null, undefined, {}, ['dusk']]) {
     assert.equal(readAppearanceBody(body(website, 'caffeine', 'rozha'))!.website, 'dusk', String(website));
     assert.equal(readAppearanceBody(body(website, 'caffeine', 'rozha'))!.font, 'rozha', String(website));
   }
+});
+
+test('phase 7B: the platform name is the fourth axis: a valid name is kept (trimmed), a bad or missing one is the built-in name and never resets the other axes', () => {
+  const read = (name: unknown) => readAppearanceBody({ data: { theme: 'caffeine', font: 'lora', website: 'playful', name } })!;
+  assert.deepEqual(read('  Dukaan Hub '), { theme: 'caffeine', font: 'lora', website: 'playful', name: 'Dukaan Hub' });
+  for (const bad of ['', ' ', 'A', 'x'.repeat(41), '<b>Hub</b>', '{{x}}', 7, null, undefined, {}, ['Hub']]) {
+    assert.deepEqual(read(bad), { theme: 'caffeine', font: 'lora', website: 'playful', name: 'AoaKhareedLou' }, JSON.stringify(bad));
+  }
+  assert.equal(BUNDLED_APPEARANCE.name, 'AoaKhareedLou');
 });
 
 test('a body that is not the endpoint\'s shape at all is null (nothing usable), never a throw', () => {
@@ -72,17 +81,17 @@ test('1 fresh: a good answer is used and kept as the last good copy', async () =
 });
 
 test('3 last good: the endpoint gives nothing, so the copy of the last good answer is used', async () => {
-  const d = deps({ readLastGood: async () => ({ theme: 'caffeine', font: 'lora', website: 'playful' }) });
+  const d = deps({ readLastGood: async () => ({ theme: 'caffeine', font: 'lora', website: 'playful', name: 'AoaKhareedLou' }) });
   const result = await resolveAppearance(d);
-  assert.deepEqual([result.source, result.appearance], ['last-good', { theme: 'caffeine', font: 'lora', website: 'playful' }]);
+  assert.deepEqual([result.source, result.appearance], ['last-good', { theme: 'caffeine', font: 'lora', website: 'playful', name: 'AoaKhareedLou' }]);
   assert.equal(d.saved.length, 0, 'a stale copy is never written back');
   assert.match(d.reasons[0]!, /^last-good/);
 });
 
 test('4 bundled: nothing answers and there is no copy (or a broken one), so the site renders in claude, playfair and dusk', async () => {
-  for (const stored of [null, undefined, 'dusk', 7, [], { website: 'playful' }.constructor]) {
+  for (const stored of [null, undefined, 'dusk', 7, [], { website: 'playful', name: 'AoaKhareedLou' }.constructor]) {
     const result = await resolveAppearance(deps({ readLastGood: async () => stored as never }));
-    assert.deepEqual([result.source, result.appearance], ['bundled', { theme: 'claude', font: 'playfair', website: 'dusk' }], String(stored));
+    assert.deepEqual([result.source, result.appearance], ['bundled', { theme: 'claude', font: 'playfair', website: 'dusk', name: 'AoaKhareedLou' }], String(stored));
   }
   const d = deps({ fetchLive: async () => { throw new Error('down'); }, readLastGood: async () => { throw new Error('disk'); } });
   const result = await resolveAppearance(d);
@@ -113,14 +122,14 @@ test('the last good copy: written atomically, read back, skipped when unchanged,
   try {
     const store = createAppearanceStore(join(dir, 'nested'));
     assert.equal(await store.read(), null);
-    await store.write({ theme: 'claude', font: 'playfair', website: 'editorial' });
+    await store.write({ theme: 'claude', font: 'playfair', website: 'editorial', name: 'AoaKhareedLou' });
     const file = join(dir, 'nested', APPEARANCE_FILE);
-    assert.deepEqual(await store.read(), { theme: 'claude', font: 'playfair', website: 'editorial' });
+    assert.deepEqual(await store.read(), { theme: 'claude', font: 'playfair', website: 'editorial', name: 'AoaKhareedLou' });
     const first = (await stat(file)).mtimeMs;
     await new Promise((r) => setTimeout(r, 15));
-    await store.write({ theme: 'claude', font: 'playfair', website: 'editorial' });
+    await store.write({ theme: 'claude', font: 'playfair', website: 'editorial', name: 'AoaKhareedLou' });
     assert.equal((await stat(file)).mtimeMs, first, 'unchanged: not rewritten');
-    await store.write({ theme: 'claude', font: 'playfair', website: 'playful' });
+    await store.write({ theme: 'claude', font: 'playfair', website: 'playful', name: 'AoaKhareedLou' });
     assert.equal(((await store.read()) as { website: string }).website, 'playful');
     assert.deepEqual((await readdir(join(dir, 'nested'))).filter((n) => n.endsWith('.tmp')), []);
 
@@ -129,7 +138,7 @@ test('the last good copy: written atomically, read back, skipped when unchanged,
     await writeFile(file, JSON.stringify({ data: { website: 'x'.repeat(10_000) } }));
     assert.equal(await store.read(), null);
     // Writing into a place that cannot exist is swallowed.
-    await createAppearanceStore(join(file, 'inside-a-file')).write({ theme: 'claude', font: 'playfair', website: 'dusk' });
+    await createAppearanceStore(join(file, 'inside-a-file')).write({ theme: 'claude', font: 'playfair', website: 'dusk', name: 'AoaKhareedLou' });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

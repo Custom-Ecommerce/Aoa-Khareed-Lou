@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
-  "description": "Markaz seller backend: Next.js 15 App Router and Mongoose. Payload CMS removed in Phase 2 B6.",
+  "description": "AoaKhareedLou seller backend: Next.js 15 App Router and Mongoose. Payload CMS removed in Phase 2 B6.",
   "scripts": {
     "dev": "next dev --port 4001",
     "build": "next build",

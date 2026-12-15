@@ -5,8 +5,9 @@ import { buildSeedSections } from "@markaz/contracts/site-content-seed";
 import { readPublicSiteContent } from "@markaz/contracts/site-content";
 import { listGalleryThemes } from "@markaz/platform-kit/themes";
 import { SITE_PREVIEW_HEADER } from "@markaz/platform-kit/site-preview";
-import { SITE_CONTENT_FETCH_TAGS, SITE_CONTENT_REVALIDATE_SECONDS, makeView, resolveSiteContent, unwrapBody, type SiteView } from "@/lib/site-content-chain";
+import { SITE_CONTENT_FETCH_TAGS, SITE_CONTENT_REVALIDATE_SECONDS, makeView, resolveSiteContent, unwrapBody, withPlatformName, type SiteView } from "@/lib/site-content-chain";
 import { createLastGoodStore, defaultCacheDir } from "@/lib/site-content-store";
+import { loadPlatformAppearance } from "@/lib/platform-theme";
 
 /**
  * Sprint 15 phase 3: the marketing site's content, for the server components. loadSiteContent() answers from the chain in lib/site-content-chain.ts and never
@@ -51,8 +52,8 @@ async function fetchLive(): Promise<unknown | null> {
 }
 
 /** The published content of the marketing site. */
-export const loadSiteContent = cache(
-  (): Promise<SiteView> =>
+export const loadSiteContent = cache(async (): Promise<SiteView> => {
+  const [view, appearance] = await Promise.all([
     resolveSiteContent({
       fetchLive,
       readLastGood: () => store.read(),
@@ -60,7 +61,11 @@ export const loadSiteContent = cache(
       seed: seedContent,
       report,
     }),
-);
+    loadPlatformAppearance(),
+  ]);
+  // Phase 7B: the view carries the platform name, so every header, footer, title and structured data of the page says the same name.
+  return withPlatformName(view, appearance.name);
+});
 
 /**
  * The DRAFT content for an admin's Preview, or null when the token is not valid (the page then answers 404). The token travels to the seller backend in a header,
@@ -75,7 +80,7 @@ export async function loadPreviewSiteContent(token: string): Promise<SiteView | 
     });
     if (!response.ok) return null;
     const content = readPublicSiteContent(unwrapBody(await response.json()));
-    return makeView(content, "preview", true);
+    return withPlatformName(makeView(content, "preview", true), (await loadPlatformAppearance()).name);
   } catch {
     return null;
   }

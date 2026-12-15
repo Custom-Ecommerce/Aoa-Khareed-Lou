@@ -90,7 +90,7 @@ function LoginForm() {
             Welcome back
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sign in to your Markazify account.
+            Sign in to your AoaKhareedLou account.
           </p>
         </div>
 

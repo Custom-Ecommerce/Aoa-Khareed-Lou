@@ -159,7 +159,7 @@ export function WebsiteThemeSection() {
           Website theme
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          How the public Markazify website looks and is laid out: its home page, type, surfaces and motion. The words, plans and prices are the same in all three. The accent
+          How the public AoaKhareedLou website looks and is laid out: its home page, type, surfaces and motion. The words, plans and prices are the same in all three. The accent
           and the font pairing below are separate choices that work with any website theme. Seller stores and their storefront themes are not affected.
         </p>
       </div>

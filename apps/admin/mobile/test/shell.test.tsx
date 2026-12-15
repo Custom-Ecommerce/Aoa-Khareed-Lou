@@ -54,7 +54,7 @@ describe('admin sign-in', () => {
       signIn: false,
       handler: (r: Seen) => {
         if (!r.path.endsWith('/auth/login')) return undefined;
-        if (!r.body.totp) return { status: 403, body: { error: 'Set up', code: 'TOTP_ENROLMENT_REQUIRED', enrolment: { secret, otpauthUri: `otpauth://totp/Markazify:a?secret=${secret}` } } };
+        if (!r.body.totp) return { status: 403, body: { error: 'Set up', code: 'TOTP_ENROLMENT_REQUIRED', enrolment: { secret, otpauthUri: `otpauth://totp/AoaKhareedLou:a?secret=${secret}` } } };
         return { body: signInAnswer('owner', { recoveryCodes: ['aaaa-bbbb-cc', 'dddd-eeee-ff'] }) };
       },
     });
@@ -63,7 +63,7 @@ describe('admin sign-in', () => {
     await typeCredentials();
     expect(await screen.findByText(secret)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Open the authenticator app' }));
-    expect(opened).toHaveBeenCalledWith(`otpauth://totp/Markazify:a?secret=${secret}`);
+    expect(opened).toHaveBeenCalledWith(`otpauth://totp/AoaKhareedLou:a?secret=${secret}`);
     await fireEvent.changeText(screen.getByLabelText('6 digit code'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(app.recovery.get()).toEqual(['aaaa-bbbb-cc', 'dddd-eeee-ff']));

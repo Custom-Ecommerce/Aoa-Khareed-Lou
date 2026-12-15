@@ -269,7 +269,7 @@ export function OnlineStoreView() {
       </PageHeader>
 
       {/* S11-B9c (D-132): so the platform's bar never surprises a seller. There is no seller control for it. */}
-      <p className="text-sm text-muted-foreground">Your store content is shown to shoppers. Markazify may also show a platform announcement above your store.</p>
+      <p className="text-sm text-muted-foreground">Your store content is shown to shoppers. AoaKhareedLou may also show a platform announcement above your store.</p>
 
       {loadError ? (
         <FormAlert tone="error">

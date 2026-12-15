@@ -37,7 +37,7 @@ export default function SupportPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Support" description="Ask the Markazify team for help. Answers arrive here and by email.">
+      <PageHeader title="Support" description="Ask the AoaKhareedLou team for help. Answers arrive here and by email.">
         <Button variant="clay" className="min-h-11" render={<Link href={href("/support/new")} />}>
           New ticket
         </Button>

@@ -8,8 +8,8 @@ import { stableText } from "./store-settings-form";
 
 export { TAX_LABEL_DEFAULT, TAX_LABEL_MAX, TAX_RATE_MAX };
 
-/** The sentence under the form. Markazify does not know the seller's tax rules; it calculates what the seller enters. */
-export const TAX_NOTE = "Check your own tax rules; Markazify only calculates what you enter.";
+/** The sentence under the form. AoaKhareedLou does not know the seller's tax rules; it calculates what the seller enters. */
+export const TAX_NOTE = "Check your own tax rules; AoaKhareedLou only calculates what you enter.";
 
 /** What the settings answer carries (GET .../settings and the PATCH answer): the tax with the defaults filled in. */
 export interface TaxRead {

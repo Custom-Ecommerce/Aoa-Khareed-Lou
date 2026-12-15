@@ -24,7 +24,7 @@ export interface MarketingPaymentCopy {
 }
 
 const COD_FLOW =
-  "For each Cash on Delivery order, Markazify prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.";
+  "For each Cash on Delivery order, AoaKhareedLou prepares a WhatsApp message in English and Urdu. You send it from your own WhatsApp and note the customer's answer on the order before you dispatch.";
 
 /** `cardCheckout` is whether the platform takes card checkout. Anything but `true` is the Cash on Delivery wording. */
 export function marketingPaymentCopy(cardCheckout: boolean): MarketingPaymentCopy {

@@ -23,7 +23,7 @@ export const NEW_COPY = {
     { key: "developer", pill: "STORE", title: "No developer, no online store", body: "A website sounds like a project with a programmer and a monthly bill. So the shop stays on WhatsApp." },
   ],
   turn: {
-    pill: "MARKAZIFY",
+    pill: "AoaKhareedLou",
     bridge: "One place for all of it.",
   },
   walkthrough: {

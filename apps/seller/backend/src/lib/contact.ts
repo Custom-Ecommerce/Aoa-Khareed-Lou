@@ -20,7 +20,7 @@ const clip = (text: string, max: number): string => (text.length <= max ? text :
 export async function sendStoreContactNotices(storeId: string, contact: StoredContact): Promise<void> {
   const store = await loadStoreNotifyInfo(storeId);
   if (store === null) return;
-  const link = sellerDashboardLink(storeId, '/inbox') ?? 'your Markazify inbox';
+  const link = sellerDashboardLink(storeId, '/inbox') ?? 'your AoaKhareedLou inbox';
   if (store.ownerEmail !== null && store.emailNewOrder) {
     await enqueueEmail({
       template: 'contact_message_store',
