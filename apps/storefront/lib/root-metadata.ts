@@ -9,7 +9,13 @@ import { SITE_URL } from "@/lib/seo";
 export const rootMetadata: Metadata = {
   metadataBase: SITE_URL,
   // S11-B9d1: the platform's icon is named here (a file in public/) and not by the app-folder convention, so a store's own icon can replace it.
-  icons: { icon: "/favicon.ico" },
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+  },
   title: {
     default: `${BRAND.name}: Sell online in Pakistan`,
     template: `%s | ${BRAND.name}`,

@@ -31,9 +31,23 @@ const FILM_SURFACES = [
   { name: 'film section', file: 'film', source: 'background: var(--background); color: var(--foreground); }', bg: v('background'), text: [...BODY, 'primary-ink'] },
 ];
 
+/** The navbar (phase 7B) is one component for all themes: a bar on the page colour (links in foreground), the current link as ink on a 12% tint, the phone menu on the page colour. */
+const NAV_SURFACES = [
+  { name: 'navbar', file: 'pages', source: '.mk-nav { position: sticky; top: 0; z-index: 40; padding: 0.5rem 0.75rem; background: var(--background);', bg: v('background'), text: [...BODY, 'primary-ink'] },
+  {
+    name: 'navbar current link',
+    file: 'pages',
+    source: '.mk-nav-link[aria-current="page"] { background: color-mix(in oklch, var(--primary) 12%, var(--background)); color: var(--primary-ink); }',
+    bg: mix(v('primary'), 12, v('background')),
+    text: ['primary-ink'],
+  },
+  { name: 'phone menu', file: 'pages', source: 'padding: 5.5rem 1.5rem 2rem; background: var(--background); color: var(--foreground); }', bg: v('background'), text: [...BODY, 'primary-ink'] },
+];
+
 export const WEBSITE_SURFACES = {
   dusk: [
     ...FILM_SURFACES,
+    ...NAV_SURFACES,
     {
       name: 'page title band',
       file: 'pages',
@@ -85,6 +99,7 @@ export const WEBSITE_SURFACES = {
   ],
   editorial: [
     ...FILM_SURFACES,
+    ...NAV_SURFACES,
     {
       name: 'footer',
       file: 'pages',
@@ -109,6 +124,7 @@ export const WEBSITE_SURFACES = {
   ],
   playful: [
     ...FILM_SURFACES,
+    ...NAV_SURFACES,
     {
       name: 'page title band',
       file: 'pages',

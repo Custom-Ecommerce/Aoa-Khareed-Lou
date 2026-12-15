@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 
 /** Canonical origin for marketing URLs. Used by metadataBase, sitemap and robots. */
+/** The share card made from the logo mark (apps/storefront/public/brand/og-image.png, 1200 x 630). */
+export const BRAND_SHARE_IMAGE_PATH = "/brand/og-image.png";
+
 export const SITE_URL = new URL(`https://${BRAND.domain}`);
 
 export interface PageMetaInput {
@@ -24,7 +27,8 @@ export interface PageMetaInput {
 export function buildPageMetadata({ title, absoluteTitle, description, path, image }: PageMetaInput): Metadata {
   const described = description !== undefined && description.trim() !== "" ? description.trim() : undefined;
   const shownTitle = absoluteTitle ?? (title === undefined ? `${BRAND.name}: Sell online in Pakistan` : `${title} | ${BRAND.name}`);
-  const picture = image ?? null;
+  // Sprint 15 phase 7B: a page without a picture of its own shares the brand card (the logo mark, large; brand/ README). Never a made-up screenshot.
+  const picture = image ?? { url: BRAND_SHARE_IMAGE_PATH, alt: `${BRAND.name} logo mark` };
   return {
     ...(absoluteTitle !== undefined ? { title: { absolute: absoluteTitle } } : title === undefined ? {} : { title }),
     ...(described === undefined ? {} : { description: described }),
@@ -36,13 +40,13 @@ export function buildPageMetadata({ title, absoluteTitle, description, path, ima
       siteName: BRAND.name,
       type: "website",
       locale: "en_PK",
-      ...(picture === null ? {} : { images: [{ url: picture.url, alt: picture.alt }] }),
+      images: [{ url: picture.url, alt: picture.alt, width: picture.url === BRAND_SHARE_IMAGE_PATH ? 1200 : undefined, height: picture.url === BRAND_SHARE_IMAGE_PATH ? 630 : undefined }],
     },
     twitter: {
-      card: picture === null ? "summary" : "summary_large_image",
+      card: "summary_large_image",
       title: shownTitle,
       ...(described === undefined ? {} : { description: described }),
-      ...(picture === null ? {} : { images: [{ url: picture.url, alt: picture.alt }] }),
+      images: [{ url: picture.url, alt: picture.alt }],
     },
   };
 }
