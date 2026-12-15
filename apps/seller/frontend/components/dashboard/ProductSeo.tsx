@@ -45,7 +45,7 @@ export function ProductSeo({
 
       <div>
         <Label htmlFor="seoTitle" className="mb-1">SEO title</Label>
-        <Input id="seoTitle" value={values.seoTitle} maxLength={TITLE_MAX} onChange={(e) => onChange({ seoTitle: e.target.value })} />
+        <Input id="seoTitle" className="h-11 md:h-9" value={values.seoTitle} maxLength={TITLE_MAX} onChange={(e) => onChange({ seoTitle: e.target.value })} />
         <p className="text-xs text-muted-foreground mt-1">{values.seoTitle.length} of {TITLE_MAX} characters. Empty uses the product title.</p>
       </div>
 
@@ -59,7 +59,7 @@ export function ProductSeo({
         <Label htmlFor="seoImage" className="mb-1">SEO image</Label>
         <select
           id="seoImage"
-          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+          className="h-11 rounded-md border border-input bg-transparent px-2 text-sm md:h-9"
           value={values.seoImage ?? ""}
           onChange={(e) => onChange({ seoImage: e.target.value === "" ? null : e.target.value })}
         >

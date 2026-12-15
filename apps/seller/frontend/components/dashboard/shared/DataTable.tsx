@@ -46,6 +46,13 @@ interface DataTableProps<T> {
   toolbarAction?: ReactNode;
   /** Empty state: shown when data.length === 0 */
   emptyState?: ReactNode;
+  /**
+   * Sprint 15 phase 8: the header row stays in view while a long table scrolls inside its own container (no page-level horizontal scroll, and a visible
+   * edge so the scroll is noticed). Off by default so existing tables keep their shape.
+   */
+  stickyHeader?: boolean;
+  /** Accessible name of the table (read by screen readers before the rows). */
+  caption?: string;
 }
 
 /**
@@ -72,6 +79,8 @@ export function DataTable<T>({
   onFilterChange,
   toolbarAction,
   emptyState,
+  stickyHeader = false,
+  caption,
 }: DataTableProps<T>) {
   const hasToolbar =
     onSearchChange || (filterChips && filterChips.length > 0) || toolbarAction;
@@ -136,9 +145,9 @@ export function DataTable<T>({
 
       {/* ── Table ──────────────────────────────────────────────────────── */}
       <div className="overflow-x-auto">
-        <Table>
+        <Table containerClassName={stickyHeader ? "max-h-[min(72dvh,46rem)] overflow-y-auto" : undefined} aria-label={caption}>
           <TableHeader>
-            {/* Sticky header within scroll container */}
+            {/* Sticky header within its own scroll container (stickyHeader) */}
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               {columns.map((col, i) => (
                 <TableHead
@@ -146,6 +155,7 @@ export function DataTable<T>({
                   className={cn(
                     // blueprint §5.5: text-xs uppercase tracking-wider, NOT font-mono
                     "h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                    stickyHeader && "sticky top-0 z-10 bg-muted shadow-[inset_0_-1px_0_var(--border)]",
                     col.className
                   )}
                 >

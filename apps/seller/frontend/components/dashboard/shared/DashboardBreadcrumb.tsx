@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { crumbsFor } from "@/lib/page-titles";
@@ -36,7 +37,7 @@ export function DashboardBreadcrumb() {
           <BreadcrumbLink className={PHONE_TARGET} render={<Link href={basePath} />}>Home</BreadcrumbLink>
         </BreadcrumbItem>
         {crumbs.map((c, index) => (
-          <span key={c.href} className="flex items-center gap-1.5">
+          <Fragment key={c.href}>
             <BreadcrumbSeparator className={index === 0 && crumbs.length > 1 ? "max-md:hidden" : undefined} />
             <BreadcrumbItem>
               {c.isLast || !c.link ? (
@@ -45,7 +46,7 @@ export function DashboardBreadcrumb() {
                 <BreadcrumbLink className={PHONE_TARGET} render={<Link href={c.href} />}>{c.label}</BreadcrumbLink>
               )}
             </BreadcrumbItem>
-          </span>
+          </Fragment>
         ))}
       </BreadcrumbList>
     </Breadcrumb>

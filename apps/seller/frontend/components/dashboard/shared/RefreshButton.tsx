@@ -25,6 +25,7 @@ export function RefreshButton() {
             disabled={isRefreshing}
             aria-label="Refresh data"
             aria-busy={isRefreshing}
+            className="size-11 md:size-8"
           />
         }
       >
