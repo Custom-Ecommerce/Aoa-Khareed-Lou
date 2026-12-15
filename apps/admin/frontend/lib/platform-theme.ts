@@ -1,14 +1,15 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { PLATFORM_THEME_TAG } from "@/lib/platform-theme-tag";
 import { PLATFORM_NAME_DEFAULT, platformNameOrDefault } from "@markaz/contracts/brand";
 import {
   DEFAULT_FONT_ID, DEFAULT_THEME_ID, FONT_COOKIE, MOTION_COOKIE, THEME_COOKIE, normalizeFontId, normalizeThemeId, parseMotionCookie, resolveFont, themeHtmlAttributes, type FontId,
   type MotionChoice, type ThemeId,
 } from "@markaz/design-tokens";
 
-/** Cache tag of the platform appearance read. A change by an admin is picked up within the TTL (the backend and this read both keep it a minute). */
-export const PLATFORM_THEME_TAG = "platform-theme";
+/** Cache tag of the platform appearance read (the constant lives in platform-theme-tag.ts so routes can use it without this server-only module). A change by an admin is picked up within the TTL (the backend and this read both keep it a minute). */
+export { PLATFORM_THEME_TAG };
 const READ_TIMEOUT_MS = 1500;
 
 export interface PlatformAppearance {

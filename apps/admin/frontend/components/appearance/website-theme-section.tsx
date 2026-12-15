@@ -1,25 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Check, ExternalLink, TriangleAlert } from "lucide-react";
-import { toast } from "sonner";
-import { THEME_IDS, WEBSITE_THEMES, websiteThemePreview, type WebsiteThemeId, type WebsiteThemeInfo } from "@markaz/design-tokens";
+import { Check, ExternalLink } from "lucide-react";
+import { THEME_IDS, WEBSITE_THEMES, websiteThemePreview, type ThemeId, type WebsiteThemeId, type WebsiteThemeInfo } from "@markaz/design-tokens";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, getPlatformWebsiteTheme, updatePlatformWebsiteTheme, type AdminPlatformWebsiteTheme } from "@/lib/api/client";
-import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { cn } from "@/lib/utils";
 
 /**
- * One website theme: its real home page (a picture of the marketing site, light and dark by this console's own mode) and the choice. "Preview" opens the theme
+ * One website theme: its real home page (a picture of the marketing site in the draft accent, light and dark by this console's own mode) and the choice. "Preview" opens the theme
  * on the marketing site in a new tab without saving anything.
  */
 function WebsiteThemeCard({
-  theme, selected, current, disabled, previewHref, onSelect,
-}: { theme: WebsiteThemeInfo; selected: boolean; current: boolean; disabled: boolean; previewHref: string | null; onSelect: () => void }) {
+  theme, accent, selected, current, disabled, previewHref, onSelect,
+}: { theme: WebsiteThemeInfo; accent: ThemeId; selected: boolean; current: boolean; disabled: boolean; previewHref: string | null; onSelect: () => void }) {
   return (
     <div
       className={cn(
@@ -30,9 +22,10 @@ function WebsiteThemeCard({
     >
       <label className={cn("flex min-w-0 flex-1 flex-col", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
         <input type="radio" name="platform-website-theme" value={theme.id} checked={selected} disabled={disabled} onChange={onSelect} className="sr-only" />
-        <div className="aspect-[720/461] w-full overflow-hidden border-b border-border bg-muted">
+        <div data-accent={accent} className="wt-looks aspect-[720/461] w-full overflow-hidden border-b border-border bg-muted">
           {/* The pictures are small static files of this console (public/website-themes): a real picture of the theme's home page in every accent, light and dark (18 files).
-              CSS shows the one for this console's own accent and light or dark mode (globals.css, .wt-look); the others are display: none and lazy, so never fetched. */}
+              CSS shows the one for the accent of the DRAFT on this page (data-accent: what the website would look like once saved) and this console's own light or dark mode
+              (globals.css, .wt-look); the others are display: none and lazy, so never fetched. */}
           {THEME_IDS.flatMap((accent) =>
             (["light", "dark"] as const).map((mode) => (
               // eslint-disable-next-line @next/next/no-img-element
@@ -70,91 +63,13 @@ function WebsiteThemeCard({
   );
 }
 
-function WebsiteThemeForm({ initial }: { initial: AdminPlatformWebsiteTheme }) {
-  const router = useRouter();
-  const [saved, setSaved] = useState<AdminPlatformWebsiteTheme>(initial);
-  const [choice, setChoice] = useState<WebsiteThemeId>(initial.theme);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const dirty = choice !== saved.theme;
-  const label = (id: WebsiteThemeId) => WEBSITE_THEMES.find((t) => t.id === id)?.label ?? id;
-
-  async function save() {
-    setSaving(true);
-    setProblem(null);
-    try {
-      const next = await updatePlatformWebsiteTheme(choice);
-      setSaved(next);
-      setChoice(next.theme);
-      toast.success(next.revalidated === false ? "Website theme saved. The website picks it up within about a minute." : "Website theme saved. The website has been refreshed.");
-      router.refresh();
-    } catch (err) {
-      setProblem(err instanceof ApiError ? err.message : "The website theme could not be saved. Try again.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (dirty && saved.canEdit) void save();
-      }}
-    >
-      {!saved.canEdit ? (
-        <p role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
-          Only an owner can change the website theme. You can see which one is in use and preview the others.
-        </p>
-      ) : null}
-      <fieldset className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" disabled={saving}>
-        <legend className="sr-only">Website theme</legend>
-        {WEBSITE_THEMES.map((theme) => (
-          <WebsiteThemeCard
-            key={theme.id}
-            theme={theme}
-            selected={choice === theme.id}
-            current={saved.theme === theme.id}
-            disabled={!saved.canEdit || saving}
-            previewHref={saved.previews === null ? null : saved.previews[theme.id]}
-            onSelect={() => setChoice(theme.id)}
-          />
-        ))}
-      </fieldset>
-
-      {problem !== null ? (
-        <p role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          {problem}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" className="min-h-11" disabled={!saved.canEdit || !dirty || saving}>
-          {saving ? "Saving…" : "Save theme"}
-        </Button>
-        {dirty && saved.canEdit ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setChoice(saved.theme)} disabled={saving}>
-            Discard
-          </Button>
-        ) : null}
-        <p className="text-sm text-muted-foreground">
-          {saved.isDefault
-            ? `No website theme has been saved yet; ${label(saved.theme)}, the default, is in use.`
-            : saved.updatedAt !== null
-              ? `Last changed ${new Date(saved.updatedAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })}${saved.updatedBy !== null ? " by " + saved.updatedBy : ""}.`
-              : ""}
-        </p>
-      </div>
-    </form>
-  );
-}
-
-/** The "Website theme" card of Settings, Appearance: how the public marketing website is composed and styled. Independent of the accent and the font pairing. */
-export function WebsiteThemeSection() {
-  const { data, error, refetch } = useAdminFetch((signal) => getPlatformWebsiteTheme(signal), []);
-
+/**
+ * The "Website theme" card of Settings, Appearance: how the public marketing website is composed and styled. Independent of the accent and the font pairing. It only
+ * edits the page's draft (`value`); its previews follow the draft accent.
+ */
+export function WebsiteThemeSection({
+  saved, value, accent, previews, onChange, disabled, lastChanged,
+}: { saved: WebsiteThemeId; value: WebsiteThemeId; accent: ThemeId; previews: Record<WebsiteThemeId, string> | null; onChange: (id: WebsiteThemeId) => void; disabled: boolean; lastChanged: string }) {
   return (
     <section aria-labelledby="website-theme-heading" className="flex min-w-0 flex-col gap-4">
       <div>
@@ -166,25 +81,22 @@ export function WebsiteThemeSection() {
           and the font pairing below are separate choices that work with any website theme. Seller stores and their storefront themes are not affected.
         </p>
       </div>
-      {data !== null ? (
-        <WebsiteThemeForm initial={data} />
-      ) : error !== null ? (
-        <Card role="alert" className="border-destructive/20 bg-destructive/8">
-          <CardContent className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-            <TriangleAlert className="size-6 text-destructive" aria-hidden="true" />
-            <p className="max-w-sm text-sm font-medium text-foreground">{error.message}</p>
-            <Button variant="outline" className="min-h-11" onClick={refetch}>
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" aria-busy="true" aria-label="Loading the website themes">
-          {WEBSITE_THEMES.map((theme) => (
-            <Skeleton key={theme.id} className="h-80 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
+      <fieldset className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <legend className="sr-only">Website theme</legend>
+        {WEBSITE_THEMES.map((theme) => (
+          <WebsiteThemeCard
+            key={theme.id}
+            theme={theme}
+            accent={accent}
+            selected={value === theme.id}
+            current={saved === theme.id}
+            disabled={disabled}
+            previewHref={previews === null ? null : previews[theme.id]}
+            onSelect={() => onChange(theme.id)}
+          />
+        ))}
+      </fieldset>
+      <p className="text-sm text-muted-foreground">{lastChanged}</p>
     </section>
   );
 }

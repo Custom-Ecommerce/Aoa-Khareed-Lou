@@ -26,9 +26,9 @@ test("the brand lockup takes the name from the provider and draws the logo mark"
 });
 
 test("the Platform name card is on the Appearance page, owner-gated by the backend, and says what keeps the old name", () => {
-  assert.match(read("components/appearance/appearance-view.tsx"), /<PlatformNameSection \/>/);
+  assert.match(read("components/appearance/appearance-view.tsx"), /<PlatformNameSection\b/);
   const card = read("components/appearance/platform-name-section.tsx");
   assert.match(card, /Legal pages, e-mail templates that were already saved and printed documents keep the name they were made with/);
-  assert.match(card, /Only an owner can change the platform name/);
-  assert.match(card, /parsePlatformName/);
+  assert.match(read("components/appearance/appearance-view.tsx"), /Only an owner can change the appearance/);
+  assert.match(read("lib/appearance-draft.ts"), /parsePlatformName/);
 });

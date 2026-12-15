@@ -333,147 +333,92 @@ export async function uploadSiteImage(file: File): Promise<UploadedImage> {
   return parsed.data;
 }
 
-/** Sprint 15a: the platform's default theme (Settings, Appearance). */
-export interface AdminPlatformTheme {
-  theme: ThemeId;
-  /** True when nobody has saved a theme yet. */
+/** One of the four Appearance settings as the page reads it: the value shown, whether it was ever saved, and who last changed it. */
+export interface AdminAppearanceSetting<T> {
+  value: T;
+  /** True when nobody has saved this setting yet (the built-in default applies). */
   isDefault: boolean;
-  canEdit: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
 }
 
-const platformThemeParser: Parser<AdminPlatformTheme> = {
-  safeParse(input) {
-    const v = input as Partial<AdminPlatformTheme> | null;
-    if (v === null || typeof v !== "object" || !isThemeId(v.theme) || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
-    return { success: true, data: { theme: v.theme, isDefault: v.isDefault, canEdit: v.canEdit, updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null, updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null } };
-  },
-};
-
-export function getPlatformTheme(signal?: AbortSignal): Promise<AdminPlatformTheme> {
-  return call("/api/platform-theme", platformThemeParser, { signal });
-}
-
-/** Saves the default theme (owner level only; anyone else gets 403). */
-export function updatePlatformTheme(theme: ThemeId): Promise<AdminPlatformTheme> {
-  return call("/api/platform-theme", platformThemeParser, { method: "PUT", body: JSON.stringify({ theme }) });
-}
-
-/** Sprint 15 phase 5: the platform's default font pairing (Settings, Platform accent). */
-export interface AdminPlatformFont {
-  font: FontId;
-  /** True when nobody has saved a pairing yet. */
-  isDefault: boolean;
+/**
+ * Sprint 15 phase 7B follow-up: the whole Appearance page in one answer (Settings, Appearance): the website theme, the accent, the font pairing and the platform
+ * name, with whether this admin may change them. After a save it also says which fields changed and whether the marketing site accepted the request to refresh.
+ */
+export interface AdminPlatformAppearance {
   canEdit: boolean;
-  updatedAt: string | null;
-  updatedBy: string | null;
-}
-
-const platformFontParser: Parser<AdminPlatformFont> = {
-  safeParse(input) {
-    const v = input as Partial<AdminPlatformFont> | null;
-    if (v === null || typeof v !== "object" || !isFontId(v.font) || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
-    return { success: true, data: { font: v.font, isDefault: v.isDefault, canEdit: v.canEdit, updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null, updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null } };
-  },
-};
-
-export function getPlatformFont(signal?: AbortSignal): Promise<AdminPlatformFont> {
-  return call("/api/platform-font", platformFontParser, { signal });
-}
-
-/** Saves the default font pairing (owner level only; anyone else gets 403). */
-export function updatePlatformFont(font: FontId): Promise<AdminPlatformFont> {
-  return call("/api/platform-font", platformFontParser, { method: "PUT", body: JSON.stringify({ font }) });
-}
-
-/** Sprint 15 phase 7: the marketing website's theme (Settings, Appearance, Website theme). */
-export interface AdminPlatformWebsiteTheme {
-  theme: WebsiteThemeId;
-  /** True when nobody has saved a theme yet (dusk applies). */
-  isDefault: boolean;
-  canEdit: boolean;
-  updatedAt: string | null;
-  updatedBy: string | null;
-  /** The read-only preview address of each theme on the marketing site, or null when the site's address is not configured. */
+  websiteTheme: AdminAppearanceSetting<WebsiteThemeId>;
+  accent: AdminAppearanceSetting<ThemeId>;
+  font: AdminAppearanceSetting<FontId>;
+  platformName: AdminAppearanceSetting<string> & {
+    /** The built-in name that applies when none is saved. */
+    defaultName: string;
+  };
+  /** The read-only preview address of each website theme on the marketing site, or null when the site's address is not configured. */
   previews: Record<WebsiteThemeId, string> | null;
-  /** Only after a save: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
+  /** Only after a save: the fields that really changed (empty when nothing differed). */
+  changed?: AppearanceField[];
+  /** Only after a save that changed something: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
   revalidated?: boolean;
 }
 
-const websiteThemeParser: Parser<AdminPlatformWebsiteTheme> = {
+export type AppearanceField = "websiteTheme" | "accent" | "font" | "platformName";
+
+/** What one save sends: only the fields that changed. */
+export interface AppearanceChanges {
+  websiteTheme?: WebsiteThemeId;
+  accent?: ThemeId;
+  font?: FontId;
+  platformName?: string;
+}
+
+function settingOf<T>(input: unknown, valid: (value: unknown) => value is T): AdminAppearanceSetting<T> | null {
+  const v = input as Partial<AdminAppearanceSetting<unknown>> | null;
+  if (v === null || typeof v !== "object" || !valid(v.value) || typeof v.isDefault !== "boolean") return null;
+  return { value: v.value, isDefault: v.isDefault, updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null, updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null };
+}
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const platformAppearanceParser: Parser<AdminPlatformAppearance> = {
   safeParse(input) {
-    const v = input as Partial<AdminPlatformWebsiteTheme> | null;
-    if (v === null || typeof v !== "object" || !isWebsiteThemeId(v.theme) || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
+    const v = input as (Record<string, unknown> & { platformName?: { defaultName?: unknown } }) | null;
+    if (v === null || typeof v !== "object" || typeof v.canEdit !== "boolean") return { success: false };
+    const websiteTheme = settingOf(v.websiteTheme, isWebsiteThemeId);
+    const accent = settingOf(v.accent, isThemeId);
+    const font = settingOf(v.font, isFontId);
+    const name = settingOf(v.platformName, isText);
+    if (websiteTheme === null || accent === null || font === null || name === null || typeof v.platformName?.defaultName !== "string") return { success: false };
     const raw = v.previews as Record<string, unknown> | null | undefined;
     const previews =
       raw !== null && typeof raw === "object" && WEBSITE_THEME_IDS.every((id) => typeof raw[id] === "string" && /^https?:\/\//.test(raw[id] as string))
         ? (Object.fromEntries(WEBSITE_THEME_IDS.map((id) => [id, raw[id] as string])) as Record<WebsiteThemeId, string>)
         : null;
+    const fields: AppearanceField[] = ["websiteTheme", "accent", "font", "platformName"];
     return {
       success: true,
       data: {
-        theme: v.theme,
-        isDefault: v.isDefault,
         canEdit: v.canEdit,
-        updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
-        updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null,
+        websiteTheme,
+        accent,
+        font,
+        platformName: { ...name, defaultName: v.platformName.defaultName },
         previews,
+        changed: Array.isArray(v.changed) ? v.changed.filter((f): f is AppearanceField => fields.includes(f as AppearanceField)) : undefined,
         revalidated: typeof v.revalidated === "boolean" ? v.revalidated : undefined,
       },
     };
   },
 };
 
-export function getPlatformWebsiteTheme(signal?: AbortSignal): Promise<AdminPlatformWebsiteTheme> {
-  return call("/api/platform-website-theme", websiteThemeParser, { signal });
+export function getPlatformAppearance(signal?: AbortSignal): Promise<AdminPlatformAppearance> {
+  return call("/api/platform-appearance", platformAppearanceParser, { signal });
 }
 
-/** Saves the website theme (owner level only; anyone else gets 403). */
-export function updatePlatformWebsiteTheme(theme: WebsiteThemeId): Promise<AdminPlatformWebsiteTheme> {
-  return call("/api/platform-website-theme", websiteThemeParser, { method: "PUT", body: JSON.stringify({ theme }) });
-}
-
-/** Sprint 15 phase 7B: the platform's name (Settings, Appearance, Platform name). */
-export interface AdminPlatformName {
-  name: string;
-  /** The built-in name that applies when none is saved. */
-  defaultName: string;
-  /** True when nobody has saved a name yet (the built-in name applies). */
-  isDefault: boolean;
-  canEdit: boolean;
-  updatedAt: string | null;
-  updatedBy: string | null;
-  /** Only after a save: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
-  revalidated?: boolean;
-}
-
-const platformNameParser: Parser<AdminPlatformName> = {
-  safeParse(input) {
-    const v = input as Partial<AdminPlatformName> | null;
-    if (v === null || typeof v !== "object" || typeof v.name !== "string" || typeof v.defaultName !== "string" || typeof v.canEdit !== "boolean" || typeof v.isDefault !== "boolean") return { success: false };
-    return {
-      success: true,
-      data: {
-        name: v.name,
-        defaultName: v.defaultName,
-        isDefault: v.isDefault,
-        canEdit: v.canEdit,
-        updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
-        updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null,
-        revalidated: typeof v.revalidated === "boolean" ? v.revalidated : undefined,
-      },
-    };
-  },
-};
-
-export function getPlatformName(signal?: AbortSignal): Promise<AdminPlatformName> {
-  return call("/api/platform-name", platformNameParser, { signal });
-}
-
-/** Saves the platform's name (owner level only; anyone else gets 403). */
-export function updatePlatformName(name: string): Promise<AdminPlatformName> {
-  return call("/api/platform-name", platformNameParser, { method: "PUT", body: JSON.stringify({ name }) });
+/** Saves the changed fields of the Appearance page in ONE request (owner level only; anyone else gets 403). All of them are saved, or none. */
+export function updatePlatformAppearance(changes: AppearanceChanges): Promise<AdminPlatformAppearance> {
+  return call("/api/platform-appearance", platformAppearanceParser, { method: "PUT", body: JSON.stringify(changes) });
 }
 
 /** The platform's headline numbers: stores, sellers, ledger totals, and outbox health, in one call. */

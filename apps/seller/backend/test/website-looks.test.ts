@@ -51,7 +51,7 @@ test('the Shot component draws one lazy picture per look and CSS shows the match
   for (const look of LOOKS) assert.ok(css.includes(`.cx-look[data-look="${look}"]`), look);
 });
 
-test('the admin console shows a real preview of each website theme in every accent, light and dark (18 files), picked by CSS from the console\'s own look', async () => {
+test('the admin console shows a real preview of each website theme in every accent, light and dark (18 files), picked by CSS from the page\'s draft accent and the console\'s own light or dark mode', async () => {
   for (const id of WEBSITE_THEME_IDS) {
     for (const accent of THEME_IDS) {
       for (const mode of ['light', 'dark'] as const) {
@@ -64,4 +64,7 @@ test('the admin console shows a real preview of each website theme in every acce
   const css = await readFile(join(ADMIN, 'app', 'globals.css'), 'utf8');
   assert.match(css, /\.wt-look \{ display: none; \}/);
   for (const look of LOOKS) assert.ok(css.includes(`.wt-look[data-look="${look}"]`), look);
+  for (const accent of THEME_IDS) assert.ok(css.includes(`.wt-looks[data-accent="${accent}"]`), accent);
+  const section = await readFile(join(ADMIN, 'components', 'appearance', 'website-theme-section.tsx'), 'utf8');
+  assert.match(section, /data-accent=\{accent\}/);
 });

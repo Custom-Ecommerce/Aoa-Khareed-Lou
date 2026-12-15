@@ -1,16 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Check, TriangleAlert } from "lucide-react";
-import { toast } from "sonner";
-import { FONT_PAIRINGS, FONT_SAMPLE, fontPairing, type FontId, type FontPairing } from "@markaz/design-tokens";
+import { Check } from "lucide-react";
+import { FONT_PAIRINGS, FONT_SAMPLE, type FontId, type FontPairing } from "@markaz/design-tokens";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, getPlatformFont, updatePlatformFont, type AdminPlatformFont } from "@/lib/api/client";
-import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { cn } from "@/lib/utils";
 
 /**
@@ -57,82 +49,11 @@ function FontCard({ pairing, selected, current, disabled, onSelect }: { pairing:
   );
 }
 
-function FontForm({ initial }: { initial: AdminPlatformFont }) {
-  const router = useRouter();
-  const [saved, setSaved] = useState<AdminPlatformFont>(initial);
-  const [choice, setChoice] = useState<FontId>(initial.font);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const dirty = choice !== saved.font;
-
-  async function save() {
-    setSaving(true);
-    setProblem(null);
-    try {
-      const next = await updatePlatformFont(choice);
-      setSaved(next);
-      setChoice(next.font);
-      toast.success("Default font pairing saved. It reaches everyone within about a minute.");
-      router.refresh();
-    } catch (err) {
-      setProblem(err instanceof ApiError ? err.message : "The font pairing could not be saved. Try again.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (dirty && saved.canEdit) void save();
-      }}
-    >
-      {!saved.canEdit ? (
-        <p role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
-          Only an owner can change the platform font pairing. You can see which one is in use.
-        </p>
-      ) : null}
-      <fieldset className="grid gap-4 sm:grid-cols-2" disabled={saving}>
-        <legend className="sr-only">Platform font pairing</legend>
-        {FONT_PAIRINGS.map((pairing) => (
-          <FontCard key={pairing.id} pairing={pairing} selected={choice === pairing.id} current={saved.font === pairing.id} disabled={!saved.canEdit || saving} onSelect={() => setChoice(pairing.id)} />
-        ))}
-      </fieldset>
-
-      {problem !== null ? (
-        <p role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          {problem}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" className="min-h-11" disabled={!saved.canEdit || !dirty || saving}>
-          {saving ? "Saving…" : "Save font"}
-        </Button>
-        {dirty && saved.canEdit ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setChoice(saved.font)} disabled={saving}>
-            Discard
-          </Button>
-        ) : null}
-        <p className="text-sm text-muted-foreground">
-          {saved.isDefault
-            ? `No font pairing has been saved yet; ${fontPairing(saved.font).label} is in use.`
-            : saved.updatedAt !== null
-              ? `Last changed ${new Date(saved.updatedAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })}${saved.updatedBy !== null ? " by " + saved.updatedBy : ""}.`
-              : ""}
-        </p>
-      </div>
-    </form>
-  );
-}
-
-/** The "Font pairing" part of Settings, Platform accent: the default heading and text faces for everyone who has not picked their own. */
-export function PlatformFontSection() {
-  const { data, error, refetch } = useAdminFetch((signal) => getPlatformFont(signal), []);
-
+/**
+ * The "Font pairing" card of Settings, Appearance: the default heading and text faces for everyone who has not picked their own. It only edits the page's draft;
+ * the samples are drawn in each pairing's own faces whatever the console itself uses.
+ */
+export function PlatformFontSection({ saved, value, onChange, disabled, lastChanged }: { saved: FontId; value: FontId; onChange: (id: FontId) => void; disabled: boolean; lastChanged: string }) {
   return (
     <section aria-labelledby="platform-font-heading" className="flex min-w-0 flex-col gap-4">
       <div>
@@ -141,25 +62,13 @@ export function PlatformFontSection() {
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">One face for headings and one for text, used with any accent.</p>
       </div>
-      {data !== null ? (
-        <FontForm initial={data} />
-      ) : error !== null ? (
-        <Card role="alert" className="border-destructive/20 bg-destructive/8">
-          <CardContent className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-            <TriangleAlert className="size-6 text-destructive" aria-hidden="true" />
-            <p className="max-w-sm text-sm font-medium text-foreground">{error.message}</p>
-            <Button variant="outline" className="min-h-11" onClick={refetch}>
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading the font pairings">
-          {FONT_PAIRINGS.map((pairing) => (
-            <Skeleton key={pairing.id} className="h-56 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className="sr-only">Platform font pairing</legend>
+        {FONT_PAIRINGS.map((pairing) => (
+          <FontCard key={pairing.id} pairing={pairing} selected={value === pairing.id} current={saved === pairing.id} disabled={disabled} onSelect={() => onChange(pairing.id)} />
+        ))}
+      </fieldset>
+      <p className="text-sm text-muted-foreground">{lastChanged}</p>
     </section>
   );
 }

@@ -1,7 +1,5 @@
-import { DEFAULT_WEBSITE_THEME_ID, WEBSITE_THEME_IDS, isWebsiteThemeId, normalizeWebsiteThemeId, type WebsiteThemeId } from '@markaz/design-tokens';
-import { revalidateStorefront } from '@/lib/admin-site-content';
+import { DEFAULT_WEBSITE_THEME_ID, WEBSITE_THEME_IDS, normalizeWebsiteThemeId, type WebsiteThemeId } from '@markaz/design-tokens';
 import type { Doc } from '@/lib/admin-stores';
-import { writeAuditLog } from '@/lib/workspace';
 
 /**
  * Sprint 15 phase 7: the website theme of the marketing site (websiteTheme.theme in the platform settings document): dusk, editorial or playful, the ids in
@@ -11,11 +9,6 @@ import { writeAuditLog } from '@/lib/workspace';
  */
 
 export const WEBSITE_THEME_FIELD = 'websiteTheme';
-export const WEBSITE_THEME_NOT_RECORDED = 'The change could not be recorded and was not applied';
-export const WEBSITE_THEME_NOT_UNDONE = 'The website theme could not be recorded, and the change could not be put back. Check the website theme before doing anything else.';
-
-/** Test seams: the audit write, and the request that makes the marketing site drop its cache. */
-export const websiteThemeSteps = { audit: writeAuditLog, revalidate: revalidateStorefront };
 
 /** The stored object read safely: any shape, never throws. */
 export function readStoredWebsiteTheme(raw: unknown): { theme: WebsiteThemeId; isDefault: boolean; updatedBy: string | null; updatedAt: string | null } {
@@ -27,20 +20,6 @@ export function readStoredWebsiteTheme(raw: unknown): { theme: WebsiteThemeId; i
     updatedBy: typeof stored.updatedBy === 'string' && /^[0-9a-fA-F]{24}$/.test(stored.updatedBy) ? stored.updatedBy : null,
     updatedAt: typeof stored.updatedAt === 'string' ? stored.updatedAt : null,
   };
-}
-
-/** Checks the request body. A theme that is not one of the three is a field error (422), never stored. */
-export function parseWebsiteThemeUpdate(raw: unknown): { ok: true; theme: WebsiteThemeId; reason: string | null } | { ok: false; issues: Array<{ path: string; message: string }> } {
-  const body = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
-  const issues: Array<{ path: string; message: string }> = [];
-  if (!isWebsiteThemeId(body.theme)) issues.push({ path: 'theme', message: 'Choose one of: ' + WEBSITE_THEME_IDS.join(', ') });
-  let reason: string | null = null;
-  if (body.reason !== undefined && body.reason !== null) {
-    if (typeof body.reason !== 'string' || body.reason.length > 300) issues.push({ path: 'reason', message: 'The reason must be text of at most 300 characters' });
-    else reason = body.reason.trim() === '' ? null : body.reason.trim();
-  }
-  if (issues.length > 0) return { ok: false, issues };
-  return { ok: true, theme: body.theme as WebsiteThemeId, reason };
 }
 
 /** What a save writes. */

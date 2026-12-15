@@ -1,6 +1,6 @@
-import { DEFAULT_THEME_ID, THEME_IDS, isThemeId, normalizeThemeId, type ThemeId } from '@markaz/design-tokens';
+import { DEFAULT_THEME_ID, isThemeId, normalizeThemeId, type ThemeId } from '@markaz/design-tokens';
 import type { Doc } from '@/lib/admin-stores';
-import { User, writeAuditLog } from '@/lib/workspace';
+import { User } from '@/lib/workspace';
 
 /**
  * Sprint 15a: the platform theme (platform.theme in the platform settings document). Which of the four themes in @markaz/design-tokens the seller portal,
@@ -10,12 +10,6 @@ import { User, writeAuditLog } from '@/lib/workspace';
  */
 
 export const THEME_FIELD = 'platform';
-export const THEME_NOT_RECORDED = 'The change could not be recorded and was not applied';
-export const THEME_NOT_UNDONE = 'The theme could not be recorded, and the change could not be put back. Check the theme before doing anything else.';
-
-/** Test seam: the audit write. */
-export const themeSteps = { audit: writeAuditLog };
-
 export interface ThemeView {
   theme: ThemeId;
   /** True when nobody has saved a theme yet (the default applies). */
@@ -37,20 +31,6 @@ export function readStoredTheme(raw: unknown): { theme: ThemeId; isDefault: bool
     updatedBy: typeof stored.updatedBy === 'string' && /^[0-9a-fA-F]{24}$/.test(stored.updatedBy) ? stored.updatedBy : null,
     updatedAt: typeof stored.updatedAt === 'string' ? stored.updatedAt : null,
   };
-}
-
-/** Checks the request body. An accent that is not one of the three is a field error (422), never stored. */
-export function parseThemeUpdate(raw: unknown): { ok: true; theme: ThemeId; reason: string | null } | { ok: false; issues: Array<{ path: string; message: string }> } {
-  const body = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
-  const issues: Array<{ path: string; message: string }> = [];
-  if (!isThemeId(body.theme)) issues.push({ path: 'theme', message: 'Choose one of: ' + THEME_IDS.join(', ') });
-  let reason: string | null = null;
-  if (body.reason !== undefined && body.reason !== null) {
-    if (typeof body.reason !== 'string' || body.reason.length > 300) issues.push({ path: 'reason', message: 'The reason must be text of at most 300 characters' });
-    else reason = body.reason.trim() === '' ? null : body.reason.trim();
-  }
-  if (issues.length > 0) return { ok: false, issues };
-  return { ok: true, theme: body.theme as ThemeId, reason };
 }
 
 /** What a save writes. */
