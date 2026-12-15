@@ -21,9 +21,19 @@ export const WEBSITE_STYLESHEETS = {
 
 /** Surfaces that belong to the shared parts of every page (header band, cards, footer) are written in this stylesheet: they carry `file: 'pages'`. */
 export const WEBSITE_PAGES_STYLESHEET = 'components/website/pages.css';
+/** The film (every theme) has its own stylesheet; its surfaces carry `file: 'film'`. */
+export const WEBSITE_FILM_STYLESHEET = 'components/website/kit/film.css';
+
+const FILM_SURFACES = [
+  { name: 'film label', file: 'film', source: '  background: var(--foreground);\n  color: var(--background);\n  font-size: 0.875rem;', bg: v('foreground'), text: ['background'] },
+  { name: 'film button', file: 'film', source: '  background: var(--card);\n  color: var(--card-foreground);\n  font: inherit;', bg: v('card'), text: ['card-foreground'] },
+  { name: 'film step', file: 'film', source: 'background: var(--card); color: var(--card-foreground);', bg: v('card'), text: ['card-foreground', 'muted-foreground'] },
+  { name: 'film section', file: 'film', source: 'background: var(--background); color: var(--foreground); }', bg: v('background'), text: [...BODY, 'primary-ink'] },
+];
 
 export const WEBSITE_SURFACES = {
   dusk: [
+    ...FILM_SURFACES,
     {
       name: 'page title band',
       file: 'pages',
@@ -74,6 +84,7 @@ export const WEBSITE_SURFACES = {
     },
   ],
   editorial: [
+    ...FILM_SURFACES,
     {
       name: 'footer',
       file: 'pages',
@@ -97,6 +108,7 @@ export const WEBSITE_SURFACES = {
     { name: 'close button', source: '.cB-close-button { background: var(--background); color: var(--foreground); }', bg: v('background'), text: ['foreground'] },
   ],
   playful: [
+    ...FILM_SURFACES,
     {
       name: 'page title band',
       file: 'pages',

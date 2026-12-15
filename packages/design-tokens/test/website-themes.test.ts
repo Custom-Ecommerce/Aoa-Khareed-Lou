@@ -8,7 +8,7 @@ import { runWebsiteChecks } from '../scripts/checks.mjs';
 // @ts-expect-error plain .mjs files without types
 import { resolveColor, contrast } from '../scripts/color.mjs';
 // @ts-expect-error plain .mjs files without types
-import { WEBSITE_PAGES_STYLESHEET, WEBSITE_STYLESHEETS, WEBSITE_SURFACES } from '../scripts/website-surfaces.mjs';
+import { WEBSITE_FILM_STYLESHEET, WEBSITE_PAGES_STYLESHEET, WEBSITE_STYLESHEETS, WEBSITE_SURFACES } from '../scripts/website-surfaces.mjs';
 import {
   DEFAULT_WEBSITE_THEME_ID, PLATFORM_APPEARANCE_TAG, THEME_IDS, WEBSITE_THEMES, WEBSITE_THEME_IDS, isWebsiteThemeId, normalizeWebsiteThemeId,
 } from '../src/index';
@@ -72,10 +72,11 @@ test('every surface of the table is really in the stylesheet of its theme, so th
   for (const id of WEBSITE_THEME_IDS) {
     const css = norm(fs.readFileSync(new URL('apps/storefront/' + WEBSITE_STYLESHEETS[id], REPO), 'utf8'));
     const pages = norm(fs.readFileSync(new URL('apps/storefront/' + WEBSITE_PAGES_STYLESHEET, REPO), 'utf8'));
+    const film = norm(fs.readFileSync(new URL('apps/storefront/' + WEBSITE_FILM_STYLESHEET, REPO), 'utf8'));
     assert.ok(WEBSITE_SURFACES[id].length >= 4, id);
     for (const surface of WEBSITE_SURFACES[id]) {
-      const where = surface.file === 'pages' ? pages : css;
-      const name = surface.file === 'pages' ? WEBSITE_PAGES_STYLESHEET : WEBSITE_STYLESHEETS[id];
+      const where = surface.file === 'pages' ? pages : surface.file === 'film' ? film : css;
+      const name = surface.file === 'pages' ? WEBSITE_PAGES_STYLESHEET : surface.file === 'film' ? WEBSITE_FILM_STYLESHEET : WEBSITE_STYLESHEETS[id];
       for (const line of [].concat(surface.source)) assert.ok(where.includes(norm(line)), `${id} / ${surface.name}: not found in ${name}: ${line}`);
     }
   }

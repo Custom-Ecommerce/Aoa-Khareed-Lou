@@ -27,7 +27,11 @@ const nextConfig = {
   },
   // Phase 5: the platform's font files live in a versioned folder (a changed file gets a new one), so a browser may keep them for a year.
   async headers() {
-    return [{ source: "/mz-fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+    return [
+      { source: "/mz-fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // Phase 7 part D: the product film and its pictures keep their names when they are replaced, so a day, not a year.
+      { source: "/website/film/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+    ];
   },
   allowedDevOrigins: ["*.localhost", "localhost"],
   // The shared workspace package ships TypeScript source (see its package.json `exports`).

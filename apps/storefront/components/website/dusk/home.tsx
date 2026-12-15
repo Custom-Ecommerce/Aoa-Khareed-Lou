@@ -1,4 +1,5 @@
 import "./dusk.css";
+import { SiteFilm } from "../kit/film";
 import { WebsiteMotion } from "../kit/motion";
 import { EXAMPLE_STORES, NEW_COPY } from "../kit/copy";
 import { ParcelCube } from "../kit/cube";
@@ -91,6 +92,8 @@ export function HomeDusk({ story, site }: { story: Story; site: SiteView }) {
             {story.turnTitle ? <p className="cA-bridge">{NEW_COPY.turn.bridge}</p> : null}
           </div>
         </section>
+
+        <SiteFilm />
 
         <section id="features" className="cx-later cA-walk" aria-labelledby="cA-walk">
           <div className="cx-wrap">

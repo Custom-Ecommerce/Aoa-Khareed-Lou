@@ -1,4 +1,5 @@
 import "./playful.css";
+import { SiteFilm } from "../kit/film";
 import { WebsiteMotion } from "../kit/motion";
 import { EXAMPLE_STORES, NEW_COPY } from "../kit/copy";
 import { ParcelCube, SpinningCoin } from "../kit/cube";
@@ -90,6 +91,8 @@ export function HomePlayful({ story, site }: { story: Story; site: SiteView }) {
             <SpinningCoin className="cC-turn-coin" />
           </div>
         </section>
+
+        <SiteFilm />
 
         <section className="cx-later cC-walk" aria-labelledby="cC-walk">
           <div className="cx-wrap">

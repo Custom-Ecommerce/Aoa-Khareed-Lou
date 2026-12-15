@@ -1,4 +1,5 @@
 import "./editorial.css";
+import { SiteFilm } from "../kit/film";
 import { WebsiteMotion } from "../kit/motion";
 import { EXAMPLE_LEDGER, EXAMPLE_STORES, NEW_COPY } from "../kit/copy";
 import { PAINS } from "../kit/pains";
@@ -120,6 +121,8 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
             </div>
           </div>
         </section>
+
+        <SiteFilm />
 
         <section className="cx-later cB-chapter" aria-labelledby="cB-day">
           <div className="cx-wrap">
