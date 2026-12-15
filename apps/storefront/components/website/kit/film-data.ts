@@ -4,11 +4,19 @@
  * Nothing is drawn, generated or invented, there is no sound, and every scene carries the label "Example store". The words below are the captions (WebVTT in
  * public/website/film/film.en.vtt carries the same text and times; a test keeps the three in step) and are NEW copy: APPROVAL needed, like NEW_COPY.
  */
+import { lookFile, type Look } from "./looks";
+
 export const FILM_BASE = "/website/film";
 
+/**
+ * Phase 7B part C: the film, its poster and its step pictures exist in every look (accent x light/dark, kit/looks.ts), each taken from the real portal in that look:
+ * film-claude-light.webm, poster-claude-light.webp, storyboard-claude-light-1.webp, and so on. Only the files of the look on screen are ever fetched. The captions
+ * file is the same for all of them.
+ */
 export const FILM_FILES = {
-  video: `${FILM_BASE}/film.webm`,
-  poster: `${FILM_BASE}/poster.webp`,
+  /** Without the look and the extension: lookFile(FILM_FILES.video, look, "webm"). */
+  video: `${FILM_BASE}/film`,
+  poster: `${FILM_BASE}/poster`,
   captions: `${FILM_BASE}/film.en.vtt`,
 } as const;
 
@@ -45,4 +53,8 @@ export const FILM_COPY = {
   videoLabel: "Product film: a day in the AoaKhareedLou seller portal, with captions",
 } as const;
 
-export const filmStoryboardPath = (index: number): string => `${FILM_BASE}/storyboard-${index + 1}.webp`;
+export const filmStoryboardPath = (index: number, look: Look): string => `${FILM_BASE}/storyboard-${look}-${index + 1}.webp`;
+
+/** The film file of a look (the video, the poster). */
+export const filmVideoPath = (look: Look): string => lookFile(FILM_FILES.video, look, "webm");
+export const filmPosterPath = (look: Look): string => lookFile(FILM_FILES.poster, look, "webp");

@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Captions } from "lucide-react";
 import { motionAllowed } from "@/lib/motion-allowed";
+import { LOOKS, currentLook, lookFile, type Look } from "./looks";
 
 interface FilmPlayerProps {
-  video: string;
-  poster: string;
+  /** The file names without the look and the extension (film-data.ts): "<base>-<accent>-<light|dark>.webm" / ".webp". */
+  videoBase: string;
+  posterBase: string;
   captions: string;
   width: number;
   height: number;
@@ -20,7 +22,7 @@ type Navigator2 = Navigator & { connection?: { saveData?: boolean } };
  * it loads the file and plays muted only while at least half of it is on screen, pauses when it leaves, and never starts again by itself after the visitor pressed
  * pause. There is no sound track at all. The poster stays in place until the first frame plays, so the box never changes size.
  */
-export function FilmPlayer({ video, poster, captions, width, height, copy }: FilmPlayerProps) {
+export function FilmPlayer({ videoBase, posterBase, captions, width, height, copy }: FilmPlayerProps) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLVideoElement>(null);
   const heldByVisitor = useRef(false);
@@ -29,6 +31,26 @@ export function FilmPlayer({ video, poster, captions, width, height, copy }: Fil
   const [playing, setPlaying] = useState(false);
   const [shown, setShown] = useState(false);
   const [captionsShown, setCaptionsShown] = useState(true);
+  // The look of the page (accent x light/dark) decides which film file is fetched. Null until the page is hydrated: nothing is fetched before that anyway.
+  const [look, setLook] = useState<Look | null>(null);
+  const resume = useRef<{ at: number; playing: boolean } | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    setLook(currentLook(root));
+    const watch = new MutationObserver(() => {
+      const next = currentLook(root);
+      setLook((now) => {
+        if (now !== null && now !== next) {
+          const video = el.current;
+          resume.current = video && video.currentSrc ? { at: video.currentTime, playing: !video.paused } : null;
+        }
+        return next;
+      });
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(() => {
     const saving = (navigator as Navigator2).connection?.saveData === true;
@@ -58,8 +80,18 @@ export function FilmPlayer({ video, poster, captions, width, height, copy }: Fil
 
   // After the file is attached the first time, start it if it is still on screen.
   useEffect(() => {
-    if (attached && !heldByVisitor.current) void el.current?.play().catch(() => undefined);
-  }, [attached]);
+    if (attached && look !== null && !heldByVisitor.current) void el.current?.play().catch(() => undefined);
+  }, [attached, look]);
+
+  // The visitor switched accent or light/dark while the film was loaded: the file of the new look starts where the old one was.
+  const continueAfterSwitch = () => {
+    const video = el.current;
+    const keep = resume.current;
+    resume.current = null;
+    if (!video || !keep) return;
+    video.currentTime = Math.min(keep.at, Math.max(0, (video.duration || keep.at) - 0.1));
+    if (keep.playing && !heldByVisitor.current) void video.play().catch(() => undefined);
+  };
 
   const toggle = () => {
     const video = el.current;
@@ -85,8 +117,11 @@ export function FilmPlayer({ video, poster, captions, width, height, copy }: Fil
   return (
     <div className="cx-film-stage" ref={box} data-film={mode} data-playing={playing ? "true" : "false"}>
       <div className="cx-film-frame" style={{ aspectRatio: `${width} / ${height}` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- the poster is a fixed file; it holds the place of the film */}
-        <img className="cx-film-poster" src={poster} width={width} height={height} alt="" decoding="async" fetchPriority="low" data-hidden={shown ? "true" : "false"} />
+        {/* One poster per look; kit.css `.cx-look` shows the one that matches the page and the others are never fetched (display: none, lazy). */}
+        {LOOKS.map((each) => (
+          // eslint-disable-next-line @next/next/no-img-element -- the poster is a fixed file; it holds the place of the film
+          <img key={each} className="cx-film-poster cx-look" data-look={each} src={lookFile(posterBase, each, "webp")} width={width} height={height} alt="" loading="lazy" decoding="async" data-hidden={shown ? "true" : "false"} />
+        ))}
         {mode === "film" ? (
           <video
             ref={el}
@@ -97,7 +132,8 @@ export function FilmPlayer({ video, poster, captions, width, height, copy }: Fil
             width={width}
             height={height}
             aria-label={copy.videoLabel}
-            src={attached ? video : undefined}
+            src={attached && look !== null ? lookFile(videoBase, look, "webm") : undefined}
+            onLoadedMetadata={continueAfterSwitch}
             onPlay={() => setPlaying(true)}
             onPlaying={() => setShown(true)}
             onPause={() => setPlaying(false)}

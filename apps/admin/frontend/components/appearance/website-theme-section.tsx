@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { WEBSITE_THEMES, type WebsiteThemeId, type WebsiteThemeInfo } from "@markaz/design-tokens";
+import { THEME_IDS, WEBSITE_THEMES, websiteThemePreview, type WebsiteThemeId, type WebsiteThemeInfo } from "@markaz/design-tokens";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,11 +31,14 @@ function WebsiteThemeCard({
       <label className={cn("flex min-w-0 flex-1 flex-col", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
         <input type="radio" name="platform-website-theme" value={theme.id} checked={selected} disabled={disabled} onChange={onSelect} className="sr-only" />
         <div className="aspect-[720/461] w-full overflow-hidden border-b border-border bg-muted">
-          {/* The pictures are small static files of this console (public/website-themes), picked by this console's own light or dark mode. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={theme.preview.light} alt={`The ${theme.label} website theme, home page, light`} width={720} height={461} loading="lazy" decoding="async" className="block size-full object-cover object-top dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={theme.preview.dark} alt={`The ${theme.label} website theme, home page, dark`} width={720} height={461} loading="lazy" decoding="async" className="hidden size-full object-cover object-top dark:block" />
+          {/* The pictures are small static files of this console (public/website-themes): a real picture of the theme's home page in every accent, light and dark (18 files).
+              CSS shows the one for this console's own accent and light or dark mode (globals.css, .wt-look); the others are display: none and lazy, so never fetched. */}
+          {THEME_IDS.flatMap((accent) =>
+            (["light", "dark"] as const).map((mode) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={`${accent}-${mode}`} data-look={`${accent}-${mode}`} src={websiteThemePreview(theme.id, accent, mode)} alt={`The ${theme.label} website theme, home page, ${accent === "claude" ? "" : accent + " accent, "}${mode}`} width={720} height={461} loading="lazy" decoding="async" className="wt-look size-full object-cover object-top" />
+            )),
+          )}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-4">
           <div className="flex items-start justify-between gap-2">

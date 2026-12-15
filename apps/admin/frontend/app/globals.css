@@ -85,3 +85,15 @@
   from { stroke-dashoffset: 600; }
   to { stroke-dashoffset: 0; }
 }
+
+/*
+ * Sprint 15 phase 7B part C: the website theme preview pictures exist in every accent, light and dark. Show the one that matches this console's <html data-theme>
+ * and `dark` class (claude when the accent is missing or unknown); the others are display: none and lazy, so they are never downloaded.
+ */
+.wt-look { display: none; }
+:root:not(.dark):not([data-theme="caffeine"]):not([data-theme="candyland"]) .wt-look[data-look="claude-light"],
+:root.dark:not([data-theme="caffeine"]):not([data-theme="candyland"]) .wt-look[data-look="claude-dark"],
+:root[data-theme="caffeine"]:not(.dark) .wt-look[data-look="caffeine-light"],
+:root[data-theme="caffeine"].dark .wt-look[data-look="caffeine-dark"],
+:root[data-theme="candyland"]:not(.dark) .wt-look[data-look="candyland-light"],
+:root[data-theme="candyland"].dark .wt-look[data-look="candyland-dark"] { display: block; }

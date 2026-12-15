@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { EXAMPLE_STORES, NEW_COPY, type ExampleStoreKey } from "./copy";
+import { LOOKS, lookFile } from "./looks";
 import type { Story } from "./story";
 import { EXAMPLE_MESSAGE } from "./whatsapp";
 
@@ -10,14 +11,15 @@ export function Pill({ children, className }: { children: React.ReactNode; class
   return <span className={cn("cx-pill", className)}>{children}</span>;
 }
 
+/** The portal pictures: `src` is the file name without the look and the extension; the six looks are portal-home-claude-light.webp ... portal-home-candyland-dark.webp (kit/looks.ts). */
 export const SHOTS = {
-  dashboard: { src: "/website/shots/portal-home.webp", w: 1600, h: 900, alt: "Seller portal home of the example store Bilal Attar & Perfumes: a list of what needs attention, today's orders and recent orders" },
-  orders: { src: "/website/shots/portal-orders.webp", w: 1600, h: 900, alt: "Seller portal orders list of the example store, with order status, payment and city for each order" },
-  orderDetail: { src: "/website/shots/portal-order-detail.webp", w: 1600, h: 900, alt: "An example order in the seller portal: its progress from pending to dispatched, cash on delivery payment, the courier with a tracking number, and a WhatsApp button" },
-  orderDetailPhone: { src: "/website/shots/portal-order-detail-phone.webp", w: 390, h: 844, alt: "The same example order on a phone" },
-  products: { src: "/website/shots/portal-products.webp", w: 1600, h: 900, alt: "Seller portal products list of the example store, with prices in rupees and stock" },
-  analytics: { src: "/website/shots/portal-analytics.webp", w: 1600, h: 900, alt: "Seller portal analytics of the example store: sales and orders over time" },
-  pos: { src: "/website/shots/portal-pos.webp", w: 1600, h: 900, alt: "The point-of-sale counter screen of the example store Bilal Time, with watches and straps, their prices and how many are left" },
+  dashboard: { src: "/website/shots/portal-home", w: 1600, h: 900, alt: "Seller portal home of the example store Bilal Attar & Perfumes: a list of what needs attention, today's orders and recent orders" },
+  orders: { src: "/website/shots/portal-orders", w: 1600, h: 900, alt: "Seller portal orders list of the example store, with order status, payment and city for each order" },
+  orderDetail: { src: "/website/shots/portal-order-detail", w: 1600, h: 900, alt: "An example order in the seller portal: its progress from pending to dispatched, cash on delivery payment, the courier with a tracking number, and a WhatsApp button" },
+  orderDetailPhone: { src: "/website/shots/portal-order-detail-phone", w: 390, h: 844, alt: "The same example order on a phone" },
+  products: { src: "/website/shots/portal-products", w: 1600, h: 900, alt: "Seller portal products list of the example store, with prices in rupees and stock" },
+  analytics: { src: "/website/shots/portal-analytics", w: 1600, h: 900, alt: "Seller portal analytics of the example store: sales and orders over time" },
+  pos: { src: "/website/shots/portal-pos", w: 1600, h: 900, alt: "The point-of-sale counter screen of the example store Bilal Time, with watches and straps, their prices and how many are left" },
 } as const;
 
 export type ShotKey = keyof typeof SHOTS;
@@ -29,7 +31,11 @@ export function storeShot(key: ExampleStoreKey, kind: "laptop" | "phone") {
     : { src: `/website/shots/store-${key}-phone.webp`, w: 390, h: 844, alt: `Home page of the example store ${store.name} in the ${store.theme} theme on a phone` };
 }
 
-/** A real product screen in a plain window, labelled as an example store. `priority` only for a picture in the first screen. */
+/**
+ * A real product screen in a plain window, labelled as an example store. It is one picture per look (accent x light/dark), taken from the real portal in that look;
+ * CSS shows the one that matches the page (kit.css `.cx-look`) and the others are never downloaded. `priority` only for a picture in the first screen: it gets a high
+ * fetch priority (all six are lazy, and a hidden lazy picture is not fetched, so nothing is preloaded that is not shown).
+ */
 export function Shot({ shot, sizes, priority = false, className, label = true }: { shot: { src: string; w: number; h: number; alt: string }; sizes: string; priority?: boolean; className?: string; label?: boolean }) {
   return (
     <figure className={cn("cx-shot", className)}>
@@ -38,7 +44,20 @@ export function Shot({ shot, sizes, priority = false, className, label = true }:
         <span />
         <span />
       </div>
-      <Image src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} sizes={sizes} priority={priority} className="cx-shot-img" />
+      {LOOKS.map((look) => (
+        <Image
+          key={look}
+          src={lookFile(shot.src, look, "webp")}
+          width={shot.w}
+          height={shot.h}
+          alt={shot.alt}
+          sizes={sizes}
+          loading="lazy"
+          fetchPriority={priority ? "high" : undefined}
+          data-look={look}
+          className="cx-shot-img cx-look"
+        />
+      ))}
       {label ? <figcaption className="cx-shot-label">{NEW_COPY.walkthrough.label}</figcaption> : null}
     </figure>
   );

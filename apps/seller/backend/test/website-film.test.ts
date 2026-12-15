@@ -3,7 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { FILM_BUDGET, FILM_DURATION_SECONDS, FILM_FILES, FILM_SCENES, filmStoryboardPath } from '../../../storefront/components/website/kit/film-data';
+import { FILM_BUDGET, FILM_DURATION_SECONDS, FILM_FILES, FILM_SCENES, filmPosterPath, filmStoryboardPath, filmVideoPath } from '../../../storefront/components/website/kit/film-data';
+import { LOOKS } from '../../../storefront/components/website/kit/looks';
 
 // Sprint 15 phase 7 part D: the product film. The film is real product footage with captions, no sound, and it must stay small and calm. These tests keep the
 // captions file, the scene list, the picture files and the three themes' homepages in step.
@@ -45,16 +46,32 @@ test('the English captions file has one cue per scene, with the scene\'s own tim
   assert.ok(FILM_DURATION_SECONDS >= 45 && FILM_DURATION_SECONDS <= 75);
 });
 
-test('the film files exist and stay inside the file-size budget: the video, the poster and every step picture', async () => {
-  assert.ok((await stat(join(STOREFRONT, publicPath(FILM_FILES.video)))).size <= FILM_BUDGET.video);
-  assert.ok((await stat(join(STOREFRONT, publicPath(FILM_FILES.poster)))).size <= FILM_BUDGET.poster);
-  for (let i = 0; i < FILM_SCENES.length; i++) {
-    const size = (await stat(join(STOREFRONT, publicPath(filmStoryboardPath(i))))).size;
-    assert.ok(size > 0 && size <= FILM_BUDGET.storyboardFrame, `step picture ${i + 1}: ${size} bytes`);
+test('the film files exist for all six looks (three accents x light and dark) and stay inside the file-size budget: the video, the poster and every step picture', async () => {
+  assert.equal(LOOKS.length, 6);
+  for (const look of LOOKS) {
+    assert.ok((await stat(join(STOREFRONT, publicPath(filmVideoPath(look))))).size <= FILM_BUDGET.video, `film ${look}`);
+    assert.ok((await stat(join(STOREFRONT, publicPath(filmPosterPath(look))))).size <= FILM_BUDGET.poster, `poster ${look}`);
+    for (let i = 0; i < FILM_SCENES.length; i++) {
+      const size = (await stat(join(STOREFRONT, publicPath(filmStoryboardPath(i, look))))).size;
+      assert.ok(size > 0 && size <= FILM_BUDGET.storyboardFrame, `step picture ${i + 1} (${look}): ${size} bytes`);
+    }
+    // A WebM file starts with the EBML header.
+    const head = await readFile(join(STOREFRONT, publicPath(filmVideoPath(look))));
+    assert.equal(head.subarray(0, 4).toString('hex'), '1a45dfa3', look);
   }
-  // A WebM file starts with the EBML header.
-  const head = await readFile(join(STOREFRONT, publicPath(FILM_FILES.video)));
-  assert.equal(head.subarray(0, 4).toString('hex'), '1a45dfa3');
+});
+
+test('phase 7B part C: the film, the poster and the step pictures are chosen by the look of the page, and only the matching file is fetched', async () => {
+  const player = await read('components/website/kit/film-player.tsx');
+  assert.match(player, /currentLook\(/);
+  assert.match(player, /lookFile\(videoBase, look, "webm"\)/);
+  assert.match(player, /attached && look !== null/, 'no file is fetched before the look is known');
+  assert.match(player, /data-look=\{each\}/);
+  const film = await read('components/website/kit/film.tsx');
+  assert.match(film, /LOOKS\.map/);
+  const css = await read('components/website/kit.css');
+  assert.match(css, /\.cx-look \{ display: none; \}/);
+  for (const look of LOOKS) assert.ok(css.includes(`.cx-look[data-look="${look}"]`), look);
 });
 
 test('the player is quiet and kind: muted, no sound track, loads only when seen, captions on, a pause button, reduced motion and data saving show pictures only', async () => {

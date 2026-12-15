@@ -377,3 +377,15 @@
 .cx-top { background-image: linear-gradient(90deg, transparent 42%, var(--secondary) 42% 58%, transparent 58%), linear-gradient(180deg, color-mix(in oklch, var(--card) 40%, transparent), transparent); }
 .cx-right { background-image: linear-gradient(180deg, transparent, color-mix(in oklch, var(--foreground) 24%, transparent)); }
 .cx-left { background-image: linear-gradient(180deg, transparent, color-mix(in oklch, var(--foreground) 14%, transparent)); }
+
+/*
+ * Sprint 15 phase 7B part C: a picture that exists in six looks (accent x light/dark, kit/looks.ts) shows only the one that matches <html data-theme> and the
+ * `dark` class. The others are display: none, so lazy loading never fetches them. An unknown or missing accent is claude (the default).
+ */
+.cx-look { display: none; }
+:root:not(.dark):not([data-theme="caffeine"]):not([data-theme="candyland"]) .cx-look[data-look="claude-light"],
+:root.dark:not([data-theme="caffeine"]):not([data-theme="candyland"]) .cx-look[data-look="claude-dark"],
+:root[data-theme="caffeine"]:not(.dark) .cx-look[data-look="caffeine-light"],
+:root[data-theme="caffeine"].dark .cx-look[data-look="caffeine-dark"],
+:root[data-theme="candyland"]:not(.dark) .cx-look[data-look="candyland-light"],
+:root[data-theme="candyland"].dark .cx-look[data-look="candyland-dark"] { display: block; }

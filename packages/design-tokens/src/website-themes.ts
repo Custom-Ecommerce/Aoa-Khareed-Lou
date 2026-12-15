@@ -22,7 +22,7 @@ export interface WebsiteThemeInfo {
   label: string;
   /** One sentence for the admin's picker. */
   description: string;
-  /** The preview picture shown in the admin console (apps/admin/frontend/public/website-themes/<id>-<mode>.webp). */
+  /** The preview picture in the claude accent, shown in the admin console (apps/admin/frontend/public/website-themes/<id>-claude-<mode>.webp); the other accents: websiteThemePreview(). */
   preview: Readonly<{ light: string; dark: string }>;
 }
 
@@ -32,21 +32,29 @@ export const WEBSITE_THEMES: readonly WebsiteThemeInfo[] = [
     id: 'dusk',
     label: 'Dusk',
     description: 'A warm evening sky that deepens into night, with one 3D parcel box. Atmospheric and welcoming. The default.',
-    preview: { light: '/website-themes/dusk-light.webp', dark: '/website-themes/dusk-dark.webp' },
+    preview: { light: '/website-themes/dusk-claude-light.webp', dark: '/website-themes/dusk-claude-dark.webp' },
   },
   {
     id: 'editorial',
     label: 'Editorial',
     description: 'Paper, very large serif headlines and numbered chapters, with a slightly tilted product. Calm and typographic.',
-    preview: { light: '/website-themes/editorial-light.webp', dark: '/website-themes/editorial-dark.webp' },
+    preview: { light: '/website-themes/editorial-claude-light.webp', dark: '/website-themes/editorial-claude-dark.webp' },
   },
   {
     id: 'playful',
     label: 'Playful 3D',
     description: 'Bold colour blocks, chunky cards and toy-like 3D objects that react to the pointer and to scrolling. Energetic.',
-    preview: { light: '/website-themes/playful-light.webp', dark: '/website-themes/playful-dark.webp' },
+    preview: { light: '/website-themes/playful-claude-light.webp', dark: '/website-themes/playful-claude-dark.webp' },
   },
 ];
+
+/**
+ * Phase 7B part C: the preview picture of a website theme in one look (an accent and light or dark): a real picture of the theme's home page in that look.
+ * 3 themes x 3 accents x 2 modes = 18 files in apps/admin/frontend/public/website-themes/.
+ */
+export function websiteThemePreview(id: WebsiteThemeId, accent: string, mode: 'light' | 'dark'): string {
+  return `/website-themes/${id}-${accent}-${mode}.webp`;
+}
 
 export function isWebsiteThemeId(value: unknown): value is WebsiteThemeId {
   return typeof value === 'string' && (WEBSITE_THEME_IDS as readonly string[]).includes(value);

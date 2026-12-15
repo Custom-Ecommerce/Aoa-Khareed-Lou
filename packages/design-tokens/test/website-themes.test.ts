@@ -10,7 +10,7 @@ import { resolveColor, contrast } from '../scripts/color.mjs';
 // @ts-expect-error plain .mjs files without types
 import { WEBSITE_FILM_STYLESHEET, WEBSITE_PAGES_STYLESHEET, WEBSITE_STYLESHEETS, WEBSITE_SURFACES } from '../scripts/website-surfaces.mjs';
 import {
-  DEFAULT_WEBSITE_THEME_ID, PLATFORM_APPEARANCE_TAG, THEME_IDS, WEBSITE_THEMES, WEBSITE_THEME_IDS, isWebsiteThemeId, normalizeWebsiteThemeId,
+  DEFAULT_WEBSITE_THEME_ID, PLATFORM_APPEARANCE_TAG, THEME_IDS, WEBSITE_THEMES, WEBSITE_THEME_IDS, isWebsiteThemeId, normalizeWebsiteThemeId, websiteThemePreview,
 } from '../src/index';
 
 // Sprint 15 phase 7: the three website themes of the marketing site.
@@ -27,8 +27,9 @@ test('every theme has a label, a one-sentence description and a light and a dark
   for (const theme of WEBSITE_THEMES) {
     assert.ok(theme.label.length > 0 && theme.label.length <= 20, theme.id);
     assert.match(theme.description, /^[A-Z].*\.$/, theme.id);
-    assert.equal(theme.preview.light, `/website-themes/${theme.id}-light.webp`);
-    assert.equal(theme.preview.dark, `/website-themes/${theme.id}-dark.webp`);
+    assert.equal(theme.preview.light, `/website-themes/${theme.id}-claude-light.webp`);
+    assert.equal(theme.preview.dark, `/website-themes/${theme.id}-claude-dark.webp`);
+    for (const accent of THEME_IDS) for (const mode of ['light', 'dark'] as const) assert.equal(websiteThemePreview(theme.id, accent, mode), `/website-themes/${theme.id}-${accent}-${mode}.webp`);
   }
 });
 
