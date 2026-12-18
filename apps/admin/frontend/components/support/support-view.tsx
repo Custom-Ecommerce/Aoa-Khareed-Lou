@@ -59,7 +59,7 @@ export function SupportView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Support</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Support</h1>
         <p className="text-sm text-muted-foreground">Tickets from sellers. A reply is emailed to the seller.</p>
       </div>
 

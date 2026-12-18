@@ -58,7 +58,7 @@ export function ReferralsView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Referrals</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Referrals</h1>
         <p className="text-sm text-muted-foreground">Sellers who signed up with another seller&apos;s code. Rewards are given by the platform; nothing here can be changed.</p>
       </div>
 

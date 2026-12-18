@@ -24,8 +24,11 @@ export function SidebarNav({ onNavigate, capabilities = null }: { onNavigate?: (
   return (
     <nav aria-label="Primary" className="flex flex-col gap-0">
       {groups.map((group) => (
-        <div key={group.label} className="relative flex w-full min-w-0 flex-col px-2 py-1">
-          <p className="flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</p>
+        <div key={group.label} role="group" aria-labelledby={"nav-group-" + group.label} className="relative flex w-full min-w-0 flex-col px-2 py-1">
+          {/* Sprint 15 phase 9: the group's name in sentence case (no all-caps label), and it names the group for screen readers. */}
+          <p id={"nav-group-" + group.label} className="flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground">
+            {group.label}
+          </p>
           <div className="flex w-full min-w-0 flex-col gap-px">
             {group.items.map((item) => {
               const Icon = NAV_ICONS[item.icon];
@@ -46,7 +49,7 @@ export function SidebarNav({ onNavigate, capabilities = null }: { onNavigate?: (
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-9 w-full items-center gap-3 overflow-hidden rounded-lg p-2 text-left text-sm font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    "flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-2 text-left text-sm font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring md:h-9",
                     active
                       ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
                       : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

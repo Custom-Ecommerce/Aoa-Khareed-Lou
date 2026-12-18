@@ -2,6 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { SettingsForm } from "@/components/settings/settings-form";
+import { SettingsHub } from "@/components/settings/settings-hub";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,16 +26,18 @@ function SettingsSkeleton() {
   );
 }
 
-/** The platform settings at /settings: loading skeleton, error with retry, then the form. */
+/** The platform settings at /settings: the cards to the other settings pages (Sprint 15 phase 9), then the platform rules form (loading, error with retry, form). */
 export function SettingsView() {
   const { data, error, loading, refetch } = useAdminFetch((signal) => getSettings(signal), []);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h1>
         <p className="text-sm text-muted-foreground">Platform-wide settings. Every change is recorded in the audit log with your name and reason.</p>
       </div>
+
+      <SettingsHub />
 
       {data !== null && error !== null ? (
         <Card role="alert" className="flex flex-wrap items-center justify-between gap-3 border-destructive/20 bg-destructive/8 px-5 py-4">

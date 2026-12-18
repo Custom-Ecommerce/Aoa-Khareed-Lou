@@ -45,15 +45,15 @@ interface PageHeaderProps {
 }
 
 /**
- * The header of a page: its title, a short description, actions on the right. The ONE h1 of a console page is in the sticky header of the shell (the nav title),
- * so this is an h2. It sets no margin of its own: the container's gap spaces it from what follows.
+ * The header of a page: its title, a short description, actions on the right. Sprint 15 phase 9: the title is the ONE h1 of a console page (the shell's top bar
+ * carries the breadcrumb, not a heading). It sets no margin of its own: the container's gap spaces it from what follows.
  */
 export function PageHeader({ title, description, children, className }: PageHeaderProps) {
   return (
     <div data-page-header className={cn("flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between", className)}>
       <div className="min-w-0 flex-1">
         {/* A title can be a seller's own words (a ticket subject): one long word must wrap, never widen a phone screen. */}
-        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{title}</h2>
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p> : null}
       </div>
       {children ? <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 lg:mt-1">{children}</div> : null}

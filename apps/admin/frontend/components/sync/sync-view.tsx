@@ -161,7 +161,7 @@ export function SyncView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sync</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sync</h1>
         <p className="text-sm text-muted-foreground">Delivery of platform changes to the seller side. Dead letters are events that could not be delivered.</p>
       </div>
 

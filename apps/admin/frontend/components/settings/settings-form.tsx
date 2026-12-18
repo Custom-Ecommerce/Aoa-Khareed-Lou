@@ -427,14 +427,14 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
 
           <div className="flex flex-wrap justify-end gap-2">
             {conflict ? (
-              <Button variant="outline" onClick={reload} disabled={mutation.pending}>
+              <Button variant="outline" className="min-h-11 md:min-h-9" onClick={reload} disabled={mutation.pending}>
                 Reload settings
               </Button>
             ) : null}
-            <Button variant="ghost" onClick={discard} disabled={mutation.pending || !dirty}>
+            <Button variant="ghost" className="min-h-11 md:min-h-9" onClick={discard} disabled={mutation.pending || !dirty}>
               Discard changes
             </Button>
-            <Button type="submit" disabled={mutation.pending}>
+            <Button type="submit" className="min-h-11 md:min-h-9" disabled={mutation.pending}>
               {mutation.pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               Save settings
             </Button>

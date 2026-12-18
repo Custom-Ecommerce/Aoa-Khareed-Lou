@@ -619,3 +619,56 @@ export function focusIdFor(path: string): string {
   const match = path.match(/^(.*)\.(en|ur)$/);
   return match === null ? fieldId(path) : fieldId(match[1]!, match[2] as Lang);
 }
+
+// ------------------------------------------------------------------------------------------------------------------------------ the publish diff
+
+export interface FieldChange {
+  path: string;
+  /** "Hero > Heading (English)", from the section's own field labels. */
+  label: string;
+  before: string;
+  after: string;
+}
+
+const EMPTY_TEXT = "(empty)";
+
+/** One leaf value as short plain text: never markup, at most 120 characters. */
+export function changeText(value: unknown): string {
+  if (value === undefined || value === null || value === "") return EMPTY_TEXT;
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") return value.toLocaleString("en-US");
+  if (typeof value === "string") {
+    const flat = value.replace(/\s+/g, " ").trim();
+    return flat === "" ? EMPTY_TEXT : flat.length > 120 ? flat.slice(0, 119) + "…" : flat;
+  }
+  return JSON.stringify(value).slice(0, 120);
+}
+
+function isBranch(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+/**
+ * Sprint 15 phase 9: what publishing would change on the site, field by field: the live copy against the saved draft. Walks both trees; a leaf that differs
+ * is one change, labelled with the section's own field names. Nothing is published yet (live is null): every filled field is a change from empty.
+ */
+export function changedFields(key: SiteSectionKey, live: unknown, draft: unknown): FieldChange[] {
+  const out: FieldChange[] = [];
+  const walk = (before: unknown, after: unknown, path: string[]) => {
+    if (isBranch(before) || isBranch(after)) {
+      const a = isBranch(before) ? before : {};
+      const b = isBranch(after) ? after : {};
+      const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)]));
+      if (Array.isArray(a) || Array.isArray(b)) keys.sort((x, y) => Number(x) - Number(y));
+      for (const k of keys) walk((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], [...path, k]);
+      return;
+    }
+    const was = changeText(before);
+    const now = changeText(after);
+    if (was === now) return;
+    const joined = path.join(".");
+    out.push({ path: joined, label: describePath(key, joined), before: was, after: now });
+  };
+  walk(live, draft, []);
+  return out;
+}

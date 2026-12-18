@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/lib/contracts";
-import { pageTitleFor } from "./nav-config";
+import { breadcrumbFor } from "./nav-config";
 import { SidebarNav } from "./sidebar";
 import { UserMenu } from "./user-menu";
 
@@ -16,6 +17,7 @@ const FOCUSABLE = "a[href], button:not([disabled])";
 export function Header({ user, capabilities = null }: { user: SessionUser; capabilities?: readonly string[] | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const crumbs = breadcrumbFor(pathname);
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -62,11 +64,32 @@ export function Header({ user, capabilities = null }: { user: SessionUser; capab
   return (
     <>
       <header className="sticky top-0 z-25 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur-sm sm:px-6">
-        <Button ref={triggerRef} variant="ghost" size="icon" className="-ml-1 size-7 md:hidden" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Button ref={triggerRef} variant="ghost" size="icon" className="-ml-2 size-11 md:hidden" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu />
         </Button>
         <div aria-hidden="true" className="h-4 w-px bg-border md:hidden" />
-        <h1 className="text-sm font-medium text-foreground">{pageTitleFor(pathname)}</h1>
+        {/* Sprint 15 phase 9: the breadcrumb, not a heading (the page's own title is its h1). On a phone only the page you are on and its parent show. */}
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="flex min-w-0 items-center gap-1 text-sm">
+            {crumbs.map((crumb, index) => (
+              <li key={crumb.label + index} className={"flex min-w-0 items-center gap-1" + (index < crumbs.length - 2 ? " hidden sm:flex" : "")}>
+                {index > 0 ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
+                {crumb.href === null ? (
+                  <span aria-current="page" className="truncate font-medium text-foreground">
+                    {crumb.label}
+                  </span>
+                ) : (
+                  <Link
+                    href={crumb.href}
+                    className="inline-flex min-h-11 items-center truncate rounded-md text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:min-h-0"
+                  >
+                    {crumb.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <UserMenu user={user} />
@@ -78,7 +101,7 @@ export function Header({ user, capabilities = null }: { user: SessionUser; capab
           <div className="mz-drawer relative flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-sidebar pb-3 text-sidebar-foreground shadow-sm">
             <div className="flex items-center justify-between px-3 py-4">
               <BrandMark />
-              <Button variant="ghost" size="icon" className="size-7" aria-label="Close navigation" onClick={() => setOpen(false)}>
+              <Button variant="ghost" size="icon" className="size-11" aria-label="Close navigation" onClick={() => setOpen(false)}>
                 <X />
               </Button>
             </div>

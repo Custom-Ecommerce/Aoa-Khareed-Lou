@@ -75,7 +75,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
 
   return (
     <div ref={ref} className="relative">
-      <Button ref={triggerRef} variant="ghost" size="icon" aria-label="Account menu" aria-controls="account-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <Button ref={triggerRef} variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Account menu" aria-controls="account-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">{initials}</span>
       </Button>
       {open ? (

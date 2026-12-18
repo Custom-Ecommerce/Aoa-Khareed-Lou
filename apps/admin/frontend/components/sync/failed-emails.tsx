@@ -35,7 +35,7 @@ export function FailedEmailsSection() {
   return (
     <section aria-label="Failed emails" className="flex flex-col gap-3" data-slot="failed-emails">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-heading text-lg font-semibold">Failed emails</h3>
+        <h2 className="font-heading text-lg font-semibold">Failed emails</h2>
         {rows.length > 0 ? (
           <Button className="min-h-11 w-full sm:w-auto" variant="outline" disabled={busy} onClick={() => void retry(failedEmailIds(rows))}>
             Retry {rows.length > 100 ? 100 : rows.length} {rows.length === 1 ? "email" : "emails"}

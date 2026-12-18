@@ -116,7 +116,7 @@ export function ProductsView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Products</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Products</h1>
         <p className="text-sm text-muted-foreground">Every product on the platform. You can take one down, delete it, or restore it, but not edit it.</p>
       </div>
 

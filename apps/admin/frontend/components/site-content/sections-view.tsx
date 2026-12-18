@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, TriangleAlert } from "lucide-react";
+import { usePlatformName } from "@/components/shared/platform-name";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,15 +34,37 @@ function ListSkeleton() {
 /** /site-content: every section of the marketing site, where it stands, and who edited or published it last. */
 export function SectionsView() {
   const { data, error, loading, refetch } = useAdminFetch((signal) => listSiteSections(signal), []);
+  const platformName = usePlatformName();
+  // Sprint 15 phase 9: where the whole site stands, in one line of chips (live, waiting to publish, not written).
+  const tally = data === null ? null : (["published", "draft_changes", "not_set"] as const).map((state) => ({ state, count: data.sections.filter((section) => section.state === state).length }));
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Site content</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Site content</h1>
         <p className="text-sm text-muted-foreground">
-          The words and pictures of the AoaKhareedLou marketing site. Save a draft, preview it on the real page, then publish. A section with nothing published is hidden on the site. Plans and prices are never edited here: they always come from the real plans.
+          The words and pictures of the {platformName} marketing site. Save a draft, preview it on the real page, then publish. A section with nothing published is hidden on the site. Plans and prices are never edited here: they always come from the real plans.
         </p>
       </div>
+
+      {tally === null ? (
+        <div className="flex h-7 flex-wrap gap-2" aria-hidden="true">
+          <Skeleton className="h-7 w-32 rounded-full" />
+          <Skeleton className="h-7 w-36 rounded-full" />
+          <Skeleton className="h-7 w-24 rounded-full" />
+        </div>
+      ) : null}
+      {tally !== null ? (
+        <ul aria-label="Sections by state" className="flex flex-wrap gap-2" data-slot="state-tally">
+          {tally.map(({ state, count }) => (
+            <li key={state}>
+              <Badge variant={STATE_VARIANT[state]} className="px-3 py-1 text-sm">
+                {STATE_LABELS[state]}: <span className="ml-1 tabular-nums">{count}</span>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -86,7 +109,7 @@ export function SectionsView() {
                         <span className="text-xs text-muted-foreground">{section.description}</span>
                         <span className="text-xs text-muted-foreground">
                           {section.updatedAt ? "Edited " + formatDateTime(section.updatedAt) + (section.updatedBy ? " by " + section.updatedBy : "") : "Never edited"}
-                          {section.publishedAt ? " · Published " + formatDateTime(section.publishedAt) + (section.publishedBy ? " by " + section.publishedBy : "") : ""}
+                          {section.publishedAt ? ". Published " + formatDateTime(section.publishedAt) + (section.publishedBy ? " by " + section.publishedBy : "") : ""}
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">

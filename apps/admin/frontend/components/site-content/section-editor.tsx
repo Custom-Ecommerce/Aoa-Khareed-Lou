@@ -18,6 +18,7 @@ import {
   SECTION_FORMS,
   STATE_HELP,
   STATE_VARIANT,
+  changedFields,
   contentChanged,
   describePath,
   focusIdFor,
@@ -201,6 +202,9 @@ export function SectionEditor({ initial, onReload }: { initial: SiteWriteResult;
   const publishBlocked = view.publishIssues.length > 0;
   const canPublishNow = view.canPublish && !dirty && state !== "published" && view.hasDraft;
   const live = view.published !== null;
+  // Sprint 15 phase 9: what a publish would change on the site, shown in the confirmation (live copy against the saved draft).
+  const changes = useMemo(() => (confirm?.kind === "publish" ? changedFields(view.key, view.published, view.content) : []), [confirm, view.key, view.published, view.content]);
+  const SHOWN_CHANGES = 8;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -210,7 +214,7 @@ export function SectionEditor({ initial, onReload }: { initial: SiteWriteResult;
           All sections
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{view.label}</h2>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{view.label}</h1>
           <Badge data-testid="section-state" variant={STATE_VARIANT[state]}>
             {STATE_LABELS[state]}
           </Badge>
@@ -380,6 +384,35 @@ export function SectionEditor({ initial, onReload }: { initial: SiteWriteResult;
         title={"Publish " + view.label + "?"}
         description={view.legal ? "This document goes live on the marketing site. Every published version is kept, so you can always see what was live and when." : "This puts the saved draft live on the marketing site."}
       >
+        <div className="mb-4 flex flex-col gap-2" data-slot="publish-diff">
+          <h3 className="text-sm font-semibold">{live ? "What changes on the site" : "What goes live (nothing is live yet)"}</h3>
+          {changes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No field differs from the live copy.</p>
+          ) : (
+            <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border text-sm">
+              {changes.slice(0, SHOWN_CHANGES).map((change) => (
+                <li key={change.path} className="flex flex-col gap-0.5 px-3 py-2">
+                  <span className="font-medium [overflow-wrap:anywhere]">{change.label}</span>
+                  {live ? (
+                    <span className="text-muted-foreground [overflow-wrap:anywhere]">
+                      <span className="sr-only">Was: </span>
+                      <del className="decoration-muted-foreground/60">{change.before}</del>
+                    </span>
+                  ) : null}
+                  <span className="[overflow-wrap:anywhere]">
+                    <span className="sr-only">{live ? "Becomes: " : "Text: "}</span>
+                    <ins className="no-underline">{change.after}</ins>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {changes.length > SHOWN_CHANGES ? (
+            <p className="text-xs text-muted-foreground">
+              And {changes.length - SHOWN_CHANGES} more {changes.length - SHOWN_CHANGES === 1 ? "field" : "fields"}. Preview the page to see them all in place.
+            </p>
+          ) : null}
+        </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" className="min-h-11" onClick={() => setConfirm(null)} disabled={pending === "publish"}>
             Cancel

@@ -107,7 +107,7 @@ export function StoresView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Stores</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Stores</h1>
         <p className="text-sm text-muted-foreground">Every store on the platform. Open one to review it or change its status.</p>
       </div>
 

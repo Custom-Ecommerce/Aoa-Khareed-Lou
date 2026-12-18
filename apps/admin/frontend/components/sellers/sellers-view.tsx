@@ -139,7 +139,7 @@ export function SellersView() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sellers</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sellers</h1>
         <p className="text-sm text-muted-foreground">Every seller account on the platform, with the stores they own.</p>
       </div>
 

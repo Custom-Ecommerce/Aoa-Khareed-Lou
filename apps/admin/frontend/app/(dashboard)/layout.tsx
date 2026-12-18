@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { CapabilitiesProvider, CapabilityGate } from "@/components/dashboard/capabilities";
 import { Header } from "@/components/dashboard/header";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { PageShell } from "@/components/layout/PageShell";
@@ -17,6 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (session.status === "unavailable") redirect("/login?reason=unavailable");
 
   return (
+    <CapabilitiesProvider capabilities={session.capabilities}>
     <div className="flex min-h-dvh w-full bg-background">
       <a
         href="#main-content"
@@ -29,9 +31,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Header user={session.user} capabilities={session.capabilities} />
         {/* Sprint 15a: ONE container for every console page (padding, max-width, section gap), by route: lib/page-layout.ts. Pages set none of their own. */}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
-          <PageShell>{children}</PageShell>
+          <PageShell>
+            {/* Sprint 15 phase 9: a level without the page's capability sees a plain "no permission" page (the server refuses the reads anyway). */}
+            <CapabilityGate>{children}</CapabilityGate>
+          </PageShell>
         </main>
       </div>
     </div>
+    </CapabilitiesProvider>
   );
 }
