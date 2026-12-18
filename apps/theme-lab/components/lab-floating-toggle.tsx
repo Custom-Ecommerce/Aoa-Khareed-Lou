@@ -9,6 +9,8 @@ export interface FloatingThemeChoice {
   label: string;
   modes: string[];
   accents: string[];
+  /** S15 phase 10: the font pairings the theme offers, `default` first. */
+  pairings: Array<{ id: string; label: string }>;
 }
 
 /*
@@ -71,6 +73,12 @@ export function LabFloatingToggle({ settings, themes }: { settings: LabSettings;
             <option value="default">Theme default</option>
             {(theme?.accents ?? []).map((accent) => (
               <option key={accent} value={accent}>{accent}</option>
+            ))}
+          </select>
+          <label style={ui.label} htmlFor="lab-float-pairing">Font pairing</label>
+          <select id="lab-float-pairing" style={ui.select} value={theme?.pairings.some((option) => option.id === settings.pairing) ? settings.pairing : "default"} onChange={(event) => apply({ pairing: event.target.value as LabSettings["pairing"] })}>
+            {(theme?.pairings ?? []).map((option) => (
+              <option key={option.id} value={option.id}>{option.id === "default" ? "Theme default: " + option.label : option.label}</option>
             ))}
           </select>
           <a style={ui.link} href="/lab">Open the multi-size shell</a>

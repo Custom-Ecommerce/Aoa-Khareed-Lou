@@ -102,6 +102,35 @@ own look; where it differs, this document says so. The checks named in each sect
   `system-ui, sans-serif`. Urdu text gets `dir="auto"` where a seller or shopper can type it (names, reviews, posts).
 - The seller's font choice (`fontFamily`: theme, system, serif, rounded, mono) maps to the fixed stacks; `theme` keeps the theme's own pair.
 
+### 7.1 Font pairings (Sprint 15 phase 10)
+
+A seller may draw their store with another heading + text pair, chosen from 4 or 5 pairings that suit the theme. This is separate from the platform UI
+pairings (`@markaz/design-tokens`, phase 5), which never reach a store.
+
+- **Where they live.** Which pairings a theme offers: `fontPairings` in its manifest entry, `default` (the theme's own pair) first, mirrored by
+  `THEME_FONT_PAIRINGS[slug].offers` in `@markaz/contracts/store-fonts` (the registration check fails if the two differ). What a pairing is (two faces, a
+  mood, the card's words): `STORE_FONT_PAIRINGS`, shared by every theme, ids named after the faces (`oswald-inter`, `cormorant-jost`, ...) so a pairing two
+  themes share survives a theme switch.
+- **How a theme takes one.** Through its own two font variables (`THEME_FONT_SLOTS` = `slots` in `THEME_FONT_PAIRINGS`): Stiletto `--custom-heading` /
+  `--custom-sans`, the others `--font-<slug>-display` / `--font-<slug>-body`. Its `tokens.css` already reads them into `--font-heading` and `--font-sans`, so
+  a theme needs no code for pairings. A new theme reads its faces through two such variables and lists its slots and offers.
+- **Stored** as `themeConfig.fontPairing` (optional; absent or `default` = the theme's own fonts, so an old store renders exactly as before). Written only
+  through PATCH /api/stores/:id (owner or manager, compare-and-set, audit entry `store.settings` with `fontPairing: { from, to }`); a pairing the store's
+  theme does not offer is a 400 naming `themeConfig.fontPairing`. The platform admin has no route that writes it.
+- **Read** with `resolveFontPairing(theme, value)`: an unknown, forged or other theme's id draws `default`. After a theme switch the choice is kept (as a
+  removed theme is): the portal says the new theme draws its own fonts until the seller picks one of its pairings. A device font (`fontFamily` other than
+  `theme`) still wins over a pairing.
+- **Files.** Self-hosted from `packages/contracts/store-fonts/<folder>/` (SIL Open Font License 1.1, `LICENSE.txt` beside the files, latin and latin-ext
+  only), copied by `pnpm --filter @markaz/contracts build:store-fonts` to `public/store-fonts/v1/` of the storefront, the Theme Lab and the seller portal.
+- **Loading.** `storeFontPairingCss(theme, config)` gives the store page the `@font-face` rules of the ACTIVE pairing's two faces only and one rule
+  `html[data-theme="<slug>"]{<slots>}`; nothing is preloaded, so a shopper's browser requests that pairing's files and no others. `font-display: swap`, and
+  each face has a local stand-in (Arial or Times New Roman) scaled to its measured width and line box (`size-adjust`, `ascent-override`, ...), limited to
+  latin so Urdu letters still reach the theme's Urdu face. A face too wide for a theme's layout can be drawn smaller there (`headingScale`).
+- **Colour.** A pairing sets font variables only, never a colour, so every pairing has exactly the contrast of the theme's checked tokens in light, dark
+  and every accent (`packages/contracts/test/store-fonts.test.ts` checks that the stylesheet of every theme x pairing x accent x mode has the same colour
+  declarations as the default).
+- **Hosts.** The seller portal's Fonts cards and the Theme Lab (every theme x pairing) load all of a theme's pairings on purpose; a live store never does.
+
 ## 8. Motion
 
 - `prefers-reduced-motion: reduce` turns off every non-essential animation (transforms, parallax, auto-playing carousels); state changes stay

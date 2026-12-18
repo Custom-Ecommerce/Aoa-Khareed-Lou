@@ -992,6 +992,8 @@ test('S7-B7 a store that never saved a theme config reads the defaults: Stiletto
     announcementText: null, announcementEnabled: true, showFeatured: true, showCategories: true, showReviews: true, showBlog: true, colorMode: 'light', accentPreset: 'default',
     // S11-B9a: the phone hero picture and the About switch.
     heroImageMobile: null, showAbout: true,
+    // S15 phase 10: the font pairing; a store that never chose keeps the theme's own fonts.
+    fontPairing: 'default',
   });
 });
 

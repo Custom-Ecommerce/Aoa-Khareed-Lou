@@ -9,6 +9,8 @@ interface ThemeChoice {
   label: string;
   modes: string[];
   accents: string[];
+  /** S15 phase 10: the font pairings the theme offers, `default` first. */
+  pairings: Array<{ id: string; label: string }>;
 }
 
 const box = "w-full rounded-md border border-[var(--lab-line)] bg-white px-2 py-1.5 text-sm";
@@ -114,6 +116,15 @@ export function LabShell({
                 <option key={font} value={font}>{font}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="lab-pairing">Font pairing</label>
+            <select id="lab-pairing" className={box} value={theme.pairings.some((option) => option.id === settings.pairing) ? settings.pairing : "default"} onChange={(event) => change("pairing", event.target.value as LabSettings["pairing"])}>
+              {theme.pairings.map((option) => (
+                <option key={option.id} value={option.id}>{option.id === "default" ? "Theme default: " + option.label : option.label}</option>
+              ))}
+            </select>
+            {settings.font !== "theme" ? <p className="mt-1 text-xs text-[var(--lab-muted)]">A device font is chosen above; it wins over the pairing, as on a live store.</p> : null}
           </div>
           <div>
             <label className={label} htmlFor="lab-hero">Hero title</label>

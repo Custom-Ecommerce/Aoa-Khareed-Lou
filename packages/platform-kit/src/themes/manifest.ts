@@ -58,6 +58,11 @@ export interface ThemeManifestEntry {
    */
   readonly supportsCardCheckout?: boolean;
   readonly bestFor?: ThemeBestFor;
+  /**
+   * S15 phase 10: the storefront font pairings the theme offers, `default` (its own fonts) first. What each id is (two self-hosted faces, a mood) lives in
+   * @markaz/contracts/store-fonts (STORE_FONT_PAIRINGS), with the same list per theme in THEME_FONT_PAIRINGS; the theme registration check keeps the two equal.
+   */
+  readonly fontPairings?: readonly string[];
 }
 
 /**
@@ -74,6 +79,7 @@ export const THEME_MANIFEST = [
     installed: true,
     supportsCardCheckout: true,
     previewImage: "/theme-previews/stiletto.svg",
+    fontPairings: ["default", "oswald-inter", "dmserif-dmsans", "cormorant-jost"],
     bestFor: { niches: ["Fashion", "Streetwear", "Footwear", "Accessories"], summary: "A bold, high-contrast look led by big, full-screen hero pictures and films." },
   },
   {
@@ -85,6 +91,7 @@ export const THEME_MANIFEST = [
     isDefault: false,
     installed: true,
     previewImage: "/theme-previews/milli.webp",
+    fontPairings: ["default", "jost-inter", "lora-karla", "nunito", "cormorant-jost"],
     bestFor: { niches: ["Fashion and lawn", "Home and decor", "Grocery", "Gifts"], summary: "A clean all-rounder: quiet type and large pictures that let the products speak." },
   },
   {
@@ -96,6 +103,7 @@ export const THEME_MANIFEST = [
     isDefault: false,
     installed: true,
     previewImage: "/theme-previews/rang.webp",
+    fontPairings: ["default", "nunito", "spacegrotesk-inter", "archivo"],
     bestFor: { niches: ["Grocery", "Gifts", "Kids", "Home and decor", "Electronics"], summary: "Bright colour blocks and quick browsing for shops with large catalogues." },
   },
   {
@@ -107,6 +115,7 @@ export const THEME_MANIFEST = [
     isDefault: false,
     installed: true,
     previewImage: "/theme-previews/noor.webp",
+    fontPairings: ["default", "cormorant-jost", "dmserif-dmsans", "jost-inter"],
     bestFor: { niches: ["Jewellery", "Bridal", "Perfume", "Premium fashion"], summary: "A quiet, editorial look with large type and full-width pictures, for luxury and boutique shops." },
   },
   {

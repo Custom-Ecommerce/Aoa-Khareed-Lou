@@ -9,6 +9,7 @@
     "./checkout": "./src/checkout.ts",
     "./store-settings": "./src/store-settings.ts",
     "./theme-config": "./src/theme-config.ts",
+    "./store-fonts": "./src/store-fonts.ts",
     "./theme-tokens": "./src/theme-tokens.ts",
     "./tax": "./src/tax.ts",
     "./team": "./src/team.ts",
@@ -39,6 +40,7 @@
   "scripts": {
     "build": "tsc",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "build:store-fonts": "node --import tsx scripts/build-store-fonts.mjs",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {

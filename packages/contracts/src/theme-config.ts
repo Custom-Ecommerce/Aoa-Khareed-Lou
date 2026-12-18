@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STORE_FONT_PAIRING_IDS, type StoreFontPairingId } from './store-fonts';
 
 /*
  * Sprint 7 (S7-B7, D-115): what a seller may change in the Stiletto theme: two colours, a font from a short list, the home hero, the announcement bar and
@@ -313,6 +314,9 @@ export const themeConfigFields = {
   // S11-B9a (D-130): an optional second hero picture for phones, and the switch of the home page's About section.
   heroImageMobile: mediaRefSchema,
   showAbout: z.boolean({ error: 'showAbout must be true or false' }),
+  // S15 phase 10: the storefront font pairing (heading + text), by id. Whether the store's theme offers it is checked where the theme is known (the settings
+  // writer, 400 naming themeConfig.fontPairing); on read a pairing the theme does not offer draws the theme's own fonts (resolveFontPairing).
+  fontPairing: z.enum(STORE_FONT_PAIRING_IDS, { error: 'choose a font pairing from the list' }),
 } as const;
 
 export type ThemeConfigKey = keyof typeof themeConfigFields;
@@ -348,6 +352,8 @@ export interface ThemeConfig {
   heroImageMobile: string | null;
   /** S11-B9a: the home page's About section (on by default). */
   showAbout: boolean;
+  /** S15 phase 10: the font pairing id; `default` keeps the theme's own fonts (also what a store that never chose reads as). */
+  fontPairing: StoreFontPairingId;
 }
 
 /** What a store that never saved a config shows: Stiletto's own colours and fonts, its own hero, every section on. */
@@ -370,6 +376,7 @@ export const THEME_CONFIG_DEFAULTS: Readonly<ThemeConfig> = Object.freeze({
   accentPreset: 'default',
   heroImageMobile: null,
   showAbout: true,
+  fontPairing: 'default',
 });
 
 /**
@@ -420,6 +427,8 @@ export const storefrontThemeConfigSchema = z.object({
   // S11-B9a: an older backend sends neither; no phone picture and the About section on.
   heroImageMobileUrl: z.string().nullable().default(null),
   showAbout: z.boolean().default(true),
+  // S15 phase 10: an older backend sends none, and an unknown or forged id must not void the whole record: both read as the theme's own fonts.
+  fontPairing: z.enum(STORE_FONT_PAIRING_IDS).catch('default'),
 });
 export type StorefrontThemeConfig = z.output<typeof storefrontThemeConfigSchema>;
 

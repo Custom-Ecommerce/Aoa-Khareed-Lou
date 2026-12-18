@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { THEME_ACCENT_PRESETS, THEME_COLOR_MODES } from "@markaz/contracts/theme-config";
+import { STORE_FONT_PAIRING_IDS } from "@markaz/contracts/store-fonts";
 
 /**
  * Zod schemas for the seller storefront API (`/api/storefront/v1`, report §4.4).
@@ -104,6 +105,8 @@ export const StorefrontStore = z.object({
       // S11-B9a: an older backend sends neither: no phone picture and the About section on.
       heroImageMobileUrl: z.string().nullable().default(null),
       showAbout: z.boolean().default(true),
+      // S15 phase 10: the font pairing. An older backend sends none, and an unknown or forged id reads as the theme's own fonts (never voids the record).
+      fontPairing: z.enum(STORE_FONT_PAIRING_IDS).catch("default"),
     })
     .optional(),
   /** S11-B9a (D-130): the seller's theme-independent words and pictures. Absent when nothing is set. */

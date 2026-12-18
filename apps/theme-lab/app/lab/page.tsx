@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { THEME_ACCENT_PRESETS, THEME_FONT_FAMILIES, themeAppearanceOf } from "@markaz/contracts/theme-config";
+import { fontPairingOptions } from "@markaz/contracts/store-fonts";
 import { LabShell } from "@/components/lab-shell";
 import { labCatalogue } from "@/lib/adapter";
 import { labPages } from "@/lib/lab-pages";
@@ -14,7 +15,7 @@ export default async function LabPage() {
   const settings = parseLabSettings((await cookies()).get(LAB_COOKIE)?.value);
   const themes = Object.entries(LAB_THEMES).map(([slug, entry]) => {
     const appearance = themeAppearanceOf(slug);
-    return { slug, label: entry.label, modes: [...appearance.modes], accents: appearance.accents.filter((accent) => accent !== "default") };
+    return { slug, label: entry.label, modes: [...appearance.modes], accents: appearance.accents.filter((accent) => accent !== "default"), pairings: fontPairingOptions(slug).map((option) => ({ id: option.id, label: option.label })) };
   });
   return (
     <LabShell
