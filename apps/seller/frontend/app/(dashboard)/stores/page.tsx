@@ -1,7 +1,7 @@
 /**
  * `/stores` — the workspace portal (Blueprint §6.6): every store the seller
- * owns as a card, or the "No Stores Provisioned Yet" empty state (with a Create Store button)
- * for a brand-new seller. Lives outside any store, so it needs no store context.
+ * owns as a card, or a "Create your first store" empty state for a brand-new seller.
+ * Sprint 15 phase 9: plain-language copy, one primary action, and a quiet note when the store limit is reached. Lives outside any store, so it needs no store context.
  */
 
 import type { Metadata } from "next";
@@ -55,7 +55,7 @@ function StoreCard({ store }: { store: WorkspaceStore }) {
       )}
 
       <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary-ink">
-        Open dashboard <ArrowRight className="size-3.5" aria-hidden="true" />
+        Open store <ArrowRight className="size-3.5" aria-hidden="true" />
       </span>
     </Surface>
   );
@@ -85,31 +85,38 @@ export default async function StoresPortalPage() {
         }
       >
         {stores.length > 0 && limits.canCreate && (
-          <Button variant="clay" render={<Link href="/stores/new" />}>
-            Create Store
+          <Button className="min-h-11 md:min-h-9" render={<Link href="/stores/new" />}>
+            Create a store
           </Button>
         )}
       </PageHeader>
 
       {stores.length === 0 ? (
         <EmptyState
-          title="No Stores Provisioned Yet"
-          description="Create your first store to start selling."
+          title="Create your first store"
+          description="Pick a name and a web address. You can add products, payments and delivery after that, and go live when you are ready."
           icon={<StoreIcon className="size-7" strokeWidth={1.5} />}
           action={
-            <Button variant="clay" render={<Link href="/stores/new" />}>
-              Create Store
+            <Button className="min-h-11 md:min-h-9" render={<Link href="/stores/new" />}>
+              Create your store
             </Button>
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+        {!limits.canCreate ? (
+          <p className="mb-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+            You are using all {limits.max} store{limits.max === 1 ? "" : "s"} your plan allows. To add another, move a store to a bigger plan from its Billing page.
+          </p>
+        ) : null}
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {stores.map((store) => (
-            <li key={store.id}>
+            <li key={store.id} className="min-w-0">
               <StoreCard store={store} />
             </li>
           ))}
         </ul>
+        </>
       )}
     </WorkspaceShell>
   );

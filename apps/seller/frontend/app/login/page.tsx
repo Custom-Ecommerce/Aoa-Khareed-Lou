@@ -1,35 +1,34 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Loader2 } from "lucide-react";
+import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { FormAlert } from "@/components/auth/AccountCard";
+import { PasswordField } from "@/components/auth/PasswordField";
 import { Surface } from "@/components/shared/Surface";
+import { usePlatformName } from "@/components/shared/PlatformName";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { nextAfterAuth } from "@/lib/invite-view";
 import { tooManyAttemptsMessage } from "@/lib/retry-after";
 
+/**
+ * The seller sign-in. Sprint 15 phase 9: the calm auth frame (logo mark on top, the name in the footer), one primary action, the shared password field
+ * (show/hide with the keyboard, `current-password` for password managers). The error text is the server's own answer, unchanged: the same message for a
+ * wrong email and a wrong password (no account enumeration). The form posts with JavaScript, as before.
+ */
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const platformName = usePlatformName();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [sessionBanner, setSessionBanner] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Blueprint §3.3: read ?error=unauthorized from middleware redirect
-  useEffect(() => {
-    const errorParam = searchParams.get("error");
-    if (errorParam === "unauthorized") {
-      setSessionBanner("Your session expired. Please sign in again.");
-    }
-  }, [searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,7 +55,7 @@ function LoginForm() {
       router.push(nextAfterAuth(window.location.search));
       router.refresh();
     } catch {
-      setErrorMessage("Could not reach the backend. Please try again.");
+      setErrorMessage("Could not reach the server. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -64,119 +63,55 @@ function LoginForm() {
 
   return (
     <AuthShell>
-      <Surface
-        variant="clay"
-        level={4}
-        radius="3xl"
-        className="w-full p-6 sm:p-8"
-      >
-        {/* Session expiry banner */}
-        {sessionBanner && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="mb-6 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-foreground"
-          >
-            {sessionBanner}
-          </div>
-        )}
+      <Surface variant="clay" level={4} radius="3xl" className="w-full p-6 sm:p-8">
+        {/* Only this notice reads the address, so the form itself is in the first HTML (no blank page until scripts run). */}
+        <Suspense fallback={null}>
+          <SessionExpiredNotice />
+        </Suspense>
 
-        {/* Card header */}
-        <div className="mb-8">
-          <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
-            Seller Portal
-          </p>
-          <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight text-foreground">
-            Welcome back
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sign in to your AoaKhareedLou account.
-          </p>
-        </div>
+        <AuthHeading title="Welcome back" intro={`Sign in to your ${platformName} account.`} />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-          {/* Email */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate aria-busy={isLoading}>
           <div className="grid gap-1.5">
             <Label htmlFor="email" className="text-sm font-medium">
               Email
             </Label>
             <div className="relative">
-              <Mail
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="email"
+                name="email"
                 type="email"
-                autoComplete="email"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={email}
-                placeholder="name@markazify.com" onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                onChange={(e) => setEmail(e.target.value)}
                 className="h-11 pl-10"
                 required
-                aria-invalid={!!errorMessage}
+                aria-invalid={errorMessage ? true : undefined}
+                aria-describedby={errorMessage ? "login-error" : undefined}
               />
             </div>
           </div>
 
-          {/* Password */}
-          <div className="grid gap-1.5">
-            <Label htmlFor="password" className="text-sm font-medium">
-              Password
-            </Label>
-            <div className="relative">
-              <Lock
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                value={password}
-                placeholder="••••••••" onChange={(e) => setPassword(e.target.value)}
-                className="h-11 pl-10 pr-11"
-                required
-                aria-invalid={!!errorMessage}
-              />
-              <button
-                type="button"
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Sprint 4 EP-08.US01.T03 */}
-          <div className="-mt-2 text-right">
-            <Link href="/forgot-password" className="text-sm font-medium text-primary-ink underline-offset-4 hover:underline">
+          <div className="grid gap-1">
+            <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" invalid={errorMessage !== null} describedBy={errorMessage ? "login-error" : undefined} />
+            {/* Sprint 4 EP-08.US01.T03 */}
+            <Link href="/forgot-password" className="ml-auto inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline-offset-4 hover:underline">
               Forgot password?
             </Link>
           </div>
 
-          {/* Inline error */}
-          {errorMessage && (
-            <div
-              role="alert"
-              aria-live="polite"
-              className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-            >
-              {errorMessage}
+          {errorMessage ? (
+            <div id="login-error">
+              <FormAlert tone="error">{errorMessage}</FormAlert>
             </div>
-          )}
+          ) : null}
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            variant="clay"
-            size="lg"
-            className="mt-1 w-full"
-            disabled={isLoading}
-            aria-busy={isLoading}
-          >
+          <Button type="submit" className="h-11 w-full" disabled={isLoading} aria-busy={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -188,14 +123,10 @@ function LoginForm() {
           </Button>
         </form>
 
-        {/* Footer link */}
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          Don&apos;t have a store yet?{" "}
-          <Link
-            href="/signup"
-            className="font-medium text-primary-ink underline-offset-4 hover:underline"
-          >
-            Start selling
+          New here?{" "}
+          <Link href="/signup" className="inline-flex min-h-11 items-center font-medium text-primary-ink underline-offset-4 hover:underline">
+            Create an account
           </Link>
         </p>
       </Surface>
@@ -203,15 +134,17 @@ function LoginForm() {
   );
 }
 
-/**
- * `useSearchParams()` must sit under a Suspense boundary so Next can prerender
- * the page statically (missing-suspense-with-csr-bailout). The form itself is
- * unchanged; it is just rendered inside the boundary.
- */
-export default function DashboardLoginPage() {
+/** Blueprint §3.3: ?error=unauthorized comes from the middleware when a session ran out. `useSearchParams()` sits under its own Suspense boundary. */
+function SessionExpiredNotice() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("error") !== "unauthorized") return null;
   return (
-    <Suspense fallback={null}>
-      <LoginForm />
-    </Suspense>
+    <div className="mb-6">
+      <FormAlert tone="info">Your session expired. Please sign in again.</FormAlert>
+    </div>
   );
+}
+
+export default function DashboardLoginPage() {
+  return <LoginForm />;
 }

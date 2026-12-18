@@ -3,8 +3,11 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, User, Loader2 } from "lucide-react";
+import { Mail, User, Loader2 } from "lucide-react";
+import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { PasswordField } from "@/components/auth/PasswordField";
+import { SignupPlans } from "@/components/auth/SignupPlans";
 import { Surface } from "@/components/shared/Surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +37,6 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   // SB-F1: opened from a staff invite, the page takes the invited address (read only) and the store's name from the same lookup the invite page uses.
@@ -92,7 +94,7 @@ export default function SignupPage() {
       router.push(nextAfterAuth(window.location.search));
       router.refresh();
     } catch {
-      setErrorMessage("Could not reach the backend. Please try again.");
+      setErrorMessage("Could not reach the server. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -100,69 +102,51 @@ export default function SignupPage() {
 
   return (
     <AuthShell>
-      <Surface
-        variant="clay"
-        level={4}
-        radius="3xl"
-        className="w-full p-6 sm:p-8"
-      >
-        {/* Card header */}
-        <div className="mb-4">
-          <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
-            Seller Portal
-          </p>
-          <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight text-foreground">
-            {words.title}
-          </h1>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {words.text}
-          </p>
-        </div>
+      <Surface variant="clay" level={4} radius="3xl" className="w-full p-6 sm:p-8">
+        <AuthHeading title={words.title} intro={<span className="break-words">{words.text}</span>} />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-          {/* Name */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           <div className="grid gap-1.5">
             <Label htmlFor="name" className="text-sm font-medium">
-              Your Name
+              Your name
             </Label>
             <div className="relative">
-              <User
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <User className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="name"
+                name="name"
                 type="text"
                 autoComplete="name"
                 value={name}
-                placeholder="Your full name" onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setName(e.target.value)}
                 className="h-11 pl-10"
                 required
               />
             </div>
           </div>
 
-          {/* Email */}
           <div className="grid gap-1.5">
             <Label htmlFor="email" className="text-sm font-medium">
               Email
             </Label>
             <div className="relative">
-              <Mail
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="email"
+                name="email"
                 type="email"
                 autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={email}
-                placeholder="name@markazify.com" onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                onChange={(e) => setEmail(e.target.value)}
                 className="h-11 pl-10 read-only:bg-muted"
                 required
                 readOnly={invite !== null}
-                aria-invalid={!!errorMessage}
-                aria-describedby={invite === null ? undefined : "email-invited"}
+                aria-invalid={errorMessage ? true : undefined}
+                aria-describedby={invite === null ? (errorMessage ? "signup-error" : undefined) : "email-invited"}
               />
             </div>
             {invite === null ? null : (
@@ -172,78 +156,40 @@ export default function SignupPage() {
             )}
           </div>
 
-          {/* Password */}
           <div className="grid gap-1.5">
-            <Label htmlFor="password" className="text-sm font-medium">
-              Password
-            </Label>
-            <div className="relative">
-              <Lock
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                value={password}
-                placeholder="••••••••" onChange={(e) => setPassword(e.target.value)}
-                className="h-11 pl-10 pr-11"
-                required
-                aria-invalid={!!errorMessage}
-                aria-describedby="password-strength"
-              />
-              <button
-                type="button"
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
+            <PasswordField
+              id="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+              invalid={errorMessage !== null}
+              describedBy="password-hint password-strength"
+            />
+            <p id="password-hint" className="text-xs text-muted-foreground">
+              At least 8 characters.
+            </p>
+            {/* Strength indicator: advisory, on this device only (blueprint 3.4). */}
+            <div id="password-strength" className="flex min-h-4 items-center gap-2" aria-live="polite">
+              {password ? (
+                <>
+                  <div className="flex flex-1 gap-1" aria-hidden="true">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= strength ? STRENGTH_COLOR[strength] : "bg-muted"}`} />
+                    ))}
+                  </div>
+                  <span className="text-xs text-muted-foreground">Strength: {STRENGTH_LABEL[strength]}</span>
+                </>
+              ) : null}
             </div>
-
-            {/* Strength indicator — advisory, client-only (blueprint §3.4) */}
-            {password && (
-              <div id="password-strength" className="flex items-center gap-2" aria-live="polite">
-                <div className="flex flex-1 gap-1">
-                  {[0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                        i <= strength ? STRENGTH_COLOR[strength] : "bg-muted"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {STRENGTH_LABEL[strength]}
-                </span>
-              </div>
-            )}
           </div>
 
-          {/* Inline error */}
-          {errorMessage && (
-            <div
-              role="alert"
-              aria-live="polite"
-              className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-            >
+          {errorMessage ? (
+            <div id="signup-error" role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               {errorMessage}
             </div>
-          )}
+          ) : null}
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            variant="clay"
-            size="lg"
-            className="mt-1 w-full"
-            disabled={isLoading}
-            aria-busy={isLoading}
-          >
+          <Button type="submit" size="lg" className="h-11 w-full" disabled={isLoading} aria-busy={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -255,15 +201,13 @@ export default function SignupPage() {
           </Button>
         </form>
 
-        {/* Trust row — blueprint §3.4 */}
-        
+        {invite === null ? <SignupPlans /> : null}
 
-        {/* Footer link */}
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
             href={invite === null ? "/login" : inviteLoginHref(invite.token)}
-            className="font-medium text-primary-ink underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center font-medium text-primary-ink underline-offset-4 hover:underline"
           >
             Sign in
           </Link>

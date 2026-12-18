@@ -129,7 +129,7 @@ function AcceptInvite() {
     return (
       <AccountCard title={`You joined ${view.storeName}`} intro={`You are now ${roleName(view.role)} of this store. What you can do depends on your role.`}>
         {/* SB-F1: straight into the store they joined, so a new team member is never offered to set up one of their own. */}
-        <Button render={<Link href={view.storeId ? storeBasePath(view.storeId) : "/"} />} variant="clay" size="lg" className="w-full">
+        <Button render={<Link href={view.storeId ? storeBasePath(view.storeId) : "/"} />} size="lg" className="w-full">
           Go to your dashboard
         </Button>
       </AccountCard>
@@ -146,7 +146,7 @@ function AcceptInvite() {
           <FormAlert tone="info">
             This invitation is for <strong className="break-all">{view.email}</strong>. Sign in with that address, or create an account with it. You will come back here to accept.
           </FormAlert>
-          <Button render={<Link href={inviteLoginHref(token ?? "")} />} variant="clay" size="lg" className="w-full">
+          <Button render={<Link href={inviteLoginHref(token ?? "")} />} size="lg" className="w-full">
             Sign in
           </Button>
           <Button render={<Link href={inviteSignupHref(token ?? "")} />} variant="outline" size="lg" className="w-full">
@@ -164,7 +164,7 @@ function AcceptInvite() {
           <FormAlert tone="error">
             This invitation is for <strong className="break-all">{view.email}</strong>, but you are signed in as <strong className="break-all">{view.signedInAs}</strong>.
           </FormAlert>
-          <Button variant="clay" size="lg" className="w-full" onClick={signOutThenSignIn} disabled={busy} aria-busy={busy}>
+          <Button size="lg" className="w-full" onClick={signOutThenSignIn} disabled={busy} aria-busy={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             Sign out and use another account
           </Button>
@@ -181,7 +181,7 @@ function AcceptInvite() {
       <div className="flex flex-col gap-4">
         <p className="break-all text-sm text-muted-foreground">Signed in as {view.email}.</p>
         {problem ? <FormAlert tone="error">{problem}</FormAlert> : null}
-        <Button variant="clay" size="lg" className="w-full" onClick={join} disabled={busy} aria-busy={busy}>
+        <Button size="lg" className="w-full" onClick={join} disabled={busy} aria-busy={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           Join {view.storeName}
         </Button>

@@ -27,7 +27,7 @@ export function FirstSteps({ storeId, steps, url, storeName }: { storeId: string
               {step.key === "share" ? (
                 <ShareStoreButton url={url} storeName={storeName} label="Share link" className="w-full shrink-0 sm:w-auto" />
               ) : (
-                <Button variant="clay-soft" className="min-h-11 w-full shrink-0 sm:w-auto" render={<Link href={storeHref(storeId, LINK[step.key].href)} />}>
+                <Button variant="outline" className="min-h-11 w-full shrink-0 sm:w-auto md:min-h-9" render={<Link href={storeHref(storeId, LINK[step.key].href)} />}>
                   {LINK[step.key].label}
                 </Button>
               )}
