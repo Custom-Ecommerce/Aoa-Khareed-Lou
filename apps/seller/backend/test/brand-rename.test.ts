@@ -35,3 +35,10 @@ test('the central brand module is the one place with the default; the marketing 
   assert.match(storefrontBrand, /PLATFORM_NAME_DEFAULT/);
   assert.equal(/'AoaKhareedLou'|"AoaKhareedLou"/.test(storefrontBrand), false, 'no second copy of the name in the marketing brand file');
 });
+
+test('the project-tracker pages are skipped by the guard itself (one list, read here from the guard, so the guard and this test cannot disagree)', async () => {
+  const { SKIP_PREFIX, SKIP_FILE } = (await guard()) as unknown as { SKIP_PREFIX: string[]; SKIP_FILE: Set<string> };
+  assert.ok(SKIP_PREFIX.includes('versions/'), 'versions/ tracker pages say "ex-Markazify" on purpose');
+  assert.ok(SKIP_PREFIX.includes('sprint-15-prompts/'));
+  assert.ok(SKIP_FILE.has('index.html'), 'the root tracker page');
+});
