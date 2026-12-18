@@ -1301,3 +1301,90 @@ test('S11-B9a a stored content value that breaks its rule reads as not set', asy
   stores[STORE_A]!.storefront = { content: { tagline: '<script>x</script>', footerNote: 'Since 2019', aboutImage: 'nope', openingHours: 7 } };
   assert.deepEqual((await readSettings()).content, { ...NO_CONTENT, footerNote: 'Since 2019' });
 });
+
+// ------------------------------------------------------------------------------------------- S15 phase 10: the storefront font pairing
+
+test('S15-P10 a store that never chose a font pairing reads default (the theme own fonts); a pairing the theme offers is saved, read back and audited with from and to', async () => {
+  assert.equal((await readSettings()).themeConfig.fontPairing, 'default');
+  const res = await save({ themeConfig: { fontPairing: 'oswald-inter' } });
+  assert.equal(res.status, 200);
+  assert.equal(((await res.json()) as { settings: any }).settings.themeConfig.fontPairing, 'oswald-inter');
+  assert.deepEqual(stores[STORE_A]!.storefront.themeConfig, { fontPairing: 'oswald-inter' }, 'one optional field, nothing else written');
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0]!.action, 'store.settings');
+  assert.deepEqual(audits[0]!.details.groups, ['themeConfig']);
+  assert.deepEqual(audits[0]!.details.fontPairing, { from: 'default', to: 'oswald-inter' });
+
+  // "Use theme default" is a save of `default`, audited the other way round. A save that leaves the font alone says nothing about fonts.
+  assert.equal((await save({ themeConfig: { fontPairing: 'default' } })).status, 200);
+  assert.deepEqual(audits[1]!.details.fontPairing, { from: 'oswald-inter', to: 'default' });
+  assert.equal((await save({ themeConfig: { heroTitle: 'Eid' } })).status, 200);
+  assert.equal('fontPairing' in audits[2]!.details, false);
+});
+
+test('S15-P10 the whitelist is per theme: a pairing the store theme does not offer, an unknown id or a forged value is a 400 naming themeConfig.fontPairing and nothing is written', async () => {
+  const attempts: unknown[] = ['archivo', 'lora-karla', 'comic-sans', 'oswald-inter;}body{display:none', '<script>', 42, null, { id: 'nunito' }];
+  for (const fontPairing of attempts) {
+    const res = await save({ themeConfig: { fontPairing } });
+    assert.equal(res.status, 400, JSON.stringify(fontPairing));
+    assert.equal(await fieldOf(res), 'themeConfig.fontPairing', JSON.stringify(fontPairing));
+  }
+  assert.equal(stores[STORE_A]!.storefront.themeConfig, undefined);
+  assert.equal(audits.length, 0);
+});
+
+test('S15-P10 a theme chosen in the same save decides the whitelist; a theme switch keeps the saved pairing (the new theme draws its own fonts until the seller picks one of its pairings)', async () => {
+  assert.equal((await save({ theme: { activeTheme: 'rang' }, themeConfig: { fontPairing: 'oswald-inter' } })).status, 400, 'Rang does not offer Oswald and Inter');
+  assert.equal(stores[STORE_A]!.storefront.activeTheme, undefined, 'the refused save changed nothing, the theme included');
+  assert.equal((await save({ theme: { activeTheme: 'rang' }, themeConfig: { fontPairing: 'archivo' } })).status, 200);
+  assert.equal(stores[STORE_A]!.storefront.themeConfig.fontPairing, 'archivo');
+
+  // Switch to Stiletto, which does not offer Archivo: the choice is kept, nothing is rewritten, and a later unrelated save is not refused for it.
+  assert.equal((await save({ theme: { activeTheme: 'stiletto' } })).status, 200);
+  assert.equal(stores[STORE_A]!.storefront.themeConfig.fontPairing, 'archivo');
+  assert.equal((await save({ themeConfig: { heroTitle: 'New in' } })).status, 200);
+  assert.equal((await readSettings()).themeConfig.fontPairing, 'archivo', 'the portal reads the saved choice and shows its notice');
+  // Back on Rang the pairing is drawn again.
+  assert.equal((await save({ theme: { activeTheme: 'rang' } })).status, 200);
+  assert.equal(stores[STORE_A]!.storefront.themeConfig.fontPairing, 'archivo');
+});
+
+test('S15-P10 the font save is a compare-and-set on the store revision: a change made in another tab is a 409 and nothing is written', async () => {
+  const original = StoreModel.findOneAndUpdate;
+  StoreModel.findOneAndUpdate = (filter: any, update: any, options: any) => {
+    stores[STORE_A]!.updatedAt = new Date(T0.getTime() + 5000);
+    return original(filter, update, options);
+  };
+  const res = await save({ themeConfig: { fontPairing: 'cormorant-jost' } });
+  assert.equal(res.status, 409);
+  assert.equal(stores[STORE_A]!.storefront.themeConfig, undefined);
+  assert.equal(audits.length, 0);
+});
+
+test('S15-P10 auth and ownership: no session is a 401, another seller and a platform admin are a 403 (an admin cannot override a store font), and one store font never lands in another', async () => {
+  const anonymous = await patch(new NextRequest('http://seller.test/api/stores/' + STORE_A, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ themeConfig: { fontPairing: 'oswald-inter' } }) }), params(STORE_A));
+  assert.equal(anonymous.status, 401);
+  assert.equal((await save({ themeConfig: { fontPairing: 'oswald-inter' } }, tokenB, STORE_A)).status, 403);
+  assert.equal((await save({ themeConfig: { fontPairing: 'oswald-inter' } }, tokenAdmin, STORE_A)).status, 403);
+  assert.equal(stores[STORE_A]!.storefront.themeConfig, undefined);
+  assert.equal((await save({ themeConfig: { fontPairing: 'dmserif-dmsans' } }, tokenB, STORE_B)).status, 200);
+  assert.equal(stores[STORE_B]!.storefront.themeConfig.fontPairing, 'dmserif-dmsans');
+  assert.equal(stores[STORE_A]!.storefront.themeConfig, undefined);
+});
+
+test('S15-P10 roles: the font is part of the look, so owner and manager may change it and staff and support may not (the themeConfig group needs settings.write)', async () => {
+  const { sellerCan } = await import('@markaz/auth');
+  const { settingsGroupCapabilities } = await import('@/lib/services');
+  assert.deepEqual(settingsGroupCapabilities(['themeConfig']), ['settings.write']);
+  assert.equal(sellerCan('owner', 'settings.write'), true);
+  assert.equal(sellerCan('manager', 'settings.write'), true);
+  assert.equal(sellerCan('staff', 'settings.write'), false);
+  assert.equal(sellerCan('support', 'settings.write'), false);
+});
+
+test('S15-P10 a hand-edited stored pairing that is not a known id reads as default, never as the stored text', async () => {
+  stores[STORE_A]!.storefront.themeConfig = { fontPairing: '"; } html { display: none', accentPreset: 'rose' };
+  const config = (await readSettings()).themeConfig;
+  assert.equal(config.fontPairing, 'default');
+  assert.equal(config.accentPreset, 'rose', 'the other fields keep their stored values');
+});
