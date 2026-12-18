@@ -95,5 +95,5 @@ test('the export query has the filters but no paging', () => {
 
 test('the export constants', () => {
   assert.equal(CUSTOMER_EXPORT_MAX_ROWS, 5000);
-  assert.deepEqual([...CUSTOMER_CSV_COLUMNS], ['Name', 'Phone', 'Email', 'Orders', 'Delivered', 'Total spent', 'Last order', 'Unsubscribed']);
+  assert.deepEqual([...CUSTOMER_CSV_COLUMNS], ['Name', 'Phone', 'Email', 'Orders', 'Delivered', 'Total spent (Rs)', 'Last order', 'Unsubscribed']);
 });

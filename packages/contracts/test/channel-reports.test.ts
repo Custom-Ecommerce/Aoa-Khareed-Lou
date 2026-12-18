@@ -15,7 +15,7 @@ test('the sales report query takes a channel and the counter payment methods; an
 });
 
 test('the six channel columns come after the Sprint 8 columns, which keep their places', () => {
-  assert.deepEqual(SALES_REPORT_COLUMNS.slice(0, 10), ['Order number', 'Date (ISO)', 'Status', 'Payment method', 'Subtotal', 'Discount', 'Delivery', 'Tax', 'Total', 'Commission']);
+  assert.deepEqual(SALES_REPORT_COLUMNS.slice(0, 10), ['Order number', 'Date (ISO)', 'Status', 'Payment method', 'Subtotal (Rs)', 'Discount (Rs)', 'Delivery (Rs)', 'Tax (Rs)', 'Total (Rs)', 'Commission (Rs)']);
   assert.deepEqual(SALES_REPORT_COLUMNS.slice(10), ['Channel', 'Receipt number', 'Cashier', 'Register', 'Shift opened (ISO)', 'Payments']);
 });
 

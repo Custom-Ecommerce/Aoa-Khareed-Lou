@@ -10,7 +10,7 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
  * ┌──────────────────────────────────┐
  * │ Label                    (icon)  │  icon in a tinted tile: primary tint
  * │                                  │  (hero metric) or muted (neutral)
- * │ PKR 482,900                      │  value: text face, tabular-nums
+ * │ Rs. 482,900                     │  value: text face, tabular-nums
  * │ ▲ 8.2%  vs last month           │  delta pill
  * └──────────────────────────────────┘
  *

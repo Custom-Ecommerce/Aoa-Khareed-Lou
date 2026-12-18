@@ -68,9 +68,9 @@ export type ExampleStoreKey = (typeof EXAMPLE_STORES)[number]["key"];
 export const EXAMPLE_LEDGER = {
   caption: "The example store's orders, kept the old way",
   rows: [
-    { name: "Ayesha Siddiqui", city: "Karachi", total: "Rs 2,020", note: "COD, call to confirm" },
-    { name: "Omer Sheikh", city: "Quetta", total: "Rs 2,220", note: "COD, call to confirm" },
-    { name: "Usman Ghani", city: "Islamabad", total: "Rs 2,120", note: "COD, call to confirm" },
-    { name: "Iqra Naveed", city: "Lahore", total: "Rs 4,180", note: "Courier, tracking number?" },
+    { name: "Ayesha Siddiqui", city: "Karachi", total: "Rs. 2,020", note: "COD, call to confirm" },
+    { name: "Omer Sheikh", city: "Quetta", total: "Rs. 2,220", note: "COD, call to confirm" },
+    { name: "Usman Ghani", city: "Islamabad", total: "Rs. 2,120", note: "COD, call to confirm" },
+    { name: "Iqra Naveed", city: "Lahore", total: "Rs. 4,180", note: "Courier, tracking number?" },
   ],
 } as const;

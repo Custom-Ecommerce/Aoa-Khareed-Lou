@@ -26,6 +26,7 @@ import { VariantBuilder } from "@/components/dashboard/VariantBuilder";
 import { ProductSeo } from "@/components/dashboard/ProductSeo";
 import { ProductVideos } from "@/components/dashboard/ProductVideos";
 import type { VideoEntry } from "@/components/dashboard/ProductVideos";
+import { thumbUrl } from "@/lib/thumb-url";
 
 const MAX_IMAGES = 10;
 
@@ -505,7 +506,7 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
               <li key={img.id} className="flex flex-col gap-1.5">
                 <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt={`Product picture ${index + 1}`} className="size-full object-cover" loading="lazy" decoding="async" />
+                  <img src={thumbUrl(img.url, 200)} alt={`Product picture ${index + 1}`} className="size-full object-cover" loading="lazy" decoding="async" />
                   <Button
                     type="button"
                     variant="outline"

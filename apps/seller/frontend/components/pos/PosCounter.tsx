@@ -442,7 +442,7 @@ export function PosCounter() {
                 aria-label={discountType === "percent" ? "Discount in percent. Switch to rupees" : "Discount in rupees. Switch to percent"}
                 onClick={() => applyDiscount(discountType === "percent" ? "amount" : "percent", discountText)}
               >
-                {discountType === "percent" ? "%" : "Rs"}
+                {discountType === "percent" ? "%" : "Rs."}
               </Button>
             </div>
           </div>

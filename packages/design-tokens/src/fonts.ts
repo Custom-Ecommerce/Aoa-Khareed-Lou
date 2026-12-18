@@ -152,11 +152,11 @@ export const FONT_PAIRINGS: readonly FontPairing[] = [
   },
 ];
 
-/** The words every font card shows, so the five are compared on the same text. "Rs 2,600" is a sample of a price format, not an offer. */
+/** The words every font card shows, so the five are compared on the same text. "Rs. 2,600" is a sample of a price format, not an offer. */
 export const FONT_SAMPLE = {
   heading: 'Your store, your way',
   body: 'Orders, delivery and payments in one place. Clear words and numbers that line up.',
-  price: 'Rs 2,600',
+  price: 'Rs. 2,600',
   urdu: 'اپنی دکان آن لائن چلائیں',
 } as const;
 

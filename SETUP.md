@@ -77,8 +77,8 @@ touches a plan that exists, so an edit made in the console survives every later 
 
 | Key | Price | Stores | Products | Staff seats | API keys | Custom domain |
 | --- | --- | --- | --- | --- | --- | --- |
-| `free` | Rs 0 | 1 | 10 | 0 | 0 | no |
-| `growth` | Rs 2500 / month | 3 | unlimited | 3 | 3 | yes |
+| `free` | Rs. 0 | 1 | 10 | 0 | 0 | no |
+| `growth` | Rs. 2,500 / month | 3 | unlimited | 3 | 3 | yes |
 
 Every plan has all themes (Sprint 11, owner decision 2026-11-28): the D-118 "premium themes" limit was removed and both plans list "All themes".
 The Free and Growth price, product limit, custom domain and themes line must match `apps/storefront/content/marketing/pricing.ts`; a test fails if

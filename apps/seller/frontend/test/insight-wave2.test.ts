@@ -82,3 +82,16 @@ test("the billing page meters stores, products and staff seats from the plan-usa
   const page = read("app/(dashboard)/s/[storeId]/billing/page.tsx");
   assert.ok(page.includes("<PlanBanner full reserve />") && page.includes("planReady"));
 });
+
+test("pictures: a Cloudinary picture is asked for at the size it is drawn, any other address is left alone, a picture that fails shows the quiet mark", async () => {
+  const { thumbUrl } = await import("../lib/thumb-url");
+  assert.equal(
+    thumbUrl("https://res.cloudinary.com/demo/image/upload/v1/shop/a.jpg", 48),
+    "https://res.cloudinary.com/demo/image/upload/c_fill,f_auto,q_auto,w_96,h_96/v1/shop/a.jpg",
+  );
+  assert.equal(thumbUrl("https://localhost:4100/example-stores/a.webp", 48), "https://localhost:4100/example-stores/a.webp");
+  assert.equal(thumbUrl("https://res.cloudinary.com/demo/video/upload/v1/a.mp4", 48), "https://res.cloudinary.com/demo/video/upload/v1/a.mp4");
+  const thumb = read("components/dashboard/shared/Thumb.tsx");
+  assert.ok(thumb.includes('"use client"') && thumb.includes("onError={() => setFailed(true)}") && thumb.includes("naturalWidth === 0"));
+  assert.ok(thumb.includes("width={size} height={size}"), "the picture has its size before it loads");
+});

@@ -57,11 +57,11 @@ describe('dashboard', () => {
     const onOpenLowStock = jest.fn();
     const onOpenAlerts = jest.fn();
     await app.show(<DashboardScreen {...dashboardProps} onOpenOrders={onOpenOrders} onOpenLowStock={onOpenLowStock} onOpenAlerts={onOpenAlerts} />);
-    expect(await screen.findByLabelText('Sales today: Rs 1,500')).toBeTruthy();
-    expect(screen.getByLabelText('Sales in 7 days: Rs 12,000')).toBeTruthy();
+    expect(await screen.findByLabelText('Sales today: Rs. 1,500')).toBeTruthy();
+    expect(screen.getByLabelText('Sales in 7 days: Rs. 12,000')).toBeTruthy();
     expect(screen.getByLabelText('Low stock products: 4')).toBeTruthy();
     expect(await screen.findByLabelText('Unread alerts: 5')).toBeTruthy();
-    expect(screen.getByLabelText('Delivered this month: Rs 90,000')).toBeTruthy();
+    expect(screen.getByLabelText('Delivered this month: Rs. 90,000')).toBeTruthy();
     expect(app.requests('/dashboard')[0]!.headers['x-store-id']).toBe(STORE);
     await fireEvent.press(screen.getByLabelText('Pending orders: 2'));
     expect(onOpenOrders).toHaveBeenCalledWith({ status: 'pending' });
@@ -104,7 +104,7 @@ describe('orders list', () => {
     const app = await setup({ handler: list });
     const open = jest.fn();
     await app.show(<OrdersScreen onOpenOrder={open} />);
-    await fireEvent.press(await screen.findByLabelText('Order ORD-1001, Pending, Rs 2,500'));
+    await fireEvent.press(await screen.findByLabelText('Order ORD-1001, Pending, Rs. 2,500'));
     expect(open).toHaveBeenCalledWith(orderItem(1).id);
     expect(app.requests('/orders')[0]!.query).toEqual({ page: '1', limit: '20' });
 
@@ -122,7 +122,7 @@ describe('orders list', () => {
   it('opens with the filter the dashboard asked for', async () => {
     const app = await setup({ handler: list });
     await app.show(<OrdersScreen onOpenOrder={nothing} initialStatus="pending" />);
-    await screen.findByLabelText('Order ORD-1001, Pending, Rs 2,500');
+    await screen.findByLabelText('Order ORD-1001, Pending, Rs. 2,500');
     expect(app.requests('/orders')[0]!.query.status).toBe('pending');
   });
 });

@@ -441,7 +441,7 @@ test('export: UTF-8 BOM, header, quoted cells, store-scoped rows, attachment hea
   // ignoreBOM keeps the byte order mark in the text (a decoder drops it by default), so slice(1) removes it explicitly.
   const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
   const lines = text.slice(1).trimEnd().split('\r\n');
-  assert.equal(lines[0], 'Name,Phone,Email,Orders,Delivered,Total spent,Last order,Unsubscribed');
+  assert.equal(lines[0], 'Name,Phone,Email,Orders,Delivered,Total spent (Rs),Last order,Unsubscribed');
   assert.equal(lines.length, 3);
   assert.equal(text.includes('Other store'), false);
   assert.ok(text.includes('"Ayesha, ""the"" Khan"'), 'a comma and quotes are quoted');

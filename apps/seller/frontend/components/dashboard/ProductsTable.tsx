@@ -67,8 +67,8 @@ function TitleBlock({ product, href }: { product: SellerProductSummary; href: st
     <span className="flex min-w-0 items-center gap-3">
       <Thumb src={product.imageUrl} className="size-12" />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <Link href={href} className="inline-flex min-h-11 max-w-64 items-center truncate font-medium underline-offset-4 hover:underline md:min-h-0 md:inline" dir="auto" title={product.title}>
-          {product.title}
+        <Link href={href} className="inline-flex min-h-11 max-w-64 items-center font-medium underline-offset-4 hover:underline md:min-h-0" dir="auto" title={product.title}>
+          <span className="line-clamp-2 break-words">{product.title}</span>
         </Link>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {product.categories[0]?.name ? <span className="max-w-40 truncate">{product.categories[0].name}</span> : <span>No category</span>}

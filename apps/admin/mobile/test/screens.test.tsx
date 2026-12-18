@@ -47,21 +47,21 @@ describe('overview and orders', () => {
   it('shows the sales, commission with its COD part, new sellers and sync', async () => {
     const app = await setup({ level: 'finance', handler: (r) => (r.path === '/api/admin/overview' ? { body: overview } : undefined) });
     await app.show(<OverviewScreen />);
-    expect(await screen.findByText('Rs 9,000')).toBeTruthy();
+    expect(await screen.findByText('Rs. 9,000')).toBeTruthy();
     expect(screen.getAllByText('of which on COD')).toHaveLength(3);
     expect(screen.getByText('New sellers (30 days)')).toBeTruthy();
-    expect(screen.getByText('Rs 12,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 12,000')).toBeTruthy();
   });
 
   it('opens from the saved copy without a network, clearly marked, and says so when there is none', async () => {
     const app = await setup({ handler: (r) => (r.path === '/api/admin/overview' ? { body: overview } : r.path === '/api/admin/orders' ? { body: orderList } : undefined) });
     const first = await app.show(<OverviewScreen />);
-    await screen.findByText('Rs 12,000');
+    await screen.findByText('Rs. 12,000');
     await first.unmount();
     await goOffline();
     await app.show(<OverviewScreen />);
     expect(await screen.findByText(/^Offline\. This is saved data from .+ may be out of date\.$/)).toBeTruthy();
-    expect(screen.getByText('Rs 12,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 12,000')).toBeTruthy();
     await app.show(<OrdersScreen onOpenOrder={nothing} />);
     expect(await screen.findByText('No connection')).toBeTruthy();
   });
@@ -73,14 +73,14 @@ describe('overview and orders', () => {
     });
     const open = jest.fn();
     const list = await app.show(<OrdersScreen onOpenOrder={open} />);
-    await fireEvent.press(await screen.findByLabelText('MZ-1001, Rs 3,000'));
+    await fireEvent.press(await screen.findByLabelText('MZ-1001, Rs. 3,000'));
     expect(open).toHaveBeenCalledWith(ID);
     await fireEvent.press(screen.getByRole('button', { name: 'Delivered' }));
     await waitFor(() => expect(app.requests('/api/admin/orders').at(-1)!.query.status).toBe('delivered'));
     await list.unmount();
     await app.show(<OrderDetailScreen orderId={ID} />);
     expect(await screen.findByText('GST')).toBeTruthy();
-    expect(screen.getByText('Rs 400')).toBeTruthy();
+    expect(screen.getByText('Rs. 400')).toBeTruthy();
     expect(screen.queryByText(/Phone$|Address/)).toBeNull();
   });
 
@@ -120,7 +120,7 @@ describe('subscription payments', () => {
     const app = await setup({ level: 'finance', handler: paying() });
     const open = jest.fn();
     await app.show(<PaymentsScreen onOpenPayment={open} />);
-    await fireEvent.press(await screen.findByLabelText('Ayesha, Rs 2,500'));
+    await fireEvent.press(await screen.findByLabelText('Ayesha, Rs. 2,500'));
     expect(open).toHaveBeenCalledWith(ID);
     expect(app.requests('/subscription-payments')[0]!.query).toMatchObject({ status: 'claimed' });
   });
@@ -134,12 +134,12 @@ describe('subscription payments', () => {
     expect(asked).toHaveLength(0);
     await fireEvent.changeText(screen.getByLabelText('Reason (kept in the audit log)'), 'Seen in JazzCash');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm payment' }));
-    expect(asked[0]!.message).toContain('Rs 2,500 from Ayesha');
+    expect(asked[0]!.message).toContain('Rs. 2,500 from Ayesha');
     expect(app.requests('/confirm', 'POST')).toHaveLength(0);
     // A proof that is not https is not offered.
     expect(screen.queryByRole('button', { name: 'Open the payment proof' })).toBeNull();
     await act(async () => asked[0]!.run());
-    expect(await screen.findByText('Payment of Rs 2,500 confirmed.')).toBeTruthy();
+    expect(await screen.findByText('Payment of Rs. 2,500 confirmed.')).toBeTruthy();
     expect(app.requests(`/subscription-payments/${ID}/confirm`, 'POST')[0]!.body).toEqual({ amountRs: 2500, reason: 'Seen in JazzCash' });
   });
 

@@ -173,7 +173,7 @@ test('the file: a BOM, the columns, newest first, money in whole rupees, ISO dat
   // Sprint 10 (S10-B5): six channel columns at the end; the Sprint 8 columns keep their places, and an online order leaves the counter cells empty.
   assert.equal(
     lines[0],
-    '"Order number","Date (ISO)","Status","Payment method","Subtotal","Discount","Delivery","Tax","Total","Commission","Channel","Receipt number","Cashier","Register","Shift opened (ISO)","Payments"',
+    '"Order number","Date (ISO)","Status","Payment method","Subtotal (Rs)","Discount (Rs)","Delivery (Rs)","Tax (Rs)","Total (Rs)","Commission (Rs)","Channel","Receipt number","Cashier","Register","Shift opened (ISO)","Payments"',
   );
   const online = ',"Online","","","","",""';
   assert.deepEqual(lines.slice(1), [

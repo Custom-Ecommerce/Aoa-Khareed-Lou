@@ -84,7 +84,8 @@ check("without a formatter every value is the view model's Money.formatted (the 
   for (const row of rows) {
     if (row.money === null) continue;
     assert.equal(row.value, (row.key === "discount" ? "-" : "") + row.money.formatted, row.key);
-    assert.equal(row.value.includes("Rs."), false, row.key + ": no hand-built Rs. string");
+    // The line above makes the value the view model's own Money.formatted, so it is not a string a theme built by hand; that one is "Rs. 3,760" (Sprint 15 phase 8 follow-up: it used to be "Rs 3,760").
+    assert.match(row.money.formatted, /^Rs\. [\d,]+$/, row.key + ": the view model writes money as Rs. 1,234");
   }
   assert.equal(formatMoneyAmount(3760), toMoney(3760).formatted);
 });

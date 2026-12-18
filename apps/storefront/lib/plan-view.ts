@@ -12,7 +12,7 @@ export type PlanLoad = { status: "ok"; plans: PublicPlan[] } | { status: "unavai
 export interface PlanCardView {
   key: string;
   name: string;
-  /** "Free" for 0, else "Rs 2,500". */
+  /** "Free" for 0, else "Rs. 2,500". */
   priceText: string;
   /** "/ month" when there is a price to be per month. */
   perText: string | null;

@@ -10,7 +10,7 @@ const growth: PublicPlan = { key: 'growth', name: 'Growth', priceRs: 2500, inter
 
 test('a price of 0 reads Free with no "per month"; any other price is in rupees per month', () => {
   assert.equal(priceText(0), 'Free');
-  assert.equal(priceText(2500), 'Rs 2,500');
+  assert.equal(priceText(2500), 'Rs. 2,500');
   assert.deepEqual([toPlanCard(free).perText, toPlanCard(growth).perText], [null, '/ month']);
   assert.deepEqual([toPlanCard(free).isFree, toPlanCard(growth).isFree], [true, false]);
 });
@@ -33,7 +33,7 @@ test('the comparison table has one row per limit and one cell per plan, all from
   const rows = toComparisonRows([free, growth]);
   assert.deepEqual(rows.map((row) => row.label), ['Price per month', 'Stores', 'Products', 'Staff seats', 'API keys', 'Custom domain']);
   const by = (label: string) => rows.find((row) => row.label === label)!.values;
-  assert.deepEqual(by('Price per month'), ['Free', 'Rs 2,500']);
+  assert.deepEqual(by('Price per month'), ['Free', 'Rs. 2,500']);
   assert.deepEqual(by('Stores'), ['1', '3']);
   assert.deepEqual(by('Products'), ['10', 'Unlimited']);
   assert.deepEqual(by('Staff seats'), ['None', '3']);
@@ -44,7 +44,7 @@ test('the comparison table has one row per limit and one cell per plan, all from
 test('a changed plan changes the table: nothing is held back from the old copy', () => {
   const cheaper = { ...growth, priceRs: 1999, limits: { ...growth.limits, products: 500 } };
   const rows = toComparisonRows([free, cheaper]);
-  assert.deepEqual(rows.find((row) => row.label === 'Price per month')!.values, ['Free', 'Rs 1,999']);
+  assert.deepEqual(rows.find((row) => row.label === 'Price per month')!.values, ['Free', 'Rs. 1,999']);
   assert.deepEqual(rows.find((row) => row.label === 'Products')!.values, ['10', '500']);
 });
 

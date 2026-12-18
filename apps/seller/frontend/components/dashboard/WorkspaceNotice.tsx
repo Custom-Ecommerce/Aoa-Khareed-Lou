@@ -42,6 +42,7 @@ export function WorkspaceNotice({
               <Button
                 key={action.href + action.label}
                 variant={i === 0 ? "clay" : "clay-soft"}
+                className="h-11 px-5 md:h-9"
                 render={action.hard ? <a href={action.href} /> : <Link href={action.href} />}
               >
                 {action.label}

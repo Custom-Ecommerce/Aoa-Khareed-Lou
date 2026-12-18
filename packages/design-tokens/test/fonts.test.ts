@@ -27,7 +27,7 @@ test('the owner\'s five pairings, each heading face with Plus Jakarta Sans; Play
   // Cinzel (capitals) and Rozha One (one weight) are display faces: smaller titles use the text face, and Rozha One is never bold.
   assert.deepEqual(FONT_PAIRINGS.filter((p) => p.reach === 'display').map((p) => p.id), ['rozha', 'cinzel']);
   assert.equal(FONT_PAIRINGS.find((p) => p.id === 'rozha')!.scale.headingWeight, 400);
-  assert.ok(FONT_SAMPLE.heading && FONT_SAMPLE.body && FONT_SAMPLE.price === 'Rs 2,600');
+  assert.ok(FONT_SAMPLE.heading && FONT_SAMPLE.body && FONT_SAMPLE.price === 'Rs. 2,600');
   assert.match(FONT_SAMPLE.urdu, /[؀-ۿ]/);
 });
 

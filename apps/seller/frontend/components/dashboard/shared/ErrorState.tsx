@@ -44,7 +44,7 @@ export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
       </div>
 
       {onRetry && (
-        <Button variant="clay-soft" size="sm" onClick={onRetry} className="mt-1">
+        <Button variant="clay-soft" size="sm" onClick={onRetry} className="mt-1 h-11 md:h-8">
           <RefreshCcw className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
