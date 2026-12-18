@@ -13,6 +13,7 @@ import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { NO_LINK_TEXT, OWNER_ONLY_TEXT, earnedText, howItWorksText, joinedText, rewardText, shareText, statusText } from "@/lib/referrals-view";
 import { roleCan } from "@/lib/role-access";
 import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
+import { usePlatformName } from "@/components/shared/PlatformName";
 
 /**
  * Sprint 8 (S8-B5, D-118): the owner's referrals, read only: the code, the share link, the referred sellers (masked names, never an email) and what they earned.
@@ -54,9 +55,10 @@ export default function ReferralsPage() {
     }
   }
 
+  const platformName = usePlatformName();
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Referrals" description="Invite other sellers to AoaKhareedLou." />
+      <PageHeader title="Referrals" description={`Invite other sellers to ${platformName}.`} />
 
       {!owner ? (
         <p className="text-sm text-muted-foreground">{OWNER_ONLY_TEXT}</p>

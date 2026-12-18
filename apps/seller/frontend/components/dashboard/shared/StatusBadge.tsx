@@ -56,6 +56,15 @@ const STATUS_TONE_MAP: Record<string, StatusTone> = {
   unset: "neutral",
   returned: "neutral",
   refunded: "success",
+  // Sprint 15 phase 9: inbox messages, support tickets and abandoned carts.
+  new: "warning",
+  read: "neutral",
+  replied: "success",
+  closed: "neutral",
+  open: "warning",
+  answered: "info",
+  contacted: "info",
+  recovered: "success",
   // order payment status (EP-02): COD still to collect, and collected
   unpaid: "warning",
   collected: "success",
