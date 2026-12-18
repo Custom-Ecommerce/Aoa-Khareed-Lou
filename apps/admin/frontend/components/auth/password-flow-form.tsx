@@ -75,7 +75,7 @@ export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; t
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {copy.button}
           </Button>
-          <Link href="/login" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center justify-center text-sm text-muted-foreground underline-offset-4 hover:underline">
             Back to sign in
           </Link>
         </form>

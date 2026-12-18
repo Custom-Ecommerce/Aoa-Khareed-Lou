@@ -28,7 +28,7 @@ function columns(onChange: (store: AdminCommissionRateItem) => void, onReport: (
     key: "store",
     header: "Store",
     cell: (store) => (
-      <Link href={"/stores/" + store.id} className="block max-w-56 truncate text-primary-ink underline-offset-4 hover:underline">
+      <Link href={"/stores/" + store.id} className="block max-w-56 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
         {store.name}
       </Link>
     ),
@@ -101,7 +101,8 @@ export function RatesPanel({ state, go }: PanelProps) {
         </Card>
       ) : loading ? (
         <div aria-busy="true" aria-label="Loading the default rate">
-          <Skeleton className="h-32" />
+          {/* Sprint 15 phase 9 (D2): the default-rate card's height, so the page does not jump when it arrives (layout shift 0.054 at 360 px before). */}
+          <Skeleton className="h-52 sm:h-44" />
         </div>
       ) : null}
 

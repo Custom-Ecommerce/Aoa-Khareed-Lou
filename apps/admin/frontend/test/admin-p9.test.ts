@@ -160,3 +160,33 @@ test("the overview: honest empty states and the live platform name", () => {
   assert.match(overview, /No seller accounts yet\./);
   assert.doesNotMatch(overview, /AoaKhareedLou/);
 });
+
+test("buttons are 44 px on phones in every size, compact from 768 px up; the sign-in page has a readable notice and 44 px controls", () => {
+  const button = read("components/ui/button.tsx");
+  assert.match(button, /default: "h-11 px-4 md:h-9"/);
+  assert.match(button, /sm: "h-11 px-3 text-xs md:h-8"/);
+  assert.match(button, /icon: "size-11 md:size-9"/);
+  const form = read("components/auth/login-form.tsx");
+  assert.doesNotMatch(form, /bg-warning\/10[^"]*text-warning-foreground/, "warning-foreground is for a solid warning fill, not a 10% tint");
+  assert.doesNotMatch(form, /uppercase tracking-widest/);
+  assert.match(form, /grid size-11 -translate-y-1\/2 place-items-center/);
+  assert.match(read("app/(auth)/login/page.tsx"), /inline-flex min-h-11 items-center[^"]*">\n\s+Forgot your password\?/);
+});
+
+test("matrix fixes: skeletons as tall as what they stand for (Sync, Commission), 44 px links on phones, no all-caps labels on Sync", () => {
+  const sync = read("components/sync/sync-view.tsx");
+  assert.match(sync, /<Skeleton className="h-56 sm:h-44" \/>/);
+  assert.equal((sync.match(/<Skeleton className="h-28" \/>/g) ?? []).length, 3);
+  assert.doesNotMatch(sync, /uppercase tracking-wider/);
+  assert.match(read("components/commission/rates-panel.tsx"), /<Skeleton className="h-52 sm:h-44" \/>/);
+  assert.match(read("components/stores/stores-view.tsx"), /className="block truncate py-3 font-medium text-primary-ink[^"]*md:py-0"/);
+  assert.match(read("components/sellers/sellers-view.tsx"), /className="block truncate py-3 text-primary-ink[^"]*md:py-0"/);
+  assert.match(read("components/stores/store-detail-view.tsx"), /inline-flex min-h-11 w-fit items-center[^"]*md:min-h-9/);
+  assert.match(read("components/shared/brand-mark.tsx"), /"flex min-h-11 items-center gap-2[^"]*md:min-h-9 /);
+  assert.match(read("components/auth/password-flow-form.tsx"), /<Link href="\/login" className="inline-flex min-h-11 items-center/);
+});
+
+test("the list skeleton is about as tall as the empty state, and commission store links are 44 px on phones", () => {
+  assert.match(read("components/shared/data-table.tsx"), /const SKELETON_ROWS = 4;/);
+  assert.match(read("components/commission/rates-panel.tsx"), /className="block max-w-56 truncate py-3 text-primary-ink[^"]*md:py-0"/);
+});

@@ -213,7 +213,7 @@ function StatusTabs({ storeId, filters, list }: { storeId: string; filters: Orde
             }
           >
             {tab.label}
-            <span className="tabular-nums opacity-70">{tab.count}</span>
+            <span className="tabular-nums">{tab.count}</span>
           </Link>
         );
       })}
@@ -229,7 +229,7 @@ function StatusTabs({ storeId, filters, list }: { storeId: string; filters: Orde
           }
         >
           Needs confirmation
-          <span className="tabular-nums opacity-70">{list.unconfirmedCount ?? 0}</span>
+          <span className="tabular-nums">{list.unconfirmedCount ?? 0}</span>
         </Link>
       ) : null}
     </nav>

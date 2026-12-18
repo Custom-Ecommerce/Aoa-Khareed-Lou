@@ -22,7 +22,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 function BackLink() {
   return (
-    <Link href="/stores" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+    <Link href="/stores" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground md:min-h-9 underline-offset-4 hover:text-foreground hover:underline">
       <ArrowLeft className="size-4" aria-hidden />
       Stores
     </Link>

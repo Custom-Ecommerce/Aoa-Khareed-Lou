@@ -112,11 +112,11 @@ function Summary({ outbox, loading, onRefresh }: { outbox: AdminSyncOutbox; load
       <CardContent>
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Oldest pending event</dt>
+            <dt className="text-sm text-muted-foreground">Oldest pending event</dt>
             <dd className="text-sm">{outbox.oldestPendingAt ? formatRelative(outbox.oldestPendingAt) : "None waiting"}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Last event sent</dt>
+            <dt className="text-sm text-muted-foreground">Last event sent</dt>
             <dd className="text-sm">{outbox.lastSentAt ? formatRelative(outbox.lastSentAt) : "Nothing sent yet"}</dd>
           </div>
         </dl>
@@ -176,11 +176,12 @@ export function SyncView() {
         </>
       ) : loading ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading outbox health">
-          <Skeleton className="h-36" />
+          {/* Sprint 15 phase 9 (D2): the heights of the health card and the count tiles, so nothing moves when they arrive (layout shift 0.063 before). */}
+          <Skeleton className="h-56 sm:h-44" />
           <div className="grid gap-3 sm:grid-cols-3">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
         </div>
       ) : null}

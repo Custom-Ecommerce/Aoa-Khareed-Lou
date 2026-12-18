@@ -24,7 +24,7 @@ const COLUMNS: Array<Column<AdminStoreListItem>> = [
     header: "Store",
     cell: (store) => (
       <div className="flex min-w-0 flex-col">
-        <Link href={"/stores/" + store.id} className="truncate font-medium text-primary-ink underline-offset-4 hover:underline">
+        <Link href={"/stores/" + store.id} className="block truncate py-3 font-medium text-primary-ink underline-offset-4 hover:underline md:py-0">
           {store.name}
         </Link>
         <span className="truncate text-xs text-muted-foreground">{store.domain ?? store.slug}</span>

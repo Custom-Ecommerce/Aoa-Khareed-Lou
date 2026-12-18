@@ -17,10 +17,11 @@ export const buttonVariants = cva(
         "clay-soft": "rounded-full border border-border bg-background text-foreground hover:bg-muted active:translate-y-px",
       },
       size: {
-        default: "h-9 px-4",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-10 px-6",
-        icon: "size-9",
+        // Sprint 15 phase 9 (D2): 44 px on phones (the touch-target rule), the compact heights from 768 px up.
+        default: "h-11 px-4 md:h-9",
+        sm: "h-11 px-3 text-xs md:h-8",
+        lg: "h-11 px-6 md:h-10",
+        icon: "size-11 md:size-9",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

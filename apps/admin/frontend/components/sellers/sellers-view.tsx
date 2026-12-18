@@ -41,7 +41,7 @@ const COLUMNS: Array<Column<AdminSellerListItem>> = [
         <ul className="flex min-w-0 flex-col gap-1" aria-label={"Stores of " + seller.name}>
           {seller.stores.map((store) => (
             <li key={store.id} className="flex min-w-0 flex-wrap items-center gap-2">
-              <Link href={"/stores/" + store.id} className="truncate text-primary-ink underline-offset-4 hover:underline">
+              <Link href={"/stores/" + store.id} className="block truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
                 {store.name}
               </Link>
               <StatusBadge status={store.status} />

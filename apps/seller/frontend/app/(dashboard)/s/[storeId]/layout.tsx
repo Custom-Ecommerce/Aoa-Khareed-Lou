@@ -99,12 +99,19 @@ export default async function StoreDashboardLayout({
             <span>Your account or store is currently suspended. Write access is disabled.</span>
           </div>
         )}
+        {/* Sprint 15 phase 9 (D3): the first Tab stop skips the sidebar's twenty links and lands on the page itself, as in the admin console. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <SidebarProvider className={isSuspended ? SUSPENSION_BANNER_OFFSET_CLASSES : undefined}>
           <DashboardSidebar initialOpenGroups={openGroups} />
 
           {/* SidebarInset: plain page background (flat Rose style) */}
           {/* min-w-0: without it this flex item cannot shrink below a wide child (the variant table), and pushes the page wider than the screen. */}
-          <SidebarInset className="bg-background min-w-0">
+          <SidebarInset id="main-content" tabIndex={-1} className="bg-background min-w-0 focus:outline-none">
             {/* Sticky top bar — blueprint §4.4 */}
             <header className={`sticky ${isSuspended ? "top-10" : "top-0"} z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/85 backdrop-blur-sm`}>
               <div className="flex min-w-0 flex-1 items-center gap-2 px-4">

@@ -30,7 +30,7 @@ export function NeedsAttention({ storeId, items }: { storeId: string; items: Att
             const Icon = ICON[item.key];
             return (
               <li key={item.key} data-attention={item.key}>
-                <Link href={storeHref(storeId, item.href)} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm outline-hidden transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 sm:px-6">
+                <Link href={storeHref(storeId, item.href)} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm outline-hidden transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6">
                   <Icon className="size-5 shrink-0 text-primary-ink" aria-hidden="true" />
                   <span className="min-w-0 flex-1 font-medium">{item.text}</span>
                   <span className="hidden shrink-0 text-xs font-medium text-primary-ink sm:inline">{item.action}</span>

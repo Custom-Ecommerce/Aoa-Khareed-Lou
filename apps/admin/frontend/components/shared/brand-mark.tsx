@@ -16,7 +16,7 @@ export function BrandMark({
     <Link
       href={href}
       className={cn(
-        "flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-h-11 items-center gap-2 rounded-md outline-none md:min-h-9 focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
       aria-label={`${name} Admin Home`}

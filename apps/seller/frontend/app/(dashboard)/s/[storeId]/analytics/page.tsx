@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import { Coins, Eye, Receipt, ShoppingCart } from "lucide-react";
 import type { Analytics, AnalyticsPeriod } from "@markaz/contracts/analytics";
 import { ChannelSalesSection } from "@/components/dashboard/ChannelSalesSection";
@@ -14,7 +14,8 @@ import { LoadingState } from "@/components/dashboard/shared/LoadingState";
 import { MetricTile } from "@/components/dashboard/shared/MetricTile";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   COUNTERS_NOTE,
@@ -50,6 +51,14 @@ const KPI_ICON = { revenue: Coins, orders: ShoppingCart, average: Receipt, visit
  * orders, for 7, 30 or 90 days. For the owner and managers. Sprint 10 (S10-B5): sales by channel, payment method, cashier and cash shift, and the CSV by
  * channel.
  */
+
+// Sprint 15 phase 9 (D1): the chart library is loaded only when a chart is drawn. The skeleton has the chart's height, so nothing moves when it arrives.
+const REVENUE_HEIGHT = "h-[260px]";
+const VISITS_HEIGHT = "h-[220px]";
+const DailyBarChart = dynamic(() => import("@/components/dashboard/analytics/DailyBarChart").then((module) => module.DailyBarChart), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full w-full rounded-xl" />,
+});
 
 const revenueChartConfig = { amount: { label: "Revenue", color: "var(--chart-1)" } } satisfies ChartConfig;
 const visitsChartConfig = { visits: { label: "Visits", color: "var(--chart-2)" } } satisfies ChartConfig;
@@ -149,14 +158,9 @@ export default function DashboardAnalyticsPage() {
             {data.revenue.daily.some((day) => day.amount > 0) ? (
               <>
                 <div role="img" aria-label={revenueSummary(data.revenue.daily)}>
-                  <ChartContainer config={revenueChartConfig} className="h-[260px] w-full">
-                    <BarChart data={data.revenue.daily} accessibilityLayer={false}>
-                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={shortDay} minTickGap={16} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={52} />
-                      <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatRs(Number(value))} />} />
-                      <Bar dataKey="amount" fill="var(--color-amount)" radius={[3, 3, 0, 0]} />
-                    </BarChart>
-                  </ChartContainer>
+                  <div className={REVENUE_HEIGHT}>
+                    <DailyBarChart data={data.revenue.daily} dataKey="amount" config={revenueChartConfig} heightClass={REVENUE_HEIGHT} yWidth={52} money tickFormatter={shortDay} />
+                  </div>
                 </div>
                 <ChartTableFallback caption="Revenue per day" headings={["Day", "Revenue", "Orders"]} rows={data.revenue.daily.map((day) => [shortDay(day.date), formatRs(day.amount), day.orders.toLocaleString("en-US")])} />
               </>
@@ -193,14 +197,9 @@ export default function DashboardAnalyticsPage() {
             {data.traffic.some((day) => day.visits > 0) ? (
               <>
                 <div role="img" aria-label={visitsSummary(data.traffic)}>
-                  <ChartContainer config={visitsChartConfig} className="h-[220px] w-full">
-                    <BarChart data={data.traffic}>
-                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={shortDay} minTickGap={16} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={36} allowDecimals={false} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="visits" fill="var(--color-visits)" radius={[3, 3, 0, 0]} />
-                    </BarChart>
-                  </ChartContainer>
+                  <div className={VISITS_HEIGHT}>
+                    <DailyBarChart data={data.traffic} dataKey="visits" config={visitsChartConfig} heightClass={VISITS_HEIGHT} yWidth={36} tickFormatter={shortDay} />
+                  </div>
                 </div>
                 <ChartTableFallback caption="Visits per day" headings={["Day", "Visits"]} rows={data.traffic.map((day) => [shortDay(day.date), day.visits.toLocaleString("en-US")])} />
               </>
