@@ -5,7 +5,8 @@ import { AlertTriangle, Sparkles } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { canUse } from "@/lib/role-access";
-import { bannerNeedsAction, bannerText, readPlanUsage, usageBars, type BarTone, type PlanUsageData } from "@/lib/plan-usage";
+import { allUsageBars, bannerNeedsAction, bannerText, readPlanUsage, usageBars, type BarTone, type PlanUsageData } from "@/lib/plan-usage";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const FILL: Record<BarTone, string> = { ok: "bg-primary", near: "bg-warning", full: "bg-warning", over: "bg-destructive" };
@@ -16,9 +17,11 @@ const FILL: Record<BarTone, string> = { ok: "bg-primary", near: "bg-warning", fu
  * if that fails the banner is simply not shown (nothing else on the page depends on it). A stacked layout from 375 px up: the bars are
  * full-width rows, never side by side below the sm breakpoint.
  */
-export function PlanBanner({ compact = false, initial = null }: { compact?: boolean; initial?: PlanUsageData | null }) {
+export function PlanBanner({ compact = false, initial = null, full = false, reserve = false }: { compact?: boolean; initial?: PlanUsageData | null; full?: boolean; reserve?: boolean }) {
   const storeFetch = useStoreFetch();
   const [usage, setUsage] = useState<PlanUsageData | null>(initial);
+  // `reserve`: hold the banner's place with a skeleton until the answer is in, so a page that shows it moves nothing when it arrives.
+  const [settled, setSettled] = useState(initial !== null);
 
   // S8-B4: the plan and billing are the owner's: no other role sees the banner or asks for the usage.
   const { activeStore } = useDashboard();
@@ -32,16 +35,20 @@ export function PlanBanner({ compact = false, initial = null }: { compact?: bool
       .then((body: unknown) => {
         if (!cancelled) setUsage(readPlanUsage(body));
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setSettled(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [storeFetch, showsBilling, initial]);
 
+  if (showsBilling && reserve && !settled) return <Skeleton role="status" aria-label="Loading your plan" className="h-40 w-full rounded-2xl sm:h-32" />;
   if (!showsBilling || usage === null) return null;
   const text = bannerText(usage);
   const attention = bannerNeedsAction(usage.status);
-  const bars = usageBars(usage);
+  const bars = full ? allUsageBars(usage) : usageBars(usage);
 
   return (
     <section

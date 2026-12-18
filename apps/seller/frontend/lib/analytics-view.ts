@@ -77,3 +77,61 @@ export const shortDay = (date: string): string => date.slice(5);
 export function statusLegendConfig(statuses: readonly string[]): Record<string, { label: string }> {
   return Object.fromEntries([...statuses.map((status) => [status, { label: status.charAt(0).toUpperCase() + status.slice(1) }]), ["value", { label: "Orders" }]]);
 }
+
+// ---- Sprint 15 phase 8, part C: the top figures, the chart summaries and the order-status rows.
+
+export interface Kpi {
+  key: "revenue" | "orders" | "average" | "visits";
+  label: string;
+  /** "—" when there is nothing to show: never a made-up zero or a trend. */
+  value: string;
+  hint: string;
+}
+
+/** Four figures for the period, straight from the server's answer. No comparison with an earlier period is shown: the server does not send one. */
+export function kpiCards(data: Pick<Analytics, "totalOrders" | "avgOrderValue" | "revenue" | "funnel">): Kpi[] {
+  const revenue = data.revenue.daily.reduce((sum, day) => sum + day.amount, 0);
+  const visits = data.funnel.steps[0]?.count ?? 0;
+  const noOrders = data.totalOrders === 0;
+  return [
+    { key: "revenue", label: "Revenue", value: noOrders && revenue === 0 ? "—" : `Rs. ${revenue.toLocaleString("en-US")}`, hint: noOrders ? "No orders in this period" : "Without cancelled and returned orders" },
+    { key: "orders", label: "Orders", value: noOrders ? "—" : data.totalOrders.toLocaleString("en-US"), hint: noOrders ? "Orders appear here as they come in" : "Every status except cancelled" },
+    { key: "average", label: "Average order", value: data.avgOrderValue > 0 ? `Rs. ${data.avgOrderValue.toLocaleString("en-US")}` : "—", hint: data.avgOrderValue > 0 ? "Revenue per order" : "Needs at least one order" },
+    { key: "visits", label: "Visits", value: visits > 0 ? visits.toLocaleString("en-US") : "—", hint: visits > 0 ? "Counted browser sessions" : "Counted once your store is live" },
+  ];
+}
+
+const rupees = (amount: number): string => `Rs. ${amount.toLocaleString("en-US")}`;
+
+/** What a screen reader hears for the revenue chart: the total and the best day, in words. */
+export function revenueSummary(daily: readonly { date: string; amount: number }[]): string {
+  const total = daily.reduce((sum, day) => sum + day.amount, 0);
+  if (total === 0) return "Revenue per day: no sales in this period.";
+  const best = daily.reduce((top, day) => (day.amount > top.amount ? day : top), daily[0]!);
+  return `Revenue per day over ${daily.length} days: ${rupees(total)} in total, the best day ${shortDay(best.date)} with ${rupees(best.amount)}.`;
+}
+
+/** The same for the visits chart. */
+export function visitsSummary(traffic: readonly { date: string; visits: number }[]): string {
+  const total = traffic.reduce((sum, day) => sum + day.visits, 0);
+  if (total === 0) return "Visits per day: none in this period.";
+  const best = traffic.reduce((top, day) => (day.visits > top.visits ? day : top), traffic[0]!);
+  return `Visits per day over ${traffic.length} days: ${total.toLocaleString("en-US")} in total, the busiest day ${shortDay(best.date)} with ${best.visits.toLocaleString("en-US")}.`;
+}
+
+export interface StatusRow {
+  key: string;
+  label: string;
+  count: number;
+  /** Width of the bar, 0 to 100, as a share of the largest status. */
+  width: number;
+}
+
+/** Orders by status as rows, most orders first. The words carry the status; the bar only shows size, so no colour is needed to tell them apart. */
+export function statusRows(ordersByStatus: Readonly<Record<string, number>>): StatusRow[] {
+  const entries = Object.entries(ordersByStatus).filter(([, count]) => count > 0);
+  const largest = Math.max(1, ...entries.map(([, count]) => count));
+  return entries
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([key, count]) => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1), count, width: Math.max(4, Math.round((count / largest) * 100)) }));
+}

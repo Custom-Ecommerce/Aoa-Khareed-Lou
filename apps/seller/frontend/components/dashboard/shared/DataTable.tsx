@@ -120,12 +120,12 @@ export function DataTable<T>({
                   key={chip.value}
                   variant={activeFilter === chip.value ? "default" : "clay-soft"}
                   size="sm"
-                  className="h-8 rounded-full px-3 text-xs"
+                  className="h-11 min-w-11 rounded-full px-3 text-xs md:h-8"
                   onClick={() => onFilterChange?.(chip.value)}
                 >
                   {chip.label}
                   {chip.count !== undefined && (
-                    <span className="ml-1 rounded-full bg-background/40 px-1.5 py-0.5 text-[10px] tabular-nums">
+                    <span className="ml-1 rounded-full bg-background/40 px-1.5 py-0.5 text-xs tabular-nums">
                       {chip.count}
                     </span>
                   )}

@@ -133,9 +133,10 @@ test("the page: a period switch, bars without a chart library for the funnel, em
   assert.doesNotMatch(read("package.json"), /chart\.js|victory|nivo|visx|apexcharts/, "no new chart library");
 });
 
-test("the orders by status legend names each status and wraps on a phone (it said Orders for every slice)", () => {
+test("the orders by status names each status in words (it said Orders for every slice); Phase 8 shows them as rows, not as a seven-colour pie", () => {
   assert.deepEqual(statusLegendConfig(["pending", "delivered"]), { pending: { label: "Pending" }, delivered: { label: "Delivered" }, value: { label: "Orders" } });
   const page = read("app/(dashboard)/s/[storeId]/analytics/page.tsx");
-  assert.match(page, /config=\{statusLegendConfig\(Object\.keys\(data\.ordersByStatus\)\)\}/);
-  assert.match(page, /<ChartLegendContent nameKey="name" className="flex-wrap/);
+  assert.match(page, /statusRows\(data\.ordersByStatus\)/);
+  assert.match(page, /<span className="font-medium">\{row\.label\}<\/span>/, "every status is named, no colour needed to tell them apart");
+  assert.doesNotMatch(page, /PieChart/);
 });

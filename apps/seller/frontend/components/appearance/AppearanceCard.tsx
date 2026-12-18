@@ -39,6 +39,15 @@ function SwatchRow({ label, colors }: { label: string; colors: readonly string[]
   );
 }
 
+/** The round indicator of a choice card whose real radio input is hidden: the whole card is the tap target, the dot only shows the state. */
+function RadioDot({ checked }: { checked: boolean }) {
+  return (
+    <span aria-hidden="true" className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border", checked ? "border-primary-ink" : "border-input")}>
+      {checked ? <span className="size-2.5 rounded-full bg-primary-ink" /> : null}
+    </span>
+  );
+}
+
 function AccentOption({ theme, selected, platform, onSelect }: { theme: ThemeInfo; selected: boolean; platform: boolean; onSelect: () => void }) {
   return (
     <label
@@ -53,7 +62,7 @@ function AccentOption({ theme, selected, platform, onSelect }: { theme: ThemeInf
           <p className="font-heading text-base font-semibold">{theme.label}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">{theme.description}</p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex min-h-9 w-24 shrink-0 flex-col items-end gap-1">
           {selected ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-ink">
               <Check className="size-3.5" aria-hidden="true" /> In use
@@ -98,10 +107,11 @@ function FontChoice({ ready, own, platform, onSelect }: { ready: boolean; own: F
               ready && own === option.value ? "border-primary-ink bg-primary/10" : "border-border hover:border-input",
             )}
           >
-            <input type="radio" name="my-font" value={option.value ?? ""} checked={ready && own === option.value} onChange={() => onSelect(option.value)} className="size-4 shrink-0 accent-primary-ink" />
+            <input type="radio" name="my-font" value={option.value ?? ""} checked={ready && own === option.value} onChange={() => onSelect(option.value)} className="peer sr-only" />
+            <RadioDot checked={ready && own === option.value} />
             <span className="min-w-0">
               <span className="block text-sm font-medium">{option.label}</span>
-              <span className={cn("block text-xs", ready && own === option.value ? "text-foreground" : "text-muted-foreground")}>{option.detail}</span>
+              <span className={cn("block min-h-4 text-xs", ready && own === option.value ? "text-foreground" : "text-muted-foreground")}>{option.detail}</span>
             </span>
           </label>
         ))}
@@ -130,10 +140,11 @@ function MotionChoiceGroup({ ready, own, onSelect }: { ready: boolean; own: Moti
               ready && own === option.value ? "border-primary-ink bg-primary/10" : "border-border hover:border-input",
             )}
           >
-            <input type="radio" name="my-motion" value={option.value ?? ""} checked={ready && own === option.value} onChange={() => onSelect(option.value)} className="size-4 shrink-0 accent-primary-ink" />
+            <input type="radio" name="my-motion" value={option.value ?? ""} checked={ready && own === option.value} onChange={() => onSelect(option.value)} className="peer sr-only" />
+            <RadioDot checked={ready && own === option.value} />
             <span className="min-w-0">
               <span className="block text-sm font-medium">{option.label}</span>
-              <span className={cn("block text-xs", ready && own === option.value ? "text-foreground" : "text-muted-foreground")}>{option.detail}</span>
+              <span className={cn("block min-h-4 text-xs", ready && own === option.value ? "text-foreground" : "text-muted-foreground")}>{option.detail}</span>
             </span>
           </label>
         ))}

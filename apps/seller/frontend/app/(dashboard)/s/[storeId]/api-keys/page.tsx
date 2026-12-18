@@ -154,7 +154,7 @@ export default function ApiKeysPage() {
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="API keys" description="Keys let your own tools read this store's products and orders. They cannot change anything." />
       <p className="text-sm">
-        <a href={API_DOCS_HREF} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+        <a href={API_DOCS_HREF} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline md:min-h-0">
           Read the API documentation
         </a>
       </p>

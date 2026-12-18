@@ -1,19 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
-import { DollarSign, ShoppingCart } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis } from "recharts";
+import { Coins, Eye, Receipt, ShoppingCart } from "lucide-react";
 import type { Analytics, AnalyticsPeriod } from "@markaz/contracts/analytics";
 import { ChannelSalesSection } from "@/components/dashboard/ChannelSalesSection";
 import { SalesExportButton } from "@/components/dashboard/SalesExportButton";
 import { ChartCard } from "@/components/dashboard/shared/ChartCard";
+import { ChartTableFallback } from "@/components/dashboard/shared/ChartTableFallback";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { LoadingState } from "@/components/dashboard/shared/LoadingState";
 import { MetricTile } from "@/components/dashboard/shared/MetricTile";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   COUNTERS_NOTE,
@@ -29,30 +30,26 @@ import {
   countText,
   funnelBars,
   hasVisits,
+  kpiCards,
   overallText,
+  revenueSummary,
   shortDay,
-  statusLegendConfig,
+  statusRows,
+  visitsSummary,
 } from "@/lib/analytics-view";
 import { useDashboard } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { roleCan } from "@/lib/role-access";
 import { periodRange } from "@/lib/sales-export";
+import { formatRs } from "@/lib/format";
+
+const KPI_ICON = { revenue: Coins, orders: ShoppingCart, average: Receipt, visits: Eye } as const;
 
 /**
  * Sprint 8 (S8-B7, D-118): the store's analytics: the funnel and visits from the anonymous counters, sales from the orders, top products by views and by
  * orders, for 7, 30 or 90 days. For the owner and managers. Sprint 10 (S10-B5): sales by channel, payment method, cashier and cash shift, and the CSV by
  * channel.
  */
-
-const STATUS_COLORS: Record<string, string> = {
-  pending: "var(--chart-1)",
-  confirmed: "var(--chart-2)",
-  processing: "var(--chart-3)",
-  dispatched: "var(--chart-4)",
-  delivered: "var(--chart-5)",
-  cancelled: "var(--destructive)",
-  returned: "var(--muted-foreground)",
-};
 
 const revenueChartConfig = { amount: { label: "Revenue", color: "var(--chart-1)" } } satisfies ChartConfig;
 const visitsChartConfig = { visits: { label: "Visits", color: "var(--chart-2)" } } satisfies ChartConfig;
@@ -115,7 +112,7 @@ export default function DashboardAnalyticsPage() {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
-      <PageHeader title="Analytics" description="Visits, the path to an order, and sales">
+      <PageHeader title="Analytics" description={`Visits, the path to an order, and sales for the last ${days} days.`}>
         <SalesExportButton filters={periodRange(days, new Date())} channelPicker />
       </PageHeader>
 
@@ -125,7 +122,7 @@ export default function DashboardAnalyticsPage() {
           if (value) setPeriod(value as AnalyticsPeriod);
         }}
       >
-        <TabsList className="w-full sm:w-auto">
+        <TabsList className="w-full sm:w-auto" aria-label="Period">
           {PERIODS.map((value) => (
             <TabsTrigger key={value} value={value} className="min-h-11 flex-1 sm:flex-none">
               {PERIOD_LABELS[value]}
@@ -140,6 +137,34 @@ export default function DashboardAnalyticsPage() {
         <LoadingState variant="skeleton" />
       ) : (
         <div className="flex min-w-0 flex-col gap-6">
+          <ul className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6" aria-label="Figures for the period">
+            {kpiCards(data).map((kpi) => (
+              <li key={kpi.key} className="min-w-0 [&>*]:h-full">
+                <MetricTile className="h-full" label={kpi.label} value={kpi.value} icon={KPI_ICON[kpi.key]} coinVariant={kpi.key === "revenue" ? "brand" : "neutral"} action={<span className="text-xs text-muted-foreground">{kpi.hint}</span>} />
+              </li>
+            ))}
+          </ul>
+
+          <ChartCard title="Revenue" description="Daily order totals, without cancelled and returned orders">
+            {data.revenue.daily.some((day) => day.amount > 0) ? (
+              <>
+                <div role="img" aria-label={revenueSummary(data.revenue.daily)}>
+                  <ChartContainer config={revenueChartConfig} className="h-[260px] w-full">
+                    <BarChart data={data.revenue.daily} accessibilityLayer={false}>
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={shortDay} minTickGap={16} />
+                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={52} />
+                      <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatRs(Number(value))} />} />
+                      <Bar dataKey="amount" fill="var(--color-amount)" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ChartContainer>
+                </div>
+                <ChartTableFallback caption="Revenue per day" headings={["Day", "Revenue", "Orders"]} rows={data.revenue.daily.map((day) => [shortDay(day.date), formatRs(day.amount), day.orders.toLocaleString("en-US")])} />
+              </>
+            ) : (
+              <EmptyState title={NO_SALES_TITLE} description={NO_SALES_TEXT} />
+            )}
+          </ChartCard>
+
           <SectionCard title="From visit to order" description={hasVisits(data) ? overallText(data.funnel) : undefined}>
             {hasVisits(data) ? (
               <div className="flex min-w-0 flex-col gap-3">
@@ -166,14 +191,19 @@ export default function DashboardAnalyticsPage() {
 
           <ChartCard title="Visits per day" description="Counted browser sessions">
             {data.traffic.some((day) => day.visits > 0) ? (
-              <ChartContainer config={visitsChartConfig} className="h-[220px] w-full">
-                <BarChart data={data.traffic}>
-                  <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} tickFormatter={shortDay} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10 }} width={32} allowDecimals={false} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="visits" fill="var(--color-visits)" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ChartContainer>
+              <>
+                <div role="img" aria-label={visitsSummary(data.traffic)}>
+                  <ChartContainer config={visitsChartConfig} className="h-[220px] w-full">
+                    <BarChart data={data.traffic}>
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={shortDay} minTickGap={16} />
+                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={36} allowDecimals={false} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar dataKey="visits" fill="var(--color-visits)" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ChartContainer>
+                </div>
+                <ChartTableFallback caption="Visits per day" headings={["Day", "Visits"]} rows={data.traffic.map((day) => [shortDay(day.date), day.visits.toLocaleString("en-US")])} />
+              </>
             ) : (
               <EmptyState title={NO_VISITS_TITLE} description={NO_VISITS_TEXT} />
             )}
@@ -188,54 +218,36 @@ export default function DashboardAnalyticsPage() {
             </SectionCard>
           </div>
 
-          <div className="grid min-w-0 grid-cols-2 gap-4 lg:gap-6">
-            <MetricTile label="Avg Order Value" value={`PKR ${data.avgOrderValue.toLocaleString()}`} icon={DollarSign} coinVariant="brand" />
-            <MetricTile label="Total Orders" value={data.totalOrders} icon={ShoppingCart} />
-          </div>
-
           {data.channels ? <ChannelSalesSection channels={data.channels} /> : null}
 
-          <ChartCard title="Revenue" description="Daily order totals, without cancelled and returned orders">
-            {data.revenue.daily.some((day) => day.amount > 0) ? (
-              <ChartContainer config={revenueChartConfig} className="h-[260px] w-full">
-                <BarChart data={data.revenue.daily}>
-                  <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} tickFormatter={shortDay} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10 }} width={44} />
-                  <ChartTooltip content={<ChartTooltipContent formatter={(value) => `PKR ${Number(value).toLocaleString()}`} />} />
-                  <Bar dataKey="amount" fill="var(--color-amount)" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ChartContainer>
-            ) : (
-              <EmptyState title={NO_SALES_TITLE} description={NO_SALES_TEXT} />
-            )}
-          </ChartCard>
-
           <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">
-            <ChartCard title="Orders by Status">
-              {Object.keys(data.ordersByStatus).length > 0 ? (
-                <ChartContainer config={statusLegendConfig(Object.keys(data.ordersByStatus))} className="h-[280px] w-full">
-                  <PieChart>
-                    <Pie data={Object.entries(data.ordersByStatus).map(([name, value]) => ({ name, value }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80}>
-                      {Object.keys(data.ordersByStatus).map((name) => (
-                        <Cell key={name} fill={STATUS_COLORS[name] ?? "var(--muted)"} />
-                      ))}
-                    </Pie>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent nameKey="name" className="flex-wrap gap-x-3 gap-y-1" />} />
-                  </PieChart>
-                </ChartContainer>
+            <SectionCard title="Orders by status" description="How many orders are in each step right now">
+              {statusRows(data.ordersByStatus).length > 0 ? (
+                <ul className="flex flex-col gap-3">
+                  {statusRows(data.ordersByStatus).map((row) => (
+                    <li key={row.key} className="flex min-w-0 flex-col gap-1">
+                      <span className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-medium">{row.label}</span>
+                        <span className="tabular-nums">{row.count.toLocaleString("en-US")}</span>
+                      </span>
+                      <span className="block h-2.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-primary" style={{ width: `${row.width}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <EmptyState title={NO_ORDERS_TITLE} description={NO_ORDERS_TEXT} />
               )}
-            </ChartCard>
+            </SectionCard>
 
-            <SectionCard title="Top Cities">
+            <SectionCard title="Top cities">
               <RankedList rows={data.topCities.map((c) => ({ key: c.city, name: c.city, value: countText(c.orders, "order") }))} empty="No cities yet." />
             </SectionCard>
           </div>
 
           <SectionCard title="Top products by revenue">
-            <RankedList rows={data.topProducts.map((p) => ({ key: p.id, name: p.title, value: `PKR ${p.revenue.toLocaleString()}` }))} empty="No sales in this period." />
+            <RankedList rows={data.topProducts.map((p) => ({ key: p.id, name: p.title, value: formatRs(p.revenue) }))} empty="No sales in this period." />
           </SectionCard>
         </div>
       )}

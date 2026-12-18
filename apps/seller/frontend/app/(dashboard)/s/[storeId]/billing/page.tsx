@@ -7,7 +7,7 @@ import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { toast } from "sonner";
 import { PlanBanner } from "@/components/dashboard/PlanBanner";
 import { SubscriptionSection } from "@/components/dashboard/SubscriptionSection";
@@ -24,8 +24,13 @@ function BillingContent() {
   const { store, storeId } = useDashboard();
 
   const [saving, setSaving] = useState(false);
+  // The payment-method card waits for the plan sections above it, so nothing already on screen is pushed down when they arrive.
+  const [planReady, setPlanReady] = useState(false);
   const [codEnabled, setCodEnabled] = useState(store?.paymentSettings?.codEnabled ?? true);
   const [cardEnabled, setCardEnabled] = useState(store?.paymentSettings?.cardEnabled ?? true);
+  // What is saved: the button is offered once a switch differs from it.
+  const [savedMethods, setSavedMethods] = useState({ cod: codEnabled, card: cardEnabled });
+  const changed = savedMethods.cod !== codEnabled || savedMethods.card !== cardEnabled;
 
   async function savePaymentSettings() {
     if (!codEnabled && !cardEnabled) {
@@ -43,7 +48,8 @@ function BillingContent() {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error || "Failed to save settings");
       }
-      toast.success("Payment settings saved!");
+      setSavedMethods({ cod: codEnabled, card: cardEnabled });
+      toast.success("Payment methods saved.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
@@ -53,20 +59,21 @@ function BillingContent() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Billing & Payments" description="Your plan, how you pay for it, and the payment methods your customers can use." />
+      <PageHeader title="Billing & Payments" description="Your plan and what you have used of it, how you pay for it, your payments so far, and the payment methods your customers can use." />
 
-      <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex max-w-3xl flex-col gap-6">
         {/* Sprint 6 EP-14.US02: the plan, its status and the usage bars. */}
-        <PlanBanner />
+        <PlanBanner full reserve />
 
         {/* Sprint 6 EP-14 (S6-B4, D-118): the plan, how to pay by bank, JazzCash or Easypaisa, "I paid", and the payment history. */}
-        <SubscriptionSection />
+        <SubscriptionSection onSettled={() => setPlanReady(true)} />
 
-        <SectionCard title="Payment Methods" description="Choose how customers can pay for their orders on your store.">
+        {planReady ? (
+        <SectionCard title="Payment methods for your shoppers" description="Choose how customers can pay for their orders on your store. At least one stays on.">
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor="cod" className="flex flex-col items-start gap-1">
-                <span>Cash on Delivery</span>
+                <span>Cash on delivery</span>
                 <span className="font-normal text-sm text-muted-foreground">Customers pay the courier when the order is delivered.</span>
               </Label>
               <Switch id="cod" checked={codEnabled} onCheckedChange={setCodEnabled} />
@@ -74,19 +81,23 @@ function BillingContent() {
 
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor="card" className="flex flex-col items-start gap-1">
-                <span>Card Payments</span>
+                <span>Card payments</span>
                 <span className="font-normal text-sm text-muted-foreground">
-                  Card money is collected by the platform and paid out to you after commission.
+                  Shoppers see card payments only where they are enabled. Card money is collected by the platform and paid out to you after commission.
                 </span>
               </Label>
               <Switch id="card" checked={cardEnabled} onCheckedChange={setCardEnabled} />
             </div>
 
-            <Button variant="clay" className="min-h-11" onClick={savePaymentSettings} disabled={saving}>
-              {saving ? "Saving…" : "Save Settings"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button className="h-11 md:h-9" onClick={savePaymentSettings} disabled={saving || !changed}>
+                {saving ? "Saving…" : "Save payment methods"}
+              </Button>
+              {!changed ? <p className="text-sm text-muted-foreground">No changes yet.</p> : null}
+            </div>
           </div>
         </SectionCard>
+        ) : null}
       </div>
     </div>
   );
@@ -94,7 +105,7 @@ function BillingContent() {
 
 export default function BillingPage() {
   return (
-    <Suspense fallback={<LoadingState />}>
+    <Suspense fallback={<TableSkeleton rows={4} withToolbar={false} label="Loading billing" />}>
       <BillingContent />
     </Suspense>
   );
