@@ -19,6 +19,7 @@ import {
   type ThemeAccentPreset,
   type ThemeColorMode,
 } from "@markaz/contracts/theme-config";
+import { fontPairingLabel, fontPairingOptions, isStoreFontPairingId, resolveFontPairing, unofferedFontPairing, type StoreFontPairingId, type StoreFontPairingOption } from "@markaz/contracts/store-fonts";
 import { checkText, formFromConfig, formProblems, themeConfigPatch, type ThemeConfigForm, type ThemeConfigRead } from "./theme-config-form";
 import { stableText } from "./store-settings-form";
 
@@ -48,6 +49,8 @@ export interface OnlineStoreDraft {
   accentPreset: ThemeAccentPreset;
   heroImageMobile: Picture | null;
   showAbout: boolean;
+  /** S15 phase 10: the storefront font pairing (`default`: the theme's own fonts). */
+  fontPairing: StoreFontPairingId;
   tagline: string;
   favicon: Picture | null;
   aboutTitle: string;
@@ -60,7 +63,7 @@ export interface OnlineStoreDraft {
 const TEXT_FIELDS = ["tagline", "aboutTitle", "aboutText", "openingHours", "footerNote"] as const;
 const PICTURE_FIELDS = ["favicon", "aboutImage"] as const;
 
-type ExtraThemeConfig = ThemeConfigRead & { colorMode?: string; accentPreset?: string; heroImageMobile?: Picture | null; showAbout?: boolean };
+type ExtraThemeConfig = ThemeConfigRead & { colorMode?: string; accentPreset?: string; heroImageMobile?: Picture | null; showAbout?: boolean; fontPairing?: string };
 
 /** The draft for a settings answer. A store that never saved the newer fields (or an older backend) gets empty fields and the defaults. */
 export function draftFromSettings(settings: Pick<StoreSettings, "themeConfig" | "content">): OnlineStoreDraft {
@@ -72,6 +75,7 @@ export function draftFromSettings(settings: Pick<StoreSettings, "themeConfig" | 
     accentPreset: isThemeAccentPreset(config?.accentPreset) ? config!.accentPreset as ThemeAccentPreset : "default",
     heroImageMobile: config?.heroImageMobile ?? null,
     showAbout: config?.showAbout ?? true,
+    fontPairing: isStoreFontPairingId(config?.fontPairing) ? (config!.fontPairing as StoreFontPairingId) : "default",
     tagline: content?.tagline ?? "",
     favicon: content?.favicon ?? null,
     aboutTitle: content?.aboutTitle ?? "",
@@ -92,6 +96,7 @@ export function draftPatch(saved: OnlineStoreDraft, current: OnlineStoreDraft): 
   if (saved.accentPreset !== current.accentPreset) themeConfig.accentPreset = current.accentPreset;
   if ((saved.heroImageMobile?.id ?? null) !== (current.heroImageMobile?.id ?? null)) themeConfig.heroImageMobile = current.heroImageMobile?.id ?? null;
   if (saved.showAbout !== current.showAbout) themeConfig.showAbout = current.showAbout;
+  if (saved.fontPairing !== current.fontPairing) themeConfig.fontPairing = current.fontPairing;
 
   const content: Record<string, unknown> = {};
   for (const key of TEXT_FIELDS) {
@@ -149,7 +154,7 @@ export const isOnlineStoreTab = (value: string | null): value is OnlineStoreTab 
 
 /** Which tab holds the field the server (or the form) named, so a problem is never hidden on another tab. */
 export function tabOfField(field: string): OnlineStoreTab {
-  if (/colorMode|accentPreset|primaryColor|accentColor|fontFamily/.test(field)) return "appearance";
+  if (/colorMode|accentPreset|primaryColor|accentColor|fontFamily|fontPairing/.test(field)) return "appearance";
   if (/hero|show/.test(field)) return "home";
   if (/announcement|footerNote/.test(field)) return "footer";
   if (/openingHours/.test(field)) return "trust";
@@ -273,4 +278,33 @@ export function readThemeList(body: unknown): ThemeCardData[] | null {
       supportsCardCheckout: entry.supportsCardCheckout === true,
       isDefaultForNewStores: entry.isDefaultForNewStores === true,
     }));
+}
+
+// ------------------------------------------------------------------------------------------------------- fonts (S15 phase 10)
+
+export type FontCard = StoreFontPairingOption;
+
+/** The pairings the chosen theme offers, `default` (its own fonts) first, as the Fonts cards show them. */
+export const fontCards = (slug: string): FontCard[] => fontPairingOptions(slug);
+
+/** The card that is selected: the draft's pairing when the theme offers it, else the theme's own fonts (as the store draws it). */
+export const shownFontPairing = (slug: string, pairing: StoreFontPairingId): StoreFontPairingId => resolveFontPairing(slug, pairing);
+
+/**
+ * What the Fonts section says when the SAVED pairing is not one the theme offers (the seller switched themes): the store draws the theme's own fonts, and the
+ * choice is kept for a theme that offers it. Null when there is nothing to say. Same pattern as the notice of a theme that is no longer available.
+ */
+export function fontPairingNotice(slug: string, themeName: string, saved: StoreFontPairingId): string | null {
+  const id = unofferedFontPairing(slug, saved);
+  if (id === null) return null;
+  return "Your font pairing " + fontPairingLabel(id) + " is not offered by " + themeName + ", so your store uses " + themeName + "'s own fonts. Choose one of its pairings below.";
+}
+
+/** The sample product of the Fonts cards: the store's first product (title and whole-rupee price), or null when it has none or it cannot be read. */
+export function readSampleProduct(body: unknown): { title: string; price: number | null } | null {
+  const docs = (body as { docs?: unknown } | null)?.docs;
+  const first = Array.isArray(docs) ? (docs[0] as Record<string, unknown> | undefined) : undefined;
+  if (!first || typeof first.title !== "string" || first.title.trim() === "") return null;
+  const price = typeof first.minPrice === "number" ? first.minPrice : typeof first.price === "number" ? first.price : null;
+  return { title: first.title.trim(), price: price !== null && Number.isFinite(price) && price >= 0 ? Math.round(price) : null };
 }

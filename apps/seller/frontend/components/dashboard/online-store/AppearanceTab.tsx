@@ -6,9 +6,10 @@ import { Field } from "@/components/dashboard/settings/shared";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Input } from "@/components/ui/input";
 import { COLOR_MODE_OPTIONS, accentOptions, colorModeAllowed, shownAccent, usesOwnColours, type AccentOption } from "@/lib/online-store-form";
-import { FONT_LABELS, THEME_FONT_FAMILIES, checkColor } from "@/lib/theme-config-form";
+import { checkColor } from "@/lib/theme-config-form";
 import { cn } from "@/lib/utils";
 import type { DraftTabProps } from "./fields";
+import { FontsSection } from "./FontsSection";
 
 const CHOICE = "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring has-[:checked]:border-primary-ink has-[:checked]:bg-primary/5";
 
@@ -56,8 +57,17 @@ function ColourField({ id, label, value, onChange, error }: { id: string; label:
   );
 }
 
-/** S11-B9b: light or dark, the accent (only the chosen theme's own list), the font, and Stiletto's two colours. */
-export function AppearanceTab({ draft, change, changeLook, errors, theme, themeName }: DraftTabProps & { theme: string; themeName: string }) {
+/** S11-B9b: light or dark, the accent (only the chosen theme's own list), the fonts (S15 phase 10: the theme's pairings), and Stiletto's two colours. */
+export function AppearanceTab({
+  draft,
+  change,
+  changeLook,
+  errors,
+  theme,
+  themeName,
+  storeName,
+  savedPairing,
+}: DraftTabProps & { theme: string; themeName: string; storeName: string; savedPairing: DraftTabProps["draft"]["fontPairing"] }) {
   const accents = accentOptions(theme);
   const accent = shownAccent(theme, draft.accentPreset);
 
@@ -117,17 +127,7 @@ export function AppearanceTab({ draft, change, changeLook, errors, theme, themeN
         </SectionCard>
       ) : null}
 
-      <SectionCard title="Font">
-        <Field id="os-font" label="Font" error={errors["themeConfig.fontFamily"]} hint={"The first choice keeps " + themeName + "'s own fonts."}>
-          <select id="os-font" className="h-11 w-full rounded-lg border bg-background px-3 text-sm" value={draft.look.fontFamily} onChange={(event) => changeLook({ fontFamily: event.target.value as typeof draft.look.fontFamily })}>
-            {THEME_FONT_FAMILIES.map((family) => (
-              <option key={family} value={family}>
-                {family === "theme" ? themeName + " (its own)" : FONT_LABELS[family]}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </SectionCard>
+      <FontsSection draft={draft} change={change} changeLook={changeLook} errors={errors} theme={theme} themeName={themeName} storeName={storeName} savedPairing={savedPairing} />
     </div>
   );
 }

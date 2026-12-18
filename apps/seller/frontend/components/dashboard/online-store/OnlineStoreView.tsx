@@ -27,6 +27,7 @@ import {
   type OnlineStoreDraft,
   type ThemeCardData,
 } from "@/lib/online-store-form";
+import { isFontPairingOffered } from "@markaz/contracts/store-fonts";
 import { AppearanceTab } from "./AppearanceTab";
 import { BrandTab, FooterTab, HomeTab, type FooterPage } from "./ContentTabs";
 import { StoreOverview } from "./StoreOverview";
@@ -214,8 +215,12 @@ export function OnlineStoreView() {
     }
     const next = draftFromSettings(result.settings);
     setSettings(result.settings);
-    // The theme save is its own: edits still unsaved in the draft stay.
-    setDraft((current) => (current && saved ? rebaseDraft(saved, next, current) : next));
+    // The theme save is its own: edits still unsaved in the draft stay. S15 phase 10: an unsaved font pairing the new theme does not offer goes back to the
+    // saved one (the store then draws the new theme's own fonts, and the Fonts section says so), so the next save is never refused for it.
+    setDraft((current) => {
+      const rebased = current && saved ? rebaseDraft(saved, next, current) : next;
+      return rebased.fontPairing !== next.fontPairing && !isFontPairingOffered(slug, rebased.fontPairing) ? { ...rebased, fontPairing: next.fontPairing } : rebased;
+    });
     setSaved(next);
     toast.success((themes?.find((theme) => theme.slug === slug)?.name ?? "The theme") + " is now your theme.");
   }
@@ -318,7 +323,9 @@ export function OnlineStoreView() {
                 onPreviewStore={() => void preview()}
               />
             ) : null}
-            {tab === "appearance" ? <AppearanceTab draft={draft} change={change} changeLook={changeLook} errors={errors} theme={chosen} themeName={chosenName} /> : null}
+            {tab === "appearance" ? (
+              <AppearanceTab draft={draft} change={change} changeLook={changeLook} errors={errors} theme={chosen} themeName={chosenName} storeName={storeName} savedPairing={saved?.fontPairing ?? "default"} />
+            ) : null}
             {tab === "home" ? <HomeTab draft={draft} change={change} changeLook={changeLook} errors={errors} storeName={storeName} /> : null}
             {tab === "brand" ? <BrandTab draft={draft} change={change} changeLook={changeLook} errors={errors} storeName={storeName} description={settings.profile.description} /> : null}
             {tab === "footer" ? <FooterTab draft={draft} change={change} changeLook={changeLook} errors={errors} pages={pages} /> : null}

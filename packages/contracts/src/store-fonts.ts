@@ -168,6 +168,15 @@ export interface StoreFontPairingOption {
   textStack: string | null;
 }
 
+/** A pairing's faces in words ("Oswald and Inter"); `default` is the theme's own fonts. */
+export function fontPairingLabel(id: StoreFontPairingId): string {
+  if (id === 'default') return "the theme's own fonts";
+  const def = STORE_FONT_PAIRINGS[id];
+  const heading = STORE_FONT_FAMILIES[def.heading].name;
+  const text = STORE_FONT_FAMILIES[def.text].name;
+  return heading === text ? heading : heading + ' and ' + text;
+}
+
 /** What a seller's card shows for each pairing a theme offers, `default` first. */
 export function fontPairingOptions(slug: string | null | undefined): StoreFontPairingOption[] {
   const setup = setupOf(slug);
