@@ -511,6 +511,11 @@ export interface InventoryProduct {
   title: string;
   status: 'draft' | 'published';
   isDemo: boolean;
+  /**
+   * Sprint 15 phase 8 (additive, optional): the product's main picture, the first of its gallery, as the product list shows it; null when it has none.
+   * Absent from an older backend, so a reader treats a missing value like null. No existing field changed.
+   */
+  imageUrl?: string | null;
   stockStatus: StockStatus;
   variants: InventoryVariant[];
 }

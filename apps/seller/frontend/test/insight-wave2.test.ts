@@ -95,3 +95,10 @@ test("pictures: a Cloudinary picture is asked for at the size it is drawn, any o
   assert.ok(thumb.includes('"use client"') && thumb.includes("onError={() => setFailed(true)}") && thumb.includes("naturalWidth === 0"));
   assert.ok(thumb.includes("width={size} height={size}"), "the picture has its size before it loads");
 });
+
+test("inventory: each variant row (card and table) shows the product's picture through the shared Thumb, at the product list's size, lazy, with the same fallback", () => {
+  const page = read("app/(dashboard)/s/[storeId]/inventory/page.tsx");
+  assert.equal((page.match(/<Thumb src=\{row\.product\.imageUrl\} className="size-12" \/>/g) ?? []).length, 2);
+  assert.ok(read("components/dashboard/shared/Thumb.tsx").includes('loading="lazy"'));
+  assert.ok(read("components/dashboard/ProductsTable.tsx").includes('<Thumb src={product.imageUrl} className="size-12" />'));
+});

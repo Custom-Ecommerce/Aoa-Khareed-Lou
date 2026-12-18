@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SaveBar } from "@/components/dashboard/shared/SaveBar";
 import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { Thumb } from "@/components/dashboard/shared/Thumb";
 import { DataTable, type ColumnDef } from "@/components/dashboard/shared/DataTable";
 import { LoadingState } from "@/components/dashboard/shared/LoadingState";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -299,9 +300,12 @@ export default function InventoryPage() {
     {
       header: "Product",
       render: (row) => (
-        <span className="flex max-w-72 flex-col">
-          <span dir="auto" className="truncate font-medium">{row.product.title}</span>
-          <span className="truncate text-xs text-muted-foreground">{row.variant.title}{row.variant.sku ? ` · ${row.variant.sku}` : ""}</span>
+        <span className="flex max-w-80 items-center gap-3">
+          <Thumb src={row.product.imageUrl} className="size-12" />
+          <span className="flex min-w-0 flex-col">
+            <span dir="auto" className="truncate font-medium">{row.product.title}</span>
+            <span className="truncate text-xs text-muted-foreground">{row.variant.title}{row.variant.sku ? ` · ${row.variant.sku}` : ""}</span>
+          </span>
         </span>
       ),
     },
@@ -391,9 +395,12 @@ export default function InventoryPage() {
                 {shownRows.map((row) => (
                   <li key={row.variant.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="flex min-w-0 flex-col">
-                        <span dir="auto" className="font-medium [overflow-wrap:anywhere]">{row.product.title}</span>
-                        <span className="text-xs text-muted-foreground">{row.variant.title}{row.variant.sku ? ` · ${row.variant.sku}` : ""}</span>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <Thumb src={row.product.imageUrl} className="size-12" />
+                        <span className="flex min-w-0 flex-col">
+                          <span dir="auto" className="font-medium [overflow-wrap:anywhere]">{row.product.title}</span>
+                          <span className="text-xs text-muted-foreground">{row.variant.title}{row.variant.sku ? ` · ${row.variant.sku}` : ""}</span>
+                        </span>
                       </span>
                       {statusBadge(row)}
                     </div>
