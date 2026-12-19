@@ -1,6 +1,6 @@
 # AoaKhareedLou setup
 
-A pnpm + turbo monorepo: five Next.js apps, shared packages and two storefront themes.
+A pnpm + turbo monorepo: five Next.js apps, shared packages and four storefront themes.
 
 | App | Folder | Package | Port |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ A pnpm + turbo monorepo: five Next.js apps, shared packages and two storefront t
 | Admin frontend (operator console) | `apps/admin/frontend` | `@markaz/admin-frontend` | 4020 |
 
 Shared code is in `packages/*` (auth, contracts, db-schemas, billing, platform-kit, storefront-data, sync-core and others).
-The theme is in `themes/stiletto` (Sprint 11, D-127: the three old themes were removed; every theme is on every plan).
+The four store themes are in `themes/`: Stiletto (the default), Milli, Rang and Noor. Sprint 11 (D-127) removed the three old themes; every theme is on every plan.
 
 ## 1. Install
 
@@ -200,8 +200,8 @@ domain that is already verified (a live shop is never switched off silently); th
 
 ### Themes (Sprint 7, S7-B7)
 
-**What a seller sees.** Only Stiletto (D-115). The Theme tab lists the themes in `listSellerThemes()` (installed, available, not hidden), a preview button for the saved
-look, and a "Customise the look" editor for Stiletto. farooq is "coming soon". Sprint 11 (D-127) removed the three old themes completely; a store that still holds one of
+**What a seller sees.** Stiletto, Milli, Rang and Noor. The Online store page lists the themes in `listSellerThemes()` (installed, available, not hidden), with a preview of the saved
+look and an Appearance section for colours, fonts and the words on the home page. farooq is "coming soon". Sprint 11 (D-127) removed the three old themes completely; a store that still holds one of
 their slugs is an unknown theme: the storefront and the theme API render it with Stiletto (never a 500 or a blank page) until the migration in section 5 moves it.
 
 **What a seller may change in Stiletto** (store settings group `themeConfig`, stored in `store.storefront.themeConfig`, one live version, saved with one PATCH):
