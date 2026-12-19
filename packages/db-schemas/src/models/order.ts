@@ -3,6 +3,19 @@ import mongoose, { Schema, type Document, type Model, type Types } from 'mongoos
 /** Same option set as @markaz/contracts STOREFRONT_PAYMENT_METHODS. Keep them identical. */
 export const ORDER_PAYMENT_METHODS = ['cod', 'card'] as const;
 export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number];
+/** Sprint 10 (EP-34.US01.T03): how a POS (counter) sale was paid. ORDER_PAYMENT_METHODS above stay the online methods. */
+export const POS_ORDER_PAYMENT_METHODS = ['cash', 'card', 'jazzcash', 'easypaisa', 'other'] as const;
+export type PosOrderPaymentMethod = (typeof POS_ORDER_PAYMENT_METHODS)[number];
+/** Sprint 10: the channel an order came from. Missing (every order before Sprint 10) reads as 'online'. */
+export const ORDER_CHANNEL_VALUES = ['online', 'pos'] as const;
+export type OrderChannelValue = (typeof ORDER_CHANNEL_VALUES)[number];
+
+/** A stored payment method must belong to the order's channel: cod/card online, the POS methods at the counter. Missing is allowed (old orders). */
+function paymentMethodFitsChannel(this: { channel?: unknown }, value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  const allowed: readonly string[] = this.channel === 'pos' ? POS_ORDER_PAYMENT_METHODS : ORDER_PAYMENT_METHODS;
+  return typeof value === 'string' && allowed.includes(value);
+}
 
 export const ORDER_STATUSES = [
   'pending',
@@ -71,6 +84,20 @@ export interface IOrderLine {
   stockDeducted?: boolean;
 }
 
+/** Sprint 10 (S10-B3): one payment of a counter sale. */
+export interface IPosOrderPayment {
+  method: PosOrderPaymentMethod;
+  amount: number;
+}
+
+/** Sprint 10 (S10-B3): what the receipt printed, kept so a reprint is the same receipt. */
+export interface IPosReceiptSnapshot {
+  storeName: string;
+  header?: string | null;
+  footer?: string | null;
+  cashierName: string;
+}
+
 /** One status change (EP-02 US02). A tracking-number edit after dispatch is recorded as from = to = dispatched. */
 export interface IOrderStatusChange {
   from: OrderStatus;
@@ -108,7 +135,34 @@ export interface IOrder extends Document {
   /** Hash of the request that created the order, so a reused key with a different body is detectable. */
   requestFingerprint?: string | null;
   status: (typeof ORDER_STATUSES)[number];
-  paymentMethod?: OrderPaymentMethod | null;
+  /** Sprint 10 (D-121): 'online' or 'pos'. Optional so an old order loads; missing reads as 'online'. A POS order writes no commission. */
+  channel?: OrderChannelValue;
+  /** Sprint 10 (EP-34.US02.T04): the cash shift a POS order was rung up in. Missing on every online order. */
+  posShift?: Types.ObjectId;
+  /** Sprint 10 (EP-34.US03, S10-B3): the counter sale. Every field is optional and missing on online orders. Money is whole rupees. */
+  /** POS-<register code>-<sequence>, from an atomic counter per store and register. Unique in a store. */
+  receiptNumber?: string;
+  posRegister?: string;
+  posCashier?: Types.ObjectId;
+  /** The split payments; paymentMethod holds the one that paid the most. */
+  posPayments?: IPosOrderPayment[];
+  posPaid?: number;
+  posChange?: number;
+  /** The cash that stayed in the drawer (cash given minus change): what the shift counts. */
+  posCashNet?: number;
+  /** The receipt as printed: the store name, header and footer and the cashier's name at the time of the sale. */
+  posReceipt?: IPosReceiptSnapshot;
+  /** Who approved a discount above the cashier limit. */
+  posDiscountApprovedBy?: Types.ObjectId;
+  /** A same-day void (manager PIN): the order is cancelled and its stock goes back. voidShift is the shift whose drawer paid the cash back. */
+  voidedAt?: Date;
+  voidedBy?: Types.ObjectId;
+  voidApprovedBy?: Types.ObjectId;
+  voidReason?: string;
+  voidShift?: Types.ObjectId;
+  /** The compare-and-set counter of counter refunds: one refund at a time per sale. */
+  posRefundRevision?: number;
+  paymentMethod?: OrderPaymentMethod | PosOrderPaymentMethod | null;
   customerName?: string | null;
   /** E.164 for storefront orders. Older orders may hold a local format. */
   phone?: string | null;
@@ -227,7 +281,52 @@ const OrderSchema = new Schema<IOrder>(
       enum: [...ORDER_STATUSES],
       default: 'pending',
     },
-    paymentMethod: { type: String, enum: [...ORDER_PAYMENT_METHODS], default: undefined },
+    channel: { type: String, enum: [...ORDER_CHANNEL_VALUES], default: undefined },
+    posShift: { type: Schema.Types.ObjectId, ref: 'PosShift', default: undefined },
+    // Sprint 10 (S10-B3): the counter sale. No defaults: an online order has none of these.
+    receiptNumber: { type: String, trim: true, maxlength: 40 },
+    posRegister: { type: String, trim: true, maxlength: 40 },
+    posCashier: { type: Schema.Types.ObjectId },
+    posPayments: {
+      type: [
+        new Schema<IPosOrderPayment>(
+          {
+            method: { type: String, required: true, enum: [...POS_ORDER_PAYMENT_METHODS] },
+            amount: { type: Number, required: true, min: 1, validate: { validator: Number.isInteger, message: 'must be whole rupees' } },
+          },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
+    posPaid: { type: Number, min: 0, validate: { validator: Number.isInteger, message: 'must be whole rupees' } },
+    posChange: { type: Number, min: 0, validate: { validator: Number.isInteger, message: 'must be whole rupees' } },
+    posCashNet: { type: Number, min: 0, validate: { validator: Number.isInteger, message: 'must be whole rupees' } },
+    posReceipt: {
+      type: new Schema<IPosReceiptSnapshot>(
+        {
+          storeName: { type: String, required: true, maxlength: 120 },
+          header: { type: String, maxlength: 200, default: null },
+          footer: { type: String, maxlength: 200, default: null },
+          cashierName: { type: String, required: true, maxlength: 120 },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
+    posDiscountApprovedBy: { type: Schema.Types.ObjectId },
+    voidedAt: { type: Date },
+    voidedBy: { type: Schema.Types.ObjectId },
+    voidApprovedBy: { type: Schema.Types.ObjectId },
+    voidReason: { type: String, trim: true, maxlength: 200 },
+    voidShift: { type: Schema.Types.ObjectId },
+    posRefundRevision: { type: Number, min: 0 },
+    paymentMethod: {
+      type: String,
+      enum: [...new Set<string>([...ORDER_PAYMENT_METHODS, ...POS_ORDER_PAYMENT_METHODS])],
+      default: undefined,
+      validate: { validator: paymentMethodFitsChannel, message: 'this payment method does not belong to the order channel' },
+    },
     customerName: { type: String, trim: true, maxlength: 80, default: null },
     phone: { type: String, trim: true, maxlength: 32, default: null },
     // No default: an order with no normalizable phone has no key, and the backfill filter looks for it to be absent.
@@ -330,6 +429,11 @@ OrderSchema.index({ store: 1, customerName: 1 });
 OrderSchema.index({ store: 1, phoneKey: 1 });
 // Sprint 5 EP-11: the "waiting for confirmation" list and its dashboard count. Not unique, so building it cannot fail on data.
 OrderSchema.index({ store: 1, confirmationStatus: 1, createdAt: -1 });
+// Sprint 10 (EP-34.US02.T04): the cash sales of one POS shift (expected cash at close). PARTIAL: online orders have no shift and are not in it.
+OrderSchema.index({ store: 1, posShift: 1 }, { name: 'store_posShift', partialFilterExpression: { posShift: { $exists: true } } });
+// Sprint 10 (S10-B3): a receipt number is unique in a store (partial: online orders have none); the voids paid out of a shift's drawer.
+OrderSchema.index({ store: 1, receiptNumber: 1 }, { unique: true, name: 'store_receiptNumber_unique', partialFilterExpression: { receiptNumber: { $type: 'string' } } });
+OrderSchema.index({ store: 1, voidShift: 1 }, { name: 'store_voidShift', partialFilterExpression: { voidShift: { $exists: true } } });
 
 export const Order: Model<IOrder> =
   (mongoose.models.Order as Model<IOrder> | undefined) ?? mongoose.model<IOrder>('Order', OrderSchema);

@@ -435,3 +435,50 @@ export const { mobilePushTokenRequestSchema, mobilePushSettingsUpdateSchema, MOB
 
 // Sprint 8 (S8-B7): the sales report and the platform traffic.
 export const { salesReportQuerySchema, SALES_REPORT_COLUMNS, SALES_REPORT_MAX_DAYS, SALES_REPORT_ROW_CAP, ADMIN_TRAFFIC_DAYS } = contracts;
+
+// Sprint 10 (EP-34, D-121): sales channels of products and orders, POS payment methods.
+export const {
+  DEFAULT_PRODUCT_CHANNELS,
+  ONLINE_CHANNEL_FILTER,
+  POS_CHANNEL_FILTER,
+  POS_PAYMENT_METHODS,
+  isSoldAtPos,
+  isSoldOnline,
+  orderChannelOf,
+  paymentMethodFitsChannel,
+  productChannelsOf,
+  productChannelsSchema,
+} = contracts;
+
+// Sprint 10 (EP-34.US02, D-124): cashier settings, manager PIN and cash shifts.
+export const {
+  DEFAULT_POS_SETTINGS,
+  POS_ERROR_CODES,
+  POS_SETTINGS_KEYS,
+  managerPinSetRequestSchema,
+  posShiftCloseRequestSchema,
+  posShiftOpenRequestSchema,
+  resolvePosSettings,
+  shiftCashSummary,
+} = contracts;
+
+// Sprint 10 (S10-B3, EP-34.US03): counter sales, receipts, voids and refunds.
+export const {
+  ORDER_CHANNEL_PAYMENT_LABELS,
+  POS_PAYMENT_PROBLEM_MESSAGES,
+  POS_SALE_ERROR_CODES,
+  formatReceiptNumber,
+  pakistanDayOf,
+  posDiscountAmount,
+  posDiscountNeedsApproval,
+  posPaymentSummary,
+  posReceiptText,
+  posRefundRequestSchema,
+  posSaleRequestSchema,
+  posVoidRequestSchema,
+  posWhatsappUrl,
+  registerCodeOf,
+} = contracts;
+
+// Sprint 10 (S10-B4, EP-34.US04): the counter screen's search.
+export const { POS_SEARCH_LIMIT, POS_SEARCH_MAX } = contracts;
