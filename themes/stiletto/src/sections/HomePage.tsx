@@ -9,7 +9,6 @@ import type { VideoStoryProps } from "../types/components/misc/VideoStory";
 import type { TestimonialsProps } from "../types/components/misc/Testimonials";
 import type { FeatureItem } from "../types/components/misc/Features";
 import type { FooterConfig } from "../types/components/footer/Footer";
-import type { PromoBannerProps } from "../types/components/promo-banner/PromoBanner";
 import type { ProductShowcaseBanner } from "../types/components/showcase/ProductShowcase";
 import {
   CategoryCarousel,
@@ -19,7 +18,6 @@ import {
   Marquee,
   Philosophy,
   ProductShowcase,
-  PromoBanner,
   Testimonials,
   VideoStory,
   Features,
@@ -27,6 +25,7 @@ import {
 } from "../components";
 import { productMatchesCategory } from "../shared/lib/productCategoryMatch";
 import { paths } from "../adapters/paths";
+import { EmptyShelves } from "../components/misc/EmptyShelves";
 
 // ============================================================================
 // HomePage — Stiletto theme's home page composition.
@@ -54,18 +53,19 @@ export interface HomePageProps {
   homeConfig: {
     hero: HeroProps;
     marquee: string[];
-    philosophy: PhilosophyProps;
-    videoStory: VideoStoryProps;
+    philosophy: PhilosophyProps | null;
+    videoStory: VideoStoryProps | null;
   };
   testimonials: TestimonialsProps;
   featuresConfig: FeatureItem[];
   footerConfig: FooterConfig;
-  promoBanner: PromoBannerProps;
   productShowcase: {
-    banner: ProductShowcaseBanner;
+    banner: ProductShowcaseBanner | null;
   };
   /** Sprint 7 (S7-B7): the sections the seller switched on. Absent means all on (the theme demo and older callers). */
   sections?: { featured: boolean; categories: boolean; reviews: boolean; blog: boolean };
+  /** S11-B9d1: the products the seller marked to feature. */
+  picks?: NormalizedProduct[];
 }
 
 export function HomePage({
@@ -76,11 +76,16 @@ export function HomePage({
   testimonials,
   featuresConfig,
   footerConfig,
-  promoBanner,
   productShowcase,
   sections,
+  picks = [],
 }: HomePageProps) {
   const { hero, marquee, philosophy, videoStory } = homeConfig;
+  // Only tabs with something in them; a category with no product of its own gets no tab.
+  const featuredTabs = [
+    ...(picks.length > 0 ? [{ label: "Featured", products: picks }] : []),
+    ...categories.map((cat) => ({ label: cat.title, products: products.filter((p) => productMatchesCategory(p, cat)) })),
+  ].filter((tab) => tab.products.length > 0);
   const show = { featured: true, categories: true, reviews: true, ...sections };
 
   return (
@@ -98,30 +103,26 @@ export function HomePage({
       <main className="relative w-full">
         <Hero {...hero} />
         <Marquee messages={marquee} />
-        <Philosophy {...philosophy} />
+        {philosophy ? <Philosophy {...philosophy} /> : null}
 
         <div className="w-full h-4 md:h-5 bg-[var(--separator-bg)] border-t border-[var(--separator-border)]" />
 
-        {show.categories && <CategoryCarousel title="Shop by Category" items={categories} />}
+        {/* S11-VERIFY: a section with nothing to show is left out (D-130), and a store with no products says so plainly. */}
+        {products.length === 0 ? <EmptyShelves /> : null}
 
-        {/* <div className="w-full h-4 md:h-5 bg-[var(--separator-bg)] border-t border-[var(--separator-border)]" />
-        <PromoBanner {...promoBanner} />
-        <div className="w-full h-4 md:h-5 bg-[var(--separator-bg)] border-t border-[var(--separator-border)]" /> */}
+        {show.categories && categories.length > 0 && <CategoryCarousel title="Shop by Category" items={categories} />}
 
-        <ProductShowcase banner={productShowcase.banner} products={products} />
+        {productShowcase.banner || products.length > 0 ? <ProductShowcase banner={productShowcase.banner} products={products} /> : null}
 
         <div className="w-full h-4 md:h-5 bg-[var(--separator-bg)] border-t border-[var(--separator-border)]" />
 
-        {show.featured && (
+        {show.featured && featuredTabs.length > 0 && (
           <>
           <FeaturedEdit
             title="Featured Products"
             buttonText="View All"
             buttonLink={paths.catalog}
-            tabs={categories.map((cat) => ({
-              label: cat.title,
-              products: products.filter((p) => productMatchesCategory(p, cat)),
-            }))}
+            tabs={featuredTabs}
           />
 
           <div className="w-full h-4 md:h-5 bg-[var(--separator-bg)] border-t border-[var(--separator-border)]" />
@@ -129,7 +130,7 @@ export function HomePage({
         )}
 
         {show.reviews && <Testimonials {...testimonials} />}
-        <VideoStory {...videoStory} />
+        {videoStory ? <VideoStory {...videoStory} /> : null}
         <Features data={featuresConfig} />
         <Footer config={footerConfig} />
       </main>

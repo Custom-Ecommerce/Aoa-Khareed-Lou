@@ -8,7 +8,7 @@ import { ViewAllLink } from "@/components/shared/view-all-link";
 import { ThemeDeviceStack } from "@/components/marketing/themes/theme-device-stack";
 import { toThemeItem } from "@/content/marketing/themes";
 import { buildPageMetadata } from "@/lib/seo";
-import { getSellerPortalUrl, getThemeDemoUrl } from "@/lib/urls";
+import { getSellerPortalUrl } from "@/lib/urls";
 
 export function generateStaticParams() {
   return THEME_SLUGS.map((slug) => ({ slug }));
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const theme = toThemeItem(entry);
   return buildPageMetadata({
     title: `${theme.name} theme`,
-    description: `${theme.name} is a ${theme.tier} theme for Markazify stores. ${theme.description} Open the live demo on your phone, then use it for your own store.`,
+    description: `${theme.name} is a ${theme.tier} theme for Markazify stores. ${theme.description} See how it looks, then use it for your own store.`,
     path: `/themes/${theme.id}`,
   });
 }
@@ -33,7 +33,7 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
   if (!entry || entry.status === "archived" || entry.hiddenFromSellers === true) notFound();
 
   const theme = toThemeItem(entry);
-  const tierLabel = theme.comingSoon ? "Coming soon" : theme.tier === "free" ? "Free" : "Premium";
+  const tierLabel = theme.comingSoon ? "Coming soon" : "Free";
 
   return (
     <Container className="grid items-center gap-12 pb-(--section-y) pt-12 md:pt-16 lg:grid-cols-2 lg:gap-16">
@@ -50,12 +50,6 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button asChild size="xl" className="rounded-full shadow-none">
             <a href={getSellerPortalUrl("signup")}>Use this theme</a>
-          </Button>
-          <Button asChild variant="outline" size="xl" className="rounded-full shadow-none">
-            <a href={getThemeDemoUrl(theme.id)} target="_blank" rel="noopener noreferrer">
-              Live demo
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
           </Button>
         </div>
         )}
