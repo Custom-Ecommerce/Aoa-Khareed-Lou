@@ -46,7 +46,7 @@ export const SCAN_ROOTS = [
   // Sprint 15 phase 3: the verified copy the marketing site falls back to. The admin-managed content itself is checked when it is published (claim-rules in the admin backend).
   'packages/contracts/src/site-content-seed.ts',
 ];
-const SKIP_DIRS = new Set(['node_modules', '.next', 'test', 'tests', '__tests__', 'REDESIGNSCRIPTS']);
+const SKIP_DIRS = new Set(['node_modules', '.next', 'test', 'tests', '__tests__']);
 const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js', '.jsx']);
 
 // Sprint 15 phase 3: the rules live in @markaz/contracts (src/claim-rules.ts), because the admin backend runs the same rules on the text an admin types into

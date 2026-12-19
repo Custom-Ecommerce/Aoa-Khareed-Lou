@@ -1,6 +1,6 @@
 # AoaKhareedLou setup
 
-A pnpm + turbo monorepo: five Next.js apps, shared packages and two storefront themes.
+A pnpm + turbo monorepo: five Next.js apps, shared packages and four storefront themes.
 
 | App | Folder | Package | Port |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ A pnpm + turbo monorepo: five Next.js apps, shared packages and two storefront t
 | Admin frontend (operator console) | `apps/admin/frontend` | `@markaz/admin-frontend` | 4020 |
 
 Shared code is in `packages/*` (auth, contracts, db-schemas, billing, platform-kit, storefront-data, sync-core and others).
-The theme is in `themes/stiletto` (Sprint 11, D-127: the three old themes were removed; every theme is on every plan).
+The four store themes are in `themes/`: Stiletto (the default), Milli, Rang and Noor. Sprint 11 (D-127) removed the three old themes; every theme is on every plan.
 
 ## 1. Install
 
@@ -200,8 +200,8 @@ domain that is already verified (a live shop is never switched off silently); th
 
 ### Themes (Sprint 7, S7-B7)
 
-**What a seller sees.** Only Stiletto (D-115). The Theme tab lists the themes in `listSellerThemes()` (installed, available, not hidden), a preview button for the saved
-look, and a "Customise the look" editor for Stiletto. farooq is "coming soon". Sprint 11 (D-127) removed the three old themes completely; a store that still holds one of
+**What a seller sees.** Stiletto, Milli, Rang and Noor. The Online store page lists the themes in `listSellerThemes()` (installed, available, not hidden), with a preview of the saved
+look and an Appearance section for colours, fonts and the words on the home page. farooq is "coming soon". Sprint 11 (D-127) removed the three old themes completely; a store that still holds one of
 their slugs is an unknown theme: the storefront and the theme API render it with Stiletto (never a 500 or a blank page) until the migration in section 5 moves it.
 
 **What a seller may change in Stiletto** (store settings group `themeConfig`, stored in `store.storefront.themeConfig`, one live version, saved with one PATCH):
@@ -227,12 +227,12 @@ document written before Sprint 11 may still carry `limits.premiumThemes`; it kee
 
 **Adding a theme later: checklist.**
 1. Manifest entry in `packages/platform-kit/src/themes/manifest.ts` (slug, label, `tier: "free"`, `status`, `installed: true`, `supportsCardCheckout`, `previewImage`). The tier is not a plan gate.
-2. The theme package `themes/<slug>` (contract `@markaz/storefront-theme-kit`), listed in `apps/storefront/package.json` and the loader map in `apps/storefront/lib/themes.ts`. Give the package a
+2. The theme package `themes/<slug>` (contract `@markaz/storefront-theme-kit`), registered in the six storefront places (root README, "How a theme is registered"). Give the package a
    `test` script (see `themes/stiletto/test/run-checks.mjs`) so its checks run in `pnpm test` (CO-101).
 3. Its config schema: add the fields it lets sellers change to `packages/contracts/src/theme-config.ts` (or a sibling file) with the same rules: hex colours, font NAMES from a whitelist,
    plain text, safe links, media ids of the store; keep the update schema strict; add the group to `SETTINGS_GROUPS` (`apps/seller/frontend/lib/settings-groups.ts`) and the writer
    in `apps/seller/backend/src/lib/store-settings.ts`. Register any image the config holds in `lib/media-usage.ts`.
-4. A preview image `public/theme-previews/<slug>.svg` and the gallery data; check `/demo/<slug>` renders with the DEFAULT config (a demo has no config).
+4. A preview image `public/theme-previews/<slug>.svg` and the gallery data; check the theme in the Theme Lab (section 15) with the DEFAULT config; the public `/demo/<slug>` pages were removed (S11-B9d1).
 5. Tests: contracts (valid, invalid, injection), the theme's `*.check.ts` and the seller route test.
 
 ### Removed in Sprint 4

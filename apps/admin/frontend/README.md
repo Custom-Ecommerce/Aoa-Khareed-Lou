@@ -7,24 +7,20 @@ admin backend only through its HTTP API, over the same-origin routes in app/api.
 
     pnpm --filter @markaz/admin-frontend dev          (port 4020)
 
-Set ADMIN_BACKEND_API_URL (see .env.example). Create the first operator with the create-admin script in apps/admin-portal.
+Set ADMIN_BACKEND_API_URL (see .env.example). Create the first operator with the create-admin script of the admin backend
+(pnpm --filter @markaz/admin-backend-next create-admin).
 
-## Theming: one file
+## Theming
 
-Every colour, radius, font, and shadow is a CSS variable in app/globals.css. To re-brand the console, change
---brand-accent (and its dark value) in that file. Nothing else changes. Components use semantic utilities
-(bg-primary, text-muted-foreground) and never colour values.
+Colours, radius, shadows and fonts are the shared platform tokens in packages/design-tokens (app/globals.css imports css/portal.css). Do not add
+colour values here. Components use semantic utilities (bg-primary, text-muted-foreground).
 
-Two checks keep it that way, and both run in pnpm test:
+Checks that keep it that way:
 
-- check:tokens fails on any colour literal (hex, rgb, oklch, a Tailwind palette class, bg-white and similar) outside globals.css.
-- the contrast test checks every foreground and background token pair, light and dark, at WCAG 4.5:1.
+- test/token-rules.test.ts fails on a colour literal (hex, rgb, oklch, a Tailwind palette class, bg-white and similar) outside app/globals.css.
+- test/contrast.test.ts fails if the console declares its own colour block instead of the shared tokens. Contrast itself is checked by pnpm check:contrast.
 
-## Phases
+## What is in it
 
-AF0 foundation: sign-in, session proxy, shell, tokens.
-AF1 stores and governance: store list, store detail, suspend and activate with a mandatory reason.
-AF2 operations: sellers, sync outbox health, the audit log, the commission ledger with store rates, and the subscription plans, all read only.
-AF3 catalogue: categories, with create, edit, and delete.
-AF4 settings and overview (this phase, and the last): the platform settings form (default commission rate, stores per seller, Stripe note) with a mandatory reason, and the live overview (store, seller, ledger, and sync tiles) at the console home.
-Every navigation item is a live page.
+The menu is components/dashboard/nav-config.ts: operations (stores, products, reviews, orders, sellers, support, contact, site content), commerce
+(subscriptions, commission, referrals) and platform (sync, audit log, settings).
