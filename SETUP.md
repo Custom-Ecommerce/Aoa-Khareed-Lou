@@ -227,12 +227,12 @@ document written before Sprint 11 may still carry `limits.premiumThemes`; it kee
 
 **Adding a theme later: checklist.**
 1. Manifest entry in `packages/platform-kit/src/themes/manifest.ts` (slug, label, `tier: "free"`, `status`, `installed: true`, `supportsCardCheckout`, `previewImage`). The tier is not a plan gate.
-2. The theme package `themes/<slug>` (contract `@markaz/storefront-theme-kit`), listed in `apps/storefront/package.json` and the loader map in `apps/storefront/lib/themes.ts`. Give the package a
+2. The theme package `themes/<slug>` (contract `@markaz/storefront-theme-kit`), registered in the six storefront places (root README, "How a theme is registered"). Give the package a
    `test` script (see `themes/stiletto/test/run-checks.mjs`) so its checks run in `pnpm test` (CO-101).
 3. Its config schema: add the fields it lets sellers change to `packages/contracts/src/theme-config.ts` (or a sibling file) with the same rules: hex colours, font NAMES from a whitelist,
    plain text, safe links, media ids of the store; keep the update schema strict; add the group to `SETTINGS_GROUPS` (`apps/seller/frontend/lib/settings-groups.ts`) and the writer
    in `apps/seller/backend/src/lib/store-settings.ts`. Register any image the config holds in `lib/media-usage.ts`.
-4. A preview image `public/theme-previews/<slug>.svg` and the gallery data; check `/demo/<slug>` renders with the DEFAULT config (a demo has no config).
+4. A preview image `public/theme-previews/<slug>.svg` and the gallery data; check the theme in the Theme Lab (section 15) with the DEFAULT config; the public `/demo/<slug>` pages were removed (S11-B9d1).
 5. Tests: contracts (valid, invalid, injection), the theme's `*.check.ts` and the seller route test.
 
 ### Removed in Sprint 4
