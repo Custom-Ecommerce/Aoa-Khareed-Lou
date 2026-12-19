@@ -1,0 +1,3 @@
+SPRINT 12 - WEB CACHING LAYER - PROGRESS
+2026-12-19  Plan approved by owner (60 s storefront freshness, all pages via wrapper, stop after B1). B1 prompt written, not yet run.
+2026-12-19  S12-B1 done (measure and design, read-only): reports/S12-B1_REPORT.md. Estimate 31 points (not 20), 4 platform purge gaps. WAITING for owner approval and decisions D1-D4 before B2.
