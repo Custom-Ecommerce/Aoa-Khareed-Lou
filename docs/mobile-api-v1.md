@@ -8,6 +8,8 @@ For the developer of the two Android apps. The seller app talks to the seller ba
 >
 > The public address of this API (its own host or path behind a gateway) is **not decided** yet; today it is the backend's own address.
 
+**Off by default (CO-195).** Each backend answers 404 to every mobile route unless its environment has `MOBILE_API_ENABLED=true`. Set it on the seller and the admin backend (for local app work too).
+
 ## Every request
 
 | Header | Value |

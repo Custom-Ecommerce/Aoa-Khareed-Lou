@@ -11,6 +11,9 @@ import type { PushDeps, PushMessage } from '@markaz/notifications';
 
 // Sprint 9 (EP-31.US02.T01, T02): the push token and switch routes, and the seller backend's push events with fake models and a fake push service.
 
+// The mobile API is off by default (MOBILE_API_ENABLED); these tests are about the routes with it on.
+process.env.MOBILE_API_ENABLED = 'true';
+
 const SECRET = 'p'.repeat(40);
 const SELLER = '65a000000000000000000001';
 const MEMBER = '65a000000000000000000002';

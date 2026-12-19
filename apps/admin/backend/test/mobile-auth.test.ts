@@ -13,6 +13,9 @@ import { pushSyncFailure, setAdminPushDeps } from '@/lib/push';
 // Sprint 9 (EP-31.US01.T06 to T09): the admin phone sign-in, the TOTP second factor, the version gate and the audit lines. Models are stubbed; devices,
 // second factors and limits live in memory.
 
+// The mobile API is off by default (MOBILE_API_ENABLED); these tests are about the routes with it on.
+process.env.MOBILE_API_ENABLED = 'true';
+
 const SECRET = 'a'.repeat(40);
 const OWNER = '65a000000000000000000001';
 const OPERATOR = '65a000000000000000000002';
@@ -444,4 +447,17 @@ test('a payment decision, a ticket reply and an order view from a phone are audi
     Object.assign(supportSteps, { reply: saved.reply });
     Object.assign(orderSteps, { detail: saved.detail });
   }
+});
+
+// Sprint 15 phase 11 (CO-195): the switch with a real sign-in (every route with it off and on: mobile-switch.test.ts).
+test('MOBILE_API_ENABLED off: a correct password is 404 and creates no device; on again, enrolment and sign-in work', async () => {
+  process.env.MOBILE_API_ENABLED = 'false';
+  try {
+    assert.equal((await login()).status, 404);
+    assert.equal(devices.rows.length, 0);
+  } finally {
+    process.env.MOBILE_API_ENABLED = 'true';
+  }
+  await enrol();
+  assert.equal(devices.rows.length, 1);
 });

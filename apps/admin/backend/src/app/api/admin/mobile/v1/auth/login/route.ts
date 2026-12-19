@@ -4,6 +4,7 @@ import { AdminHttpError, errorResponse, requireAdminSecret, requireDatabase, ADM
 import { adminMobileDeps, auditAdminMobile, requireAdminAppVersion } from '@/lib/mobile-auth';
 import { checkSecondFactor, mobileAdminLoginRequestSchema } from '@/lib/mobile-login';
 import { User, adminCapabilities, effectiveAdminLevel, sessionTokenVersion, startMobileSession, verifySession } from '@/lib/workspace';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,8 @@ export const dynamic = 'force-dynamic';
  *   409 TOTP_RESET_REQUIRED   426 UPGRADE_REQUIRED   429 with Retry-After
  */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const secret = requireAdminSecret();
     const body = await readAdminBody(request, mobileAdminLoginRequestSchema);

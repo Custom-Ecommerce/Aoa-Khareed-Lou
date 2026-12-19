@@ -3,12 +3,15 @@ import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { mobileDatabase, mobileError, mobileJson, requireSellerApp } from '@/lib/mobile-api';
 import { alertFilterFor, unreadCount } from '@/lib/seller-alerts';
 import { assertCan, SellerAlert } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** POST /api/mobile/v1/alerts/read-all (x-store-id required): every unread alert this role sees, in one write.   200 { marked, unread }   401   403 */
 export async function POST(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'update', 'sellerAlerts', ['readAt']);

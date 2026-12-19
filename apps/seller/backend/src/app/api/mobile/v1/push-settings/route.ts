@@ -8,6 +8,7 @@ import { unwrapCjs } from '@/lib/cjs';
 import { MOBILE_SELLER_PUSH_KINDS, mobilePushSettingsUpdateSchema } from '@/lib/contracts';
 import { HttpError, handleRouteError } from '@/lib/http';
 import { assertCan, User } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
 
@@ -19,6 +20,8 @@ const answer = (prefs: unknown): Response =>
 
 /** GET /api/mobile/v1/push-settings (EP-31.US02.T02): the caller's own push switches. 200 { muted, mutedKinds, kinds }. */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await authenticate(request);
     if (ctx.role !== 'seller') throw new HttpError(403, 'Only a seller account has these settings');
@@ -33,6 +36,8 @@ export async function GET(request: NextRequest): Promise<Response> {
 
 /** PATCH /api/mobile/v1/push-settings { muted?, mutedKinds?, quietHours? }: mutes everything, some kinds, or some hours of the day (Pakistan time). 200 the settings   400 { field }   401   403 */
 export async function PATCH(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await authenticate(request);
     if (ctx.role !== 'seller') throw new HttpError(403, 'Only a seller account has these settings');

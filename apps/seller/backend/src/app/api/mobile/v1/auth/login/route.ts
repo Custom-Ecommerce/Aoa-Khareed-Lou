@@ -6,6 +6,7 @@ import { mobileLoginRequestSchema } from '@/lib/contracts';
 import { handleRouteError, jsonError } from '@/lib/http';
 import { auditSellerMobile, requireSellerAppVersion, sellerMobileDeps } from '@/lib/mobile-auth';
 import { sessionTokenVersion, startMobileSession, verifySession } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,8 @@ export const dynamic = 'force-dynamic';
  *   429 with Retry-After   503 not configured / database unavailable
  */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const secret = requireSellerSecret();
     const body = await readAccountBody(request, mobileLoginRequestSchema);

@@ -6,6 +6,7 @@ import { conflictResponse, mobileDatabase, mobileError, mobileJson, mobileOrderD
 import { RevisionConflictError } from '@/lib/mobile-revision';
 import { addOrderNote } from '@/lib/order-note';
 import { assertCan, Order, ORDER_ACTIONS } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
  *   200 { order }   409 CONFLICT { current: order }   422 ORDER_NOTES_FULL or IDEMPOTENCY_KEY_REUSED   400   401   403   404
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     const { operation, collection } = ORDER_ACTIONS.note;

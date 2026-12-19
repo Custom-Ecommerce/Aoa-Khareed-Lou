@@ -5,12 +5,15 @@ import { stampOf } from '@/lib/mobile-revision';
 import { readProductListPage } from '@/lib/product-list';
 import { toSellerProductSummary } from '@/lib/products';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/mobile/v1/products?q=&status=&sort=&stock=&page=&limit= (x-store-id required). The portal's product list, at most 50 a page. */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'read', 'products');

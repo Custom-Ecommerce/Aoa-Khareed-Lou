@@ -5,6 +5,7 @@ import { HttpError } from '@/lib/http';
 import { mobileDatabase, mobileError, mobileJson, requireSellerApp } from '@/lib/mobile-api';
 import { revisionOf } from '@/lib/mobile-revision';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic';
  *   200   400 a key that is neither   401   403 a foreign store or a role without customers   404 no order of this store has that customer
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ key: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     const key = requireCustomerKey((await context.params).key);

@@ -4,6 +4,7 @@ import { AdminHttpError, adminDeviceOf, errorResponse } from '@/lib/admin-auth';
 import { ANY_ADMIN, authorizeAdmin } from '@/lib/admin-session';
 import { unwrapCjs } from '@/lib/cjs';
 import { adminMobileDeps } from '@/lib/mobile-auth';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 const contracts = unwrapCjs(contractsNs) as typeof contractsNs;
 
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
 
 /** POST /api/admin/mobile/v1/devices/push-token { token | null } (EP-31.US02.T01): the push token of THIS phone. Console sessions: 403 PHONE_ONLY. */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     await authorizeAdmin(request, ANY_ADMIN);
     const phone = adminDeviceOf(request);

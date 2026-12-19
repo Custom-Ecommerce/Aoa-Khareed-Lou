@@ -6,6 +6,7 @@ import { parseIntParam } from '@/lib/http';
 import { MOBILE_PAGE_DEFAULT, MOBILE_PAGE_MAX, mobileDatabase, mobileError, mobileJson, requireSellerApp, parseMobile } from '@/lib/mobile-api';
 import { revisionOf } from '@/lib/mobile-revision';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ export const dynamic = 'force-dynamic';
  * most 50 a page. A customer's revision is their last order.
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'read', 'customers');

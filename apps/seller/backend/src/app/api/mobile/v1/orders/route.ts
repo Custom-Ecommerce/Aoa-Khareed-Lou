@@ -5,6 +5,7 @@ import { MOBILE_PAGE_MAX, mobileDatabase, mobileError, mobileJson, mobileOrderIt
 import { readOrderListPage } from '@/lib/order-list';
 import { OrderRequestError, parseOrderListRequest } from '@/lib/orders';
 import { assertCan, ORDER_ACTIONS } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 /** The phone's payment filter. cod: anything that is not a card order. paid: the money has arrived (card paid, or cash collected). */
 const PAYMENT_CONDITIONS: Record<MobileOrderPaymentFilter, Record<string, unknown>> = {
@@ -20,6 +21,8 @@ export const dynamic = 'force-dynamic';
  * most 50 a page.   200 { docs, page, limit, totalDocs, totalPages, counts, unconfirmedCount }   400 ORDER_... or STORE_ID_REQUIRED   401   403
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, ORDER_ACTIONS.view.operation, ORDER_ACTIONS.view.collection);

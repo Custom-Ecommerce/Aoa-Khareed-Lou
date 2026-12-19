@@ -3,12 +3,15 @@ import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { HttpError } from '@/lib/http';
 import { mobileDatabase, mobileError, mobileJson, mobileOrderDetail, requireSellerApp, recordId } from '@/lib/mobile-api';
 import { assertCan, Order, ORDER_ACTIONS } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/mobile/v1/orders/:id (x-store-id required): the portal's order detail with its revision. Another store's order is a 404. */
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, ORDER_ACTIONS.view.operation, ORDER_ACTIONS.view.collection);

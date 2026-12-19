@@ -3,6 +3,7 @@ import { errorResponse, requireAdminSecret, requireDatabase } from '@/lib/admin-
 import { adminMobileDeps, auditAdminMobile, requireAdminAppVersion } from '@/lib/mobile-auth';
 import { mobileRefreshRequestSchema } from '@/lib/mobile-login';
 import { refreshMobileSession } from '@/lib/workspace';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic';
  *   400 { field }   401 SESSION_REVOKED or ACCOUNT_SUSPENDED   426 UPGRADE_REQUIRED
  */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     requireAdminSecret();
     const body = await readAdminBody(request, mobileRefreshRequestSchema);

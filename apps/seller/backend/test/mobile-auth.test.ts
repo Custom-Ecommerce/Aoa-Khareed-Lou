@@ -16,6 +16,9 @@ import { SELLER_ROLES } from '@/lib/services';
 
 // Sprint 9 (EP-31.US01.T01 to T05): the phone sign-in of the seller backend. Models are stubbed, devices and limiter use their test seams: no database.
 
+// The mobile API is off by default (MOBILE_API_ENABLED); these tests are about the routes with it on.
+process.env.MOBILE_API_ENABLED = 'true';
+
 const SECRET = 'm'.repeat(40);
 const SELLER = '65a000000000000000000001';
 const OTHER = '65a000000000000000000002';
@@ -509,4 +512,18 @@ test('a failing audit write never breaks the sign-in', async () => {
     throw new Error('audit is down');
   };
   assert.equal((await login()).status, 200);
+});
+
+// Sprint 15 phase 11 (CO-195): the switch with a real sign-in (every route with it off and on: mobile-switch.test.ts).
+test('MOBILE_API_ENABLED off: a correct sign-in is 404 and creates no device; on again, the same request signs in', async () => {
+  process.env.MOBILE_API_ENABLED = 'false';
+  try {
+    assert.equal((await login()).status, 404);
+    assert.equal(devices.rows.length, 0);
+  } finally {
+    process.env.MOBILE_API_ENABLED = 'true';
+  }
+  const res = await login();
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal(devices.rows.length, 1);
 });

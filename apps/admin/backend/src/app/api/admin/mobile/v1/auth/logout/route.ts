@@ -3,12 +3,15 @@ import { errorResponse, requireAdminSecret, requireDatabase } from '@/lib/admin-
 import { adminMobileDeps, auditAdminMobile } from '@/lib/mobile-auth';
 import { mobileLogoutRequestSchema } from '@/lib/mobile-login';
 import { endMobileSession } from '@/lib/workspace';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** POST /api/admin/mobile/v1/auth/logout   body: { refreshToken }. Ends that family; any token gets the same 200. */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     requireAdminSecret();
     const body = await readAdminBody(request, mobileLogoutRequestSchema);

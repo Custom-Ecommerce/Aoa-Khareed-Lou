@@ -4,6 +4,7 @@ import { mobileRefreshRequestSchema } from '@/lib/contracts';
 import { handleRouteError, jsonError } from '@/lib/http';
 import { auditSellerMobile, requireSellerAppVersion, sellerMobileDeps } from '@/lib/mobile-auth';
 import { refreshMobileSession } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,8 @@ export const dynamic = 'force-dynamic';
  *   400 ACCOUNT_BODY_INVALID { field }   401 SESSION_REVOKED (unknown, used, expired or revoked) or ACCOUNT_SUSPENDED: sign in again   426 UPGRADE_REQUIRED   503
  */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const body = await readAccountBody(request, mobileRefreshRequestSchema);
     // Before the token is touched: an app that must update keeps its session for after the update.

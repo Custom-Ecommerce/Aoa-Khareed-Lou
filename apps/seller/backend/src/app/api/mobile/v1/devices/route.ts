@@ -5,6 +5,7 @@ import { authenticate, mobileSessionOf } from '@/lib/auth';
 import { HttpError, handleRouteError } from '@/lib/http';
 import { sellerMobileDeps } from '@/lib/mobile-auth';
 import { activeMobileDevices } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ export const dynamic = 'force-dynamic';
  *   200 { devices: [{ id, name, platform, appVersion, lastSeenAt, createdAt, current }] }   401   403 not a seller   503
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await authenticate(request);
     if (ctx.role !== 'seller') throw new HttpError(403, 'Only a seller account has devices');

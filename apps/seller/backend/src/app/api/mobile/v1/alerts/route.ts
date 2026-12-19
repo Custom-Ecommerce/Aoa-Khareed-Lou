@@ -5,12 +5,15 @@ import { MOBILE_PAGE_DEFAULT, MOBILE_PAGE_MAX, mobileDatabase, mobileError, mobi
 import { stampOf } from '@/lib/mobile-revision';
 import { alertFilterFor, toAlertWire, unreadCount } from '@/lib/seller-alerts';
 import { assertCan, SellerAlert } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/mobile/v1/alerts?page=&limit= (x-store-id required). The bell of the portal: the kinds the role may see, newest first. */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'read', 'sellerAlerts');

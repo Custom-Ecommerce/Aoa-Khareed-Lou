@@ -2,12 +2,15 @@ import mongoose from 'mongoose';
 import { AdminHttpError, errorResponse } from '@/lib/admin-auth';
 import { ANY_ADMIN, authorizeAdmin } from '@/lib/admin-session';
 import { adminMobileDeps, auditAdminMobile } from '@/lib/mobile-auth';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** POST /api/admin/mobile/v1/devices/:id/revoke: signs one of the operator's own phones out. Another account's device is a 404. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const { userId } = await authorizeAdmin(request, ANY_ADMIN);
     const { id } = await context.params;

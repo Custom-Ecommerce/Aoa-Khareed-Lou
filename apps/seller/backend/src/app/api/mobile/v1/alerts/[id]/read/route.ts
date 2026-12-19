@@ -4,6 +4,7 @@ import { HttpError } from '@/lib/http';
 import { mobileDatabase, mobileError, mobileJson, recordId, requireSellerApp } from '@/lib/mobile-api';
 import { alertFilterFor, unreadCount } from '@/lib/seller-alerts';
 import { assertCan, SellerAlert } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic';
  * Idempotency-Key.   200 { id, unread }   401   403   404 an unknown alert, another store's, or one this role does not see
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'update', 'sellerAlerts', ['readAt']);
