@@ -17,8 +17,6 @@
     "check:classes": "node scripts/check-classes.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "check:scope": "node scripts/check-scope.mjs",
-    "baseline:capture": "node scripts/baseline-capture.mjs",
     "check:shadows": "node scripts/check-flat.mjs --strict",
     "a11y:axe": "node scripts/a11y-axe.mjs"
   },
