@@ -7,6 +7,7 @@ import { conflictResponse, mobileDatabase, mobileError, mobileJson, mobileProduc
 import { RevisionConflictError } from '@/lib/mobile-revision';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,8 @@ const DEFAULT_REASON = 'Stock count on the phone';
  * overwritten.   200 { changed, product }   409 CONFLICT { current: product }   422 VARIANT_NOT_TRACKED or IDEMPOTENCY_KEY_REUSED   400   401   403   404
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'update', 'inventory', ['stockQuantity']);

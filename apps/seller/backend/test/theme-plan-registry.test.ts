@@ -4,37 +4,18 @@ import mongoose from 'mongoose';
 import { NextRequest } from 'next/server';
 import { Media, signSession, Store, User } from '@/lib/services';
 import { SELLER_AUDIENCE } from '@/lib/accounts';
-import { PlanLimitError } from '@/lib/http';
-import { setPlanLoader, type EffectivePlan } from '../src/lib/plan';
-import { assertThemeAllowedByPlan, themeLockFlags } from '../src/lib/theme-plan';
+import { setPlanLoader } from '../src/lib/plan';
 import { findMediaUsage, listMediaFeatures } from '../src/lib/media-usage';
 import { toStorefrontStoreDto } from '../src/lib/storefront/store-dto';
 
-// S7-B7 (D-115, D-118): the plan gate of a premium theme (built and tested with a FAKE premium manifest, because none exists today), the media registry entry of
-// the theme config, the public record, and the themes list with its locked flag. Models are stubbed in memory. No database.
+// S7-B7 (D-115), S11-B1: every theme on every plan (the premium gate is removed), the media registry entry of the theme config and the public record.
+// Models are stubbed in memory. No database.
 
 const SECRET = 'x'.repeat(40);
 const USER = '65a000000000000000000001';
 const STORE = '65a000000000000000000011';
 const HERO = '65a0000000000000000c0001';
 const OTHER_STORE = '65a000000000000000000012';
-
-const FAKE = [
-  { slug: 'stiletto', tier: 'free' },
-  { slug: 'lux', tier: 'paid' },
-] as const;
-
-const planOf = (premiumThemes: boolean): EffectivePlan => ({
-  key: premiumThemes ? 'growth' : 'free',
-  name: premiumThemes ? 'Growth' : 'Free',
-  status: 'active',
-  subscribedPlanKey: premiumThemes ? 'growth' : null,
-  limits: { stores: 1, products: 10, staffSeats: 0, apiKeys: 0, customDomain: false, premiumThemes },
-  periodEnd: null,
-  graceUntil: null,
-  daysLeft: null,
-  fallbackLimits: false,
-});
 
 const StoreModel = Store as any;
 const MediaModel = Media as any;
@@ -65,44 +46,29 @@ beforeEach(() => {
 });
 afterEach(() => restore());
 
-// ------------------------------------------------------------------------------------------------------- the plan gate
+// ------------------------------------------------------------------------------------------------------- all themes on all plans
 
-test('a premium theme is refused on the Free plan with PLAN_LIMIT_REACHED (premiumThemes) and allowed on Growth', async () => {
-  setPlanLoader(async () => planOf(false));
-  await assert.rejects(
-    () => assertThemeAllowedByPlan(USER, 'lux', FAKE),
-    (err: unknown) => err instanceof PlanLimitError && err.status === 403 && err.body.code === 'PLAN_LIMIT_REACHED' && err.body.limitKind === 'premiumThemes' && err.body.plan === 'free' && /Growth/.test(err.body.upgradeHint),
-  );
-  setPlanLoader(async () => planOf(true));
-  await assertThemeAllowedByPlan(USER, 'lux', FAKE);
+test('S11-B1: the premium theme gate is gone (no theme-plan module, no plan check helper)', async () => {
+  const { existsSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  assert.equal(existsSync(fileURLToPath(new URL('../src/lib/theme-plan.ts', import.meta.url))), false);
+  const plan = (await import('../src/lib/plan')) as Record<string, unknown>;
+  assert.equal(plan.planAllowsPremiumThemes, undefined);
 });
 
-test('Stiletto (free) is never refused, on any plan, and an unknown theme is not a plan matter', async () => {
-  setPlanLoader(async () => planOf(false));
-  await assertThemeAllowedByPlan(USER, 'stiletto', FAKE);
-  await assertThemeAllowedByPlan(USER, 'stiletto');
-  await assertThemeAllowedByPlan(USER, 'no-such-theme', FAKE);
-});
-
-test('with the real manifest no installed theme is premium, so every theme a seller can choose passes on the Free plan', async () => {
+test('S11-B1: GET /api/themes on the Free plan lists every theme a seller can choose with no premium or locked flag, and never reads the plan', async () => {
   setPlanLoader(async () => {
-    throw new Error('the plan must not even be read for a free theme');
+    throw new Error('the theme list must not read the plan');
   });
-  await assertThemeAllowedByPlan(USER, 'stiletto');
-});
-
-test('the lock flags: locked only for a premium theme on a plan without premium themes', () => {
-  assert.deepEqual(themeLockFlags('lux', false, FAKE), { premium: true, locked: true });
-  assert.deepEqual(themeLockFlags('lux', true, FAKE), { premium: true, locked: false });
-  assert.deepEqual(themeLockFlags('stiletto', false, FAKE), { premium: false, locked: false });
-});
-
-test('GET /api/themes lists Stiletto only, not premium and not locked, on a Free plan', async () => {
-  setPlanLoader(async () => planOf(false));
   const res = await themesGET(new NextRequest('http://seller.test/api/themes', { headers: { authorization: 'Bearer ' + token } }));
   assert.equal(res.status, 200);
-  const { themes } = (await res.json()) as { themes: Array<{ slug: string; premium: boolean; locked: boolean }> };
-  assert.deepEqual(themes.map((theme) => [theme.slug, theme.premium, theme.locked]), [['stiletto', false, false]]);
+  const { themes } = (await res.json()) as { themes: Array<Record<string, unknown>> };
+  // S11-B9d1: all four themes are connected.
+  assert.deepEqual(themes.map((theme) => theme.slug), ['stiletto', 'milli', 'rang', 'noor']);
+  for (const theme of themes) {
+    assert.equal('premium' in theme, false, String(theme.slug));
+    assert.equal('locked' in theme, false, String(theme.slug));
+  }
 });
 
 // ------------------------------------------------------------------------------------------------------- the media registry
@@ -147,7 +113,11 @@ test('the public record carries the validated config with the defaults filled in
   const none = await toStorefrontStoreDto({ _id: STORE, slug: 'zara', name: 'Zara' });
   assert.deepEqual(none.themeConfig, {
     primaryColor: '#111111', accentColor: '#633e2b', fontFamily: 'theme', heroTitle: null, heroSubtitle: null, heroImageUrl: null, heroCtaLabel: null, heroCtaLink: null,
-    announcementText: null, announcementEnabled: true, showFeatured: true, showCategories: true, showReviews: true, showBlog: true,
+    announcementText: null, announcementEnabled: true, showFeatured: true, showCategories: true, showReviews: true, showBlog: true, colorMode: 'light', accentPreset: 'default',
+    // S11-B9a: the phone hero picture and the About switch.
+    heroImageMobileUrl: null, showAbout: true,
+    // S15 phase 10: the font pairing; a store that never chose keeps the theme's own fonts.
+    fontPairing: 'default',
   });
   const set = await toStorefrontStoreDto({ _id: STORE, slug: 'zara', name: 'Zara', storefront: { themeConfig: { primaryColor: '#abc', heroTitle: 'Eid', heroImage: HERO, showBlog: false } } });
   assert.equal(set.themeConfig!.primaryColor, '#aabbcc');
@@ -171,4 +141,24 @@ test('a stored config that fails its rules never reaches the public record: the 
   assert.equal(dto.themeConfig!.heroTitle, null);
   assert.equal(dto.themeConfig!.heroCtaLink, null);
   assert.equal(dto.themeConfig!.announcementText, null);
+});
+
+test('S11-B9a the public record sends content and a return window only when the seller saved them', async () => {
+  MediaModel.findOne = (filter: any) => ({ select: () => ({ lean: async () => (String(filter._id) === HERO && String(filter.store) === STORE ? { url: 'https://res.cloudinary.com/x/hero.png' } : null) }) });
+  const none = await toStorefrontStoreDto({ _id: STORE, slug: 'zara', name: 'Zara' });
+  assert.equal('content' in none, false);
+  assert.equal('returnWindowDays' in none.commerce, false, 'the built-in default window is never claimed');
+  assert.equal(none.commerce.freeDeliveryThreshold, null, 'no free-delivery limit is invented');
+
+  const set = await toStorefrontStoreDto({
+    _id: STORE,
+    slug: 'zara',
+    name: 'Zara',
+    storefront: { returnWindowDays: 14, content: { tagline: 'From Lahore', aboutImage: HERO, footerNote: '<b>x</b>' }, themeConfig: { heroImageMobile: HERO } },
+  });
+  assert.equal(set.commerce.returnWindowDays, 14);
+  assert.deepEqual(set.content, { tagline: 'From Lahore', faviconUrl: null, aboutTitle: null, aboutText: null, aboutImageUrl: 'https://res.cloudinary.com/x/hero.png', openingHours: null, footerNote: null });
+  assert.equal(set.themeConfig!.heroImageMobileUrl, 'https://res.cloudinary.com/x/hero.png');
+  assert.equal(JSON.stringify(set).includes(HERO), false, 'media ids stay on the seller side');
+  assert.equal('returnWindowDays' in (await toStorefrontStoreDto({ _id: STORE, slug: 'zara', name: 'Zara', storefront: { returnWindowDays: 0 } })).commerce, false);
 });

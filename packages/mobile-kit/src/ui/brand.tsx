@@ -2,11 +2,11 @@ import { View } from 'react-native';
 import { AppText } from './primitives';
 import { makeStyles } from './theme-provider';
 
-/** The web's BrandMark: the "M" on a primary tile and the Markazify wordmark. `tagline` names the app under it. */
+/** The web's BrandMark: the "M" on a primary tile and the AoaKhareedLou wordmark. `tagline` names the app under it. */
 export function BrandMark({ tagline }: { tagline?: string }) {
   const styles = useStyles();
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={tagline ? `Markazify ${tagline}` : 'Markazify'} style={styles.row}>
+    <View accessible accessibilityRole="header" accessibilityLabel={tagline ? `AoaKhareedLou ${tagline}` : 'AoaKhareedLou'} style={styles.row}>
       <View style={styles.tile}>
         <AppText variant="title" weight="semibold" tone="onPrimary">
           M
@@ -14,7 +14,7 @@ export function BrandMark({ tagline }: { tagline?: string }) {
       </View>
       <View>
         <AppText variant="title" weight="semibold">
-          Markazify
+          AoaKhareedLou
         </AppText>
         {tagline ? (
           <AppText variant="caption" tone="muted">

@@ -1,3 +1,4 @@
+import { Ban, CircleCheck, Clock, PackageCheck, PackageOpen, ThumbsUp, Truck, Undo2, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils";
  *
  * Blueprint §5.2 rules:
  *  - 5 tones only (success / warning / info / destructive / neutral).
- *    Colour alone never carries meaning: every badge has a dot.
+ *    Colour alone never carries meaning: every badge has its words, and an order or payment status has its own icon (the others a dot).
  *  - Anatomy: rounded-full pill, 8px dot, Poppins font-medium.
  *  - Background is tone/12% so it's a tint, NOT the tone colour itself
  *    (avoids contrast failures on amber/green text).
@@ -55,6 +56,15 @@ const STATUS_TONE_MAP: Record<string, StatusTone> = {
   unset: "neutral",
   returned: "neutral",
   refunded: "success",
+  // Sprint 15 phase 9: inbox messages, support tickets and abandoned carts.
+  new: "warning",
+  read: "neutral",
+  replied: "success",
+  closed: "neutral",
+  open: "warning",
+  answered: "info",
+  contacted: "info",
+  recovered: "success",
   // order payment status (EP-02): COD still to collect, and collected
   unpaid: "warning",
   collected: "success",
@@ -85,6 +95,20 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cod: "Cash on delivery",
   card: "Card",
+};
+
+/** Sprint 15 phase 5 (C3): the order and payment statuses are told apart by shape as well as by words and colour. */
+const STATUS_ICON: Record<string, LucideIcon> = {
+  pending: Clock,
+  confirmed: ThumbsUp,
+  processing: PackageOpen,
+  dispatched: Truck,
+  delivered: PackageCheck,
+  cancelled: Ban,
+  returned: Undo2,
+  unpaid: Wallet,
+  paid: CircleCheck,
+  collected: CircleCheck,
 };
 
 /** Full static class strings so Tailwind can see them. */
@@ -122,6 +146,7 @@ export function StatusBadge({ status, label: shownLabel, className }: StatusBadg
   const normalized = status?.toLowerCase().trim() || "unknown";
   const tone: StatusTone = STATUS_TONE_MAP[normalized] ?? "neutral";
   const { pill, dot } = TONE_CLASSES[tone];
+  const Icon = STATUS_ICON[normalized];
 
   // Capitalise first letter for display, preserve the rest as-is
   const label = shownLabel ?? (status ? status.charAt(0).toUpperCase() + status.slice(1) : "Unknown");
@@ -136,11 +161,11 @@ export function StatusBadge({ status, label: shownLabel, className }: StatusBadg
         className
       )}
     >
-      {/* 8px indicator dot — colour is never the only signal */}
-      <span
-        className={cn("size-2 shrink-0 rounded-full", dot)}
-        aria-hidden="true"
-      />
+      {Icon ? (
+        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <span className={cn("size-2 shrink-0 rounded-full", dot)} aria-hidden="true" />
+      )}
       {label}
     </span>
   );

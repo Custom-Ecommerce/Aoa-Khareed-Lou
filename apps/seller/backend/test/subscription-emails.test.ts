@@ -151,10 +151,10 @@ test('without a reason the email says so instead of leaving a hole', async () =>
 test('the billing link falls back to words when the portal address or the store is missing', async () => {
   assert.equal(await billingLinkFor(SELLER), 'https://seller.markazify.com/s/' + STORE + '/billing');
   delete process.env.APP_BASE_URL_SELLER;
-  assert.equal(await billingLinkFor(SELLER), 'your Markazify dashboard');
+  assert.equal(await billingLinkFor(SELLER), 'your AoaKhareedLou dashboard');
   process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
   stores = [];
-  assert.equal(await billingLinkFor(SELLER), 'your Markazify dashboard');
+  assert.equal(await billingLinkFor(SELLER), 'your AoaKhareedLou dashboard');
   await sendPaymentConfirmed(payment());
   assert.equal(outbox.length, 1, 'still sent: the link is words');
 });

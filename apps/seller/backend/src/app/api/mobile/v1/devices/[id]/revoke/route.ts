@@ -6,6 +6,7 @@ import { authenticate } from '@/lib/auth';
 import { HttpError, handleRouteError } from '@/lib/http';
 import { sellerMobileDeps } from '@/lib/mobile-auth';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
  *   200 { id, revoked: true, changed }   401   403 not a seller   404 a bad id, an unknown device or another account's device   503
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await authenticate(request);
     if (ctx.role !== 'seller') throw new HttpError(403, 'Only a seller account has devices');

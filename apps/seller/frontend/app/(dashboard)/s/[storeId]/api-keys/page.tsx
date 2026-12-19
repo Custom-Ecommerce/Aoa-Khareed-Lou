@@ -42,6 +42,7 @@ import { announcePlanLimit } from "@/lib/plan-usage";
 import { canUse } from "@/lib/role-access";
 import { storeHref } from "@/lib/store-routes";
 import { refusalFrom, type Refusal } from "@/lib/team-view";
+import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 
 /**
  * Sprint 8 (S8-B4, D-118): the store's API keys for the read-only v1 API. Owner only. Create (name and permissions), see the secret ONCE with a copy button, list,
@@ -142,18 +143,18 @@ export default function ApiKeysPage() {
 
   if (!owner) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 sm:p-6">
-        <PageHeader title="API keys" className="mb-0" />
+      <div className="flex min-w-0 flex-col gap-6">
+        <PageHeader title="API keys" />
         <p className="text-sm text-muted-foreground">Only the store owner can manage API keys.</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <PageHeader title="API keys" description="Keys let your own tools read this store's products and orders. They cannot change anything." className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="API keys" description="Keys let your own tools read this store's products and orders. They cannot change anything." />
       <p className="text-sm">
-        <a href={API_DOCS_HREF} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+        <a href={API_DOCS_HREF} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline md:min-h-0">
           Read the API documentation
         </a>
       </p>
@@ -230,9 +231,7 @@ export default function ApiKeysPage() {
             </button>
           </FormAlert>
         ) : data === null ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…
-          </p>
+          <LoadingRows label="Loading API keys" rows={3} />
         ) : data.keys.length === 0 ? (
           <p className="text-sm text-muted-foreground">No keys yet.</p>
         ) : (

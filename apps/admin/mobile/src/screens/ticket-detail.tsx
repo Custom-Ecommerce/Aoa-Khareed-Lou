@@ -87,7 +87,7 @@ export function TicketDetailScreen({ ticketId }: { ticketId: string }) {
         {ticket.messages.map((message, index) => (
           <View key={index}>
             <AppText variant="caption" tone="muted">
-              {message.from === 'admin' ? 'Markazify' : 'Seller'} · {formatDateTime(message.at)}
+              {message.from === 'admin' ? 'AoaKhareedLou' : 'Seller'} · {formatDateTime(message.at)}
             </AppText>
             <AppText>{message.text}</AppText>
           </View>

@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
+import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Surface } from "@/components/shared/Surface";
 import { tooManyAttemptsMessage } from "@/lib/retry-after";
 
-/** Sprint 4 EP-08: the card the forgot, reset and verify pages share, in the same shell and style as /login. */
-export function AccountCard({ eyebrow = "Seller Portal", title, intro, children }: { eyebrow?: string; title: string; intro?: string; children: ReactNode }) {
+/**
+ * Sprint 4 EP-08: the card the forgot, reset, verify, invitation and unsubscribe pages share, in the same shell and style as /login.
+ * Sprint 15 phase 9: the shared AuthHeading (centred h1 and intro, no all-caps eyebrow: the platform's name is in the shell's footer).
+ */
+export function AccountCard({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <AuthShell>
-      <Surface variant="clay" level={4} radius="3xl" className="w-full p-6 sm:p-8">
-        <div className="mb-6">
-          <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
-          <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
-          {intro ? <p className="mt-1 text-sm text-muted-foreground">{intro}</p> : null}
-        </div>
+      {/* Every button in the card is a 44 px target (the pages keep `w-full`; the height is the card's rule). */}
+      <Surface variant="clay" level={4} radius="3xl" className="w-full p-6 sm:p-8 [&_[data-slot=button]]:min-h-11">
+        <AuthHeading title={title} intro={intro} />
         {children}
       </Surface>
     </AuthShell>
@@ -24,7 +25,7 @@ export function FormAlert({ tone, children }: { tone: "error" | "success" | "inf
     tone === "error"
       ? "border-destructive/30 bg-destructive/10 text-destructive"
       : tone === "success"
-        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+        ? "border-success/30 bg-success/10 text-success"
         : "border-border bg-muted/50 text-foreground";
   return (
     <div role={tone === "error" ? "alert" : "status"} aria-live="polite" className={`rounded-xl border px-4 py-3 text-sm ${style}`}>

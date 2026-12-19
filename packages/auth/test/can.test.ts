@@ -11,6 +11,12 @@ assert.equal(can('seller', 'update', 'products', ['title', 'variants']), true);
 assert.equal(can('seller', 'delete', 'products'), true);
 });
 
+test('products: Sprint 10 (D-121) a seller may set where the product is live (channels), on create and update', () => {
+assert.equal(can('seller', 'create', 'products', ['title', 'channels']), true);
+assert.equal(can('seller', 'update', 'products', ['channels']), true);
+assert.equal(can('admin', 'update', 'products', ['channels']), false);
+});
+
 test('products: a seller may not write the store, the status, the demo flag or a derived field', () => {
 for (const field of ['store', 'isPublished', 'isDemo', 'minPrice', 'avgRating', 'reviewCount', 'viewCount']) {
 assert.equal(can('seller', 'create', 'products', [field]), false, field);
@@ -183,8 +189,11 @@ assert.equal(can('seller', 'update', 'categories', ['name']), true);
 assert.equal(can('seller', 'delete', 'categories'), true);
 });
 
-test('a seller may not set the store, isDemo, or banner of a category', () => {
-for (const field of ['store', 'isDemo', 'banner']) {
+// S11-B10: since S11-B9a (owner-approved B9 plan, finding 4) the seller sets the category picture (banner); the route checks it is the store's own image.
+test('a seller may not set the store or isDemo of a category, and may set its banner', () => {
+assert.equal(can('seller', 'create', 'categories', ['name', 'banner']), true);
+assert.equal(can('seller', 'update', 'categories', ['banner']), true);
+for (const field of ['store', 'isDemo']) {
 assert.equal(can('seller', 'create', 'categories', ['name', field]), false, field);
 assert.equal(can('seller', 'update', 'categories', [field]), false, field);
 }

@@ -75,6 +75,16 @@ export const ADMIN_PLATFORM_SETTINGS_WRITABLE_FIELDS = [
 'referralRewardMonths', 'referralMonthlyCap',
 // Sprint 9 (EP-31.US01.T08): the app version gate.
 'minSellerAppVersion', 'minAdminAppVersion',
+// S11-B9c (D-132): the announcement bar on seller storefronts (its own route and capability).
+'storefrontBanner',
+// Sprint 15a: the platform theme (platform.theme). Its own route and capability (settings.appearance.write, owner only).
+'platform',
+// Sprint 15 phase 5: the platform font pairing (platformFont.font). Same capability, its own route.
+'platformFont',
+// Sprint 15 phase 7: the website theme of the marketing site (websiteTheme.theme). Same capability, its own route.
+'websiteTheme',
+// Sprint 15 phase 7B: the platform's name (platformName.name). Same capability, its own route.
+'platformName',
 ] as const;
 
 // Sprint 6 EP-14 (D-118): subscription plans are data. What a seller (or the public) may read of a plan: the plan facts, never the Stripe
@@ -99,20 +109,23 @@ export const SELLER_PAYMENT_CREATABLE_FIELDS = ['planKey'] as const;
 export const SELLER_PAYMENT_WRITABLE_FIELDS = ['method', 'reference', 'proofUrl', 'status', 'claimedAt'] as const;
 export const ADMIN_PAYMENT_WRITABLE_FIELDS = ['status', 'decidedBy', 'decidedAt', 'reason', 'periodStart', 'periodEnd'] as const;
 
-// Sprint 6 (S6-B5): the safe fields of the admin's read-only orders view (adminOrdersView row below).
-export const ADMIN_ORDERS_VIEW_FIELDS = ['orderNumber', 'store', 'storeName', 'status', 'paymentMethod', 'total', 'city', 'createdAt', 'updatedAt', 'itemCount', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus'] as const;
+// Sprint 6 (S6-B5): the safe fields of the admin's read-only orders view (adminOrdersView row below). Sprint 10 (S10-B5): channel (online or pos), for the KPI
+// channel split.
+export const ADMIN_ORDERS_VIEW_FIELDS = ['orderNumber', 'store', 'storeName', 'status', 'paymentMethod', 'total', 'city', 'createdAt', 'updatedAt', 'itemCount', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus', 'channel'] as const;
 
 // What a seller may set on a category of their store. store and isDemo are never client-writable.
-export const SELLER_CATEGORY_WRITABLE_FIELDS = ['name', 'slug', 'order', 'description'] as const;
+// S11-B9a: banner, the category picture (the route checks the media is the store's own image).
+export const SELLER_CATEGORY_WRITABLE_FIELDS = ['name', 'slug', 'order', 'description', 'banner'] as const;
 
 // What an anonymous storefront may read of a category.
 export const PUBLIC_CATEGORY_READABLE_FIELDS = ['name', 'slug', 'order', 'description', 'banner'] as const;
 
 // What a seller may set on a product of their store. store, isPublished, isDemo and every derived field (minPrice,
 // ratings, counts) are never client-writable. Stock of an existing variant has its own rule: see D-034.
+// Sprint 10 (D-121): channels, where the product is live (online, pos or both).
 export const SELLER_PRODUCT_WRITABLE_FIELDS = [
 'title', 'slug', 'description', 'highlights', 'tags', 'categories', 'media', 'videos', 'options', 'variants',
-'deliveryCharge', 'isFeatured', 'hideWhenOutOfStock', 'seoTitle', 'seoDescription', 'seoImage',
+'deliveryCharge', 'isFeatured', 'hideWhenOutOfStock', 'seoTitle', 'seoDescription', 'seoImage', 'channels',
 ] as const;
 
 // What an anonymous storefront may read of a published product.
@@ -664,6 +677,28 @@ Object.assign(POLICY_MATRIX, {
     read: { actors: ['admin', 'system', 'seller'], fields: { admin: '*', system: '*', seller: '*' } },
     create: { actors: ['system', 'seller'], fields: { system: '*', seller: [...SELLER_TICKET_FIELDS] } },
     update: { actors: ['admin', 'system', 'seller'], fields: { admin: ['messages', 'status'], system: '*', seller: ['messages', 'status'] } },
+    delete: { actors: ['system'], fields: '*' },
+  },
+});
+
+// Sprint 15 phase 3: the marketing site's content. A section (siteContent) is written by the admin console (the route decides which section a level may touch:
+// content.write, and only the FAQ and support sections for customer support; publishing needs content.publish, a legal document legal.publish) and by the
+// seed script (the system actor). The public reads the published copy only (the seller backend's public route). A section is never deleted. The published versions
+// (siteContentVersions) are written when a section is published or restored; the system actor prunes the old ones.
+export const SITE_CONTENT_PUBLIC_FIELDS = ['key', 'published', 'publishedAt'] as const;
+export const ADMIN_SITE_CONTENT_WRITABLE_FIELDS = ['key', 'draft', 'published', 'revision', 'publishedVersion', 'updatedBy', 'publishedBy', 'publishedAt'] as const;
+export const ADMIN_SITE_CONTENT_VERSION_FIELDS = ['key', 'version', 'content', 'publishedBy', 'publishedAt', 'restoredFrom'] as const;
+Object.assign(POLICY_MATRIX, {
+  siteContent: {
+    read: { actors: ['admin', 'system', 'public'], fields: { admin: '*', system: '*', public: [...SITE_CONTENT_PUBLIC_FIELDS] } },
+    create: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_WRITABLE_FIELDS], system: '*' } },
+    update: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_WRITABLE_FIELDS], system: '*' } },
+    delete: { actors: [], fields: '*' },
+  },
+  siteContentVersions: {
+    read: { actors: ['admin', 'system'], fields: { admin: '*', system: '*' } },
+    create: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_VERSION_FIELDS], system: '*' } },
+    update: { actors: [], fields: '*' },
     delete: { actors: ['system'], fields: '*' },
   },
 });

@@ -32,6 +32,7 @@ import {
   MEMBER_ROLES,
   actionsFor,
   hasFreeSeat,
+  cashierSeatText,
   inviteProblems,
   memberTitle,
   refusalFrom,
@@ -42,6 +43,7 @@ import {
   type MemberRole,
   type Refusal,
 } from "@/lib/team-view";
+import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 
 type Notice = { tone: "error" | "success"; text: string; upgradeHint?: string | null } | null;
 
@@ -144,19 +146,22 @@ export default function TeamPage() {
 
   if (!owner) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 sm:p-6">
-        <PageHeader title="Team" className="mb-0" />
+      <div className="flex min-w-0 flex-col gap-6">
+        <PageHeader title="Team" />
         <p className="text-sm text-muted-foreground">Only the store owner can manage the team.</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <PageHeader title="Team" description="People who can work in this store with you. Each has their own sign-in." className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Team" description="People who can work in this store with you. Each has their own sign-in." />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-medium">{data ? seatText(data.seats) : " "}</p>
+        <div>
+          <p className="text-sm font-medium">{data ? seatText(data.seats) : " "}</p>
+          {data?.cashierSeats ? <p className="text-xs text-muted-foreground">{cashierSeatText(data.cashierSeats)}</p> : null}
+        </div>
         <Button
           className="min-h-11 w-full sm:w-auto"
           onClick={() => {
@@ -202,9 +207,7 @@ export default function TeamPage() {
             </button>
           </FormAlert>
         ) : data === null ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…
-          </p>
+          <LoadingRows label="Loading the team" rows={3} />
         ) : data.members.length === 0 ? (
           <p className="text-sm text-muted-foreground">You are the only one working in this store.</p>
         ) : (

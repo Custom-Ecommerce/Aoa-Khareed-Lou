@@ -34,7 +34,6 @@ export const FALLBACK_FREE_LIMITS: Readonly<EffectivePlanLimits> = Object.freeze
   staffSeats: 0,
   apiKeys: 0,
   customDomain: false,
-  premiumThemes: false,
 });
 
 const DAY_MS = 86_400_000;
@@ -88,8 +87,8 @@ export function limitsOfPlan(plan: PlanDoc | null | undefined): EffectivePlanLim
     products: limitOf(l.products),
     staffSeats: limitOf(l.staffSeats),
     apiKeys: limitOf(l.apiKeys),
+    // S11-B1: an old plan document may still carry premiumThemes; it is ignored (every theme is on every plan).
     customDomain: l.customDomain === true,
-    premiumThemes: l.premiumThemes === true,
   };
 }
 
@@ -232,7 +231,27 @@ export async function ownerOfStore(storeId: string): Promise<string | null> {
 // Usage
 
 /** staffSeats (S8-B2): the members of ONE store in status invited or active (a disabled member holds no seat). */
-export type PlanLimitKind = 'products' | 'stores' | 'staffSeats' | 'apiKeys';
+/** Sprint 10 (D-124): cashierSeats is its own pool of the team; see cashierSeatLimit. */
+export type PlanLimitKind = 'products' | 'stores' | 'staffSeats' | 'apiKeys' | 'cashierSeats';
+
+/**
+ * Sprint 10 (EP-34.US02.T01, D-124, ASSUMPTION TO CONFIRM): cashiers hold their own seats, apart from the staff seats, and a plan allows as many cashier seats
+ * as it allows staff seats (null = unlimited). Plans have no field of their own for it yet, so the admin plan editor is unchanged.
+ */
+export function cashierSeatLimit(limits: Pick<EffectivePlanLimits, 'staffSeats'>): number | null {
+  return limits.staffSeats;
+}
+
+/** The plan's number for a kind. */
+export function limitForKind(limits: EffectivePlanLimits, kind: PlanLimitKind): number | null {
+  if (kind === 'cashierSeats') return cashierSeatLimit(limits);
+  return limits[kind];
+}
+
+/** The seat pool of a team role: cashiers apart, every other role in the staff seats. */
+export function seatKindOfRole(role: unknown): 'staffSeats' | 'cashierSeats' {
+  return role === 'cashier' ? 'cashierSeats' : 'staffSeats';
+}
 
 /** The products that count against a plan: the store's own, not in trash, and not the sample (demo) product. */
 export function productCountFilter(storeId: string): Record<string, unknown> {
@@ -244,12 +263,19 @@ export async function countProducts(storeId: string): Promise<number> {
 }
 
 /** The members that hold a seat, and the API keys that hold a slot: the one definition, for one store or for many. */
-const HOLDS_SEAT = { status: { $in: ['invited', 'active'] } };
+const HOLDS_SEAT = { status: { $in: ['invited', 'active'] }, role: { $ne: 'cashier' } };
+/** Sprint 10: a cashier holds a cashier seat, never a staff seat. */
+const HOLDS_CASHIER_SEAT = { status: { $in: ['invited', 'active'] }, role: 'cashier' };
 const HOLDS_KEY_SLOT = { revokedAt: null };
 
-/** The seats of a store's team in use: members that are invited or active. A disabled member holds no seat. */
+/** The seats of a store's team in use: members that are invited or active. A disabled member holds no seat. Cashiers have their own seats (Sprint 10). */
 export async function countStaffSeats(storeId: string): Promise<number> {
   return StoreMember.countDocuments({ store: storeId, ...HOLDS_SEAT } as never);
+}
+
+/** Sprint 10 (D-124): the cashier seats in use: cashiers invited or active. */
+export async function countCashierSeats(storeId: string): Promise<number> {
+  return StoreMember.countDocuments({ store: storeId, ...HOLDS_CASHIER_SEAT } as never);
 }
 
 /** S8-B4: the live (not revoked) API keys of one store. A revoked key holds no slot. */
@@ -301,7 +327,7 @@ export function seatRefusalMessage(planName: string, limit: number, used: number
 
 /** The words of the upgrade hint: the cheapest plan that allows more, or a plain line when there is none. */
 export function upgradeHintFor(kind: PlanLimitKind, plan: string, used: number, candidates: readonly UpgradeCandidate[]): string {
-  const noun = kind === 'products' ? 'products' : kind === 'staffSeats' ? 'staff seats' : kind === 'apiKeys' ? 'API keys' : 'stores';
+  const noun = kind === 'products' ? 'products' : kind === 'staffSeats' ? 'staff seats' : kind === 'cashierSeats' ? 'cashier seats' : kind === 'apiKeys' ? 'API keys' : 'stores';
   const better = candidates
     .filter((candidate) => candidate.key !== plan && (candidate.limit === null || candidate.limit > used))
     .sort((a, b) => (a.priceRs ?? Number.MAX_SAFE_INTEGER) - (b.priceRs ?? Number.MAX_SAFE_INTEGER))[0];
@@ -338,7 +364,7 @@ async function upgradeCandidates(kind: PlanLimitKind): Promise<UpgradeCandidate[
     return docs.flatMap((doc) => {
       const limits = limitsOfPlan(doc);
       if (!limits) return [];
-      return [{ key: doc.key, name: doc.name, priceRs: typeof doc.priceRs === 'number' ? doc.priceRs : null, limit: limits[kind] }];
+      return [{ key: doc.key, name: doc.name, priceRs: typeof doc.priceRs === 'number' ? doc.priceRs : null, limit: limitForKind(limits, kind) }];
     });
   } catch {
     return [];
@@ -371,19 +397,21 @@ export async function assertWithinPlan(input: AssertWithinPlanInput): Promise<vo
   const adding = input.adding ?? 1;
   if (adding <= 0) return;
   const plan = await loadEffectivePlan(input.ownerId, input.now ?? new Date());
-  const limit = input.kind === 'stores' && input.limitOverride !== undefined && input.limitOverride !== null ? input.limitOverride : plan.limits[input.kind];
+  const limit = input.kind === 'stores' && input.limitOverride !== undefined && input.limitOverride !== null ? input.limitOverride : limitForKind(plan.limits, input.kind);
   if (limit === null) return;
   const used =
     input.kind === 'products'
       ? await countProducts(input.storeId ?? '')
       : input.kind === 'staffSeats'
         ? await countStaffSeats(input.storeId ?? '')
+        : input.kind === 'cashierSeats'
+          ? await countCashierSeats(input.storeId ?? '')
         : input.kind === 'apiKeys'
           ? await countApiKeys(input.storeId ?? '')
           : await countStores(input.ownerId);
   if (!planLimitExceeded({ kind: input.kind, limit, used, adding })) return;
   const upgradeHint = upgradeHintFor(input.kind, plan.key, used, await upgradeCandidates(input.kind));
-  const noun = input.kind === 'staffSeats' ? 'staff seats' : input.kind === 'apiKeys' ? 'API keys' : input.kind;
+  const noun = input.kind === 'staffSeats' ? 'staff seats' : input.kind === 'cashierSeats' ? 'cashier seats' : input.kind === 'apiKeys' ? 'API keys' : input.kind;
   throw new PlanLimitError(
     { code: 'PLAN_LIMIT_REACHED', limitKind: input.kind, limit, used, plan: plan.key, planName: plan.name, upgradeHint },
     input.kind === 'staffSeats' ? seatRefusalMessage(plan.name, limit, used) : 'Your ' + plan.name + ' plan allows ' + limit + ' ' + noun + ' and you have ' + used + '. ' + upgradeHint,
@@ -409,12 +437,6 @@ export async function assertCustomDomainAllowed(ownerId: string, now: Date = new
     { code: 'PLAN_LIMIT_REACHED', limitKind: 'customDomain', limit: 0, used: 0, plan: plan.key, upgradeHint },
     'Your ' + plan.name + ' plan does not include a custom domain. ' + upgradeHint,
   );
-}
-
-/** S7-B7 (D-118): whether the seller's effective plan includes premium themes. True where plans cannot be checked (a unit test with no connection). */
-export async function planAllowsPremiumThemes(ownerId: string, now: Date = new Date()): Promise<boolean> {
-  if (!canCheckPlans()) return true;
-  return (await loadEffectivePlan(ownerId, now)).limits.premiumThemes === true;
 }
 
 /** The store's owner, then assertWithinPlan for products. A store with no owner is not limited here (it cannot be a seller's). */

@@ -5,42 +5,50 @@ import { AlertTriangle, Sparkles } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { canUse } from "@/lib/role-access";
-import { bannerNeedsAction, bannerText, readPlanUsage, usageBars, type BarTone, type PlanUsageData } from "@/lib/plan-usage";
+import { allUsageBars, bannerNeedsAction, bannerText, readPlanUsage, usageBars, type BarTone, type PlanUsageData } from "@/lib/plan-usage";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const FILL: Record<BarTone, string> = { ok: "bg-primary", near: "bg-warning", full: "bg-warning", over: "bg-destructive" };
 
 /**
- * Sprint 6 EP-14.US02 (D-118): the plan banner with usage bars, on the dashboard and the billing page. It reads /api/dashboard/plan-usage once;
+ * Sprint 6 EP-14.US02 (D-118): the plan banner with usage bars, on the dashboard and the billing page. It reads /api/dashboard/plan-usage once, unless the page
+ * already read it on the server and passes it as `initial` (the home page does, so the banner is there from the first paint and moves nothing);
  * if that fails the banner is simply not shown (nothing else on the page depends on it). A stacked layout from 375 px up: the bars are
  * full-width rows, never side by side below the sm breakpoint.
  */
-export function PlanBanner({ compact = false }: { compact?: boolean }) {
+export function PlanBanner({ compact = false, initial = null, full = false, reserve = false }: { compact?: boolean; initial?: PlanUsageData | null; full?: boolean; reserve?: boolean }) {
   const storeFetch = useStoreFetch();
-  const [usage, setUsage] = useState<PlanUsageData | null>(null);
+  const [usage, setUsage] = useState<PlanUsageData | null>(initial);
+  // `reserve`: hold the banner's place with a skeleton until the answer is in, so a page that shows it moves nothing when it arrives.
+  const [settled, setSettled] = useState(initial !== null);
 
   // S8-B4: the plan and billing are the owner's: no other role sees the banner or asks for the usage.
   const { activeStore } = useDashboard();
   const showsBilling = canUse(activeStore.role, "billing");
 
   useEffect(() => {
-    if (!showsBilling) return;
+    if (!showsBilling || initial !== null) return;
     let cancelled = false;
     storeFetch("/api/dashboard/plan-usage")
       .then((res) => (res.ok ? res.json() : null))
       .then((body: unknown) => {
         if (!cancelled) setUsage(readPlanUsage(body));
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setSettled(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [storeFetch, showsBilling]);
+  }, [storeFetch, showsBilling, initial]);
 
+  if (showsBilling && reserve && !settled) return <Skeleton role="status" aria-label="Loading your plan" className="h-40 w-full rounded-2xl sm:h-32" />;
   if (!showsBilling || usage === null) return null;
   const text = bannerText(usage);
   const attention = bannerNeedsAction(usage.status);
-  const bars = usageBars(usage);
+  const bars = full ? allUsageBars(usage) : usageBars(usage);
 
   return (
     <section
@@ -50,7 +58,7 @@ export function PlanBanner({ compact = false }: { compact?: boolean }) {
       className={cn("rounded-2xl border p-4", attention ? "border-warning/60 bg-warning/10" : "border-border bg-card")}
     >
       <div className="flex items-start gap-3">
-        {attention ? <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden /> : <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />}
+        {attention ? <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden /> : <Sparkles className="mt-0.5 size-5 shrink-0 text-primary-ink" aria-hidden />}
         <div className="min-w-0">
           <p className="text-sm font-semibold">{text.headline}</p>
           <p className="text-sm text-muted-foreground">{text.detail}</p>
@@ -73,7 +81,7 @@ export function PlanBanner({ compact = false }: { compact?: boolean }) {
               aria-valuenow={bar.used}
               className="h-2 w-full overflow-hidden rounded-full bg-muted"
             >
-              <div className={cn("h-full rounded-full transition-[width]", FILL[bar.tone])} style={{ width: bar.percent + "%" }} />
+              <div className={cn("mz-grow h-full rounded-full", FILL[bar.tone])} style={{ width: bar.percent + "%" }} />
             </div>
           </li>
         ))}

@@ -58,8 +58,8 @@ export function StoreSwitcher() {
         render={
           <SidebarMenuButton
             size="lg"
-            aria-label="Switch store"
-            className="data-[popup-open]:bg-sidebar-accent"
+            aria-label={`Switch store, now in ${activeStore.name}`}
+            className="border border-sidebar-border group-data-[collapsible=icon]:border-0 data-[popup-open]:bg-sidebar-accent"
           />
         }
       >
@@ -76,7 +76,7 @@ export function StoreSwitcher() {
             {activeStore.slug}
           </span>
         </div>
-        <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+        <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />
       </PopoverTrigger>
 
       <PopoverContent align="start" side="bottom" sideOffset={6} className="w-72 gap-0 p-0">
@@ -91,10 +91,19 @@ export function StoreSwitcher() {
                   value={`${s.name} ${s.slug} ${s.id}`}
                   data-checked={s.id === activeStore.id}
                   onSelect={() => handleSelect(s.id)}
-                  className="gap-3"
+                  className="min-h-11 gap-3 md:min-h-9"
                 >
+                  <div
+                    className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted font-heading text-sm font-semibold text-foreground"
+                    aria-hidden="true"
+                  >
+                    {storeInitial(s.name)}
+                  </div>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium">{s.name}</span>
+                    <span className="truncate text-sm font-medium">
+                      {s.name}
+                      {s.id === activeStore.id ? <span className="sr-only"> (open now)</span> : null}
+                    </span>
                     <span className="truncate font-mono text-xs text-muted-foreground">
                       {memberRoleLabel(s.role) ? `${memberRoleLabel(s.role)} · ` : ""}
                       {s.slug}
@@ -106,8 +115,8 @@ export function StoreSwitcher() {
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup>
-              <CommandItem value="__all-stores__" onSelect={handleAllStores}>
-                <LayoutGrid />
+              <CommandItem value="__all-stores__" onSelect={handleAllStores} className="min-h-11 md:min-h-9">
+                <LayoutGrid aria-hidden="true" />
                 All stores
               </CommandItem>
             </CommandGroup>

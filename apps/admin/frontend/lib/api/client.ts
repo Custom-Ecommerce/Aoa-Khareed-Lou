@@ -1,3 +1,4 @@
+import { WEBSITE_THEME_IDS, isFontId, isThemeId, isWebsiteThemeId, type FontId, type ThemeId, type WebsiteThemeId } from "@markaz/design-tokens";
 import { adminTrafficSchema, type AdminTraffic } from "@markaz/contracts/admin-traffic";
 import { adminReferralListSchema, type AdminReferralList } from "@markaz/contracts/admin-referrals";
 import { referralStateToQuery, type ReferralListState } from "@/lib/referrals";
@@ -48,6 +49,20 @@ import {
   type AdminCommissionRates,
   type AdminSubscriptionPlanList,
 } from "@/lib/contracts";
+import { adminPlatformBannerResponseSchema } from "@/lib/contracts";
+import {
+  previewLinkParser,
+  sectionListParser,
+  sectionViewParser,
+  uploadedImageParser,
+  type Content,
+  type PreviewLink,
+  type SiteSectionList,
+  type SiteWriteResult,
+  type UploadedImage,
+} from "@/lib/site-content";
+import type { SiteSectionKey } from "@markaz/contracts";
+import type { AdminPlatformBannerResponse, PlatformBannerUpdateRequest } from "@markaz/contracts";
 import { auditStateToQuery, type AuditListState } from "@/lib/audit";
 import { sellerStateToQuery, type SellerListState } from "@/lib/sellers";
 import { syncStateToQuery, type SyncListState } from "@/lib/sync";
@@ -252,6 +267,158 @@ export function getSettings(signal?: AbortSignal): Promise<AdminPlatformSettings
 /** Changes the settings sent. The answer carries the new settings and the sync event queued for sellers, or null. */
 export function updateSettings(input: AdminSettingsUpdateRequest): Promise<AdminSettingsUpdateResponse> {
   return call("/api/settings", adminSettingsUpdateResponseSchema as Parser<AdminSettingsUpdateResponse>, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+/** S11-B9c (D-132): the platform's announcement bar on seller storefronts. */
+export function getPlatformBanner(signal?: AbortSignal): Promise<AdminPlatformBannerResponse> {
+  return call("/api/storefront-banner", adminPlatformBannerResponseSchema as Parser<AdminPlatformBannerResponse>, { signal });
+}
+
+/** Saves the whole banner with the version it was loaded at (a clash is 409) and a reason. */
+export function updatePlatformBanner(input: PlatformBannerUpdateRequest): Promise<AdminPlatformBannerResponse> {
+  return call("/api/storefront-banner", adminPlatformBannerResponseSchema as Parser<AdminPlatformBannerResponse>, { method: "PUT", body: JSON.stringify(input) });
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------ Sprint 15 phase 3: Site content
+
+const siteUrl = (key: SiteSectionKey, suffix = ""): string => "/api/site-content/" + encodeURIComponent(key) + suffix;
+
+export function listSiteSections(signal?: AbortSignal): Promise<SiteSectionList> {
+  return call("/api/site-content", sectionListParser, { signal });
+}
+
+export function getSiteSection(key: SiteSectionKey, signal?: AbortSignal): Promise<SiteWriteResult> {
+  return call(siteUrl(key), sectionViewParser, { signal });
+}
+
+/** Saves the draft. `revision` is the one the editor loaded: when someone else saved since, the answer is a 409. */
+export function saveSiteDraft(input: { key: SiteSectionKey; revision: number; content: Content }): Promise<SiteWriteResult> {
+  return call(siteUrl(input.key), sectionViewParser, { method: "PUT", body: JSON.stringify({ revision: input.revision, content: input.content }) });
+}
+
+/** Puts the saved draft live. A banned claim or a missing field is a 422 whose issues name the fields. */
+export function publishSiteSection(input: { key: SiteSectionKey; revision: number }): Promise<SiteWriteResult> {
+  return call(siteUrl(input.key, "/publish"), sectionViewParser, { method: "POST", body: JSON.stringify({ revision: input.revision }) });
+}
+
+/** Hides the section on the site again. The draft and the history stay. */
+export function unpublishSiteSection(input: { key: SiteSectionKey; revision: number }): Promise<SiteWriteResult> {
+  return call(siteUrl(input.key, "/unpublish"), sectionViewParser, { method: "POST", body: JSON.stringify({ revision: input.revision }) });
+}
+
+/** Copies an old published version into the draft. It goes live only when it is published again. */
+export function restoreSiteVersion(input: { key: SiteSectionKey; revision: number; version: number }): Promise<SiteWriteResult> {
+  return call(siteUrl(input.key, "/restore"), sectionViewParser, { method: "POST", body: JSON.stringify({ revision: input.revision, version: input.version }) });
+}
+
+/** A link to the real marketing page with the saved draft, good for 15 minutes. */
+export function createSitePreview(key: SiteSectionKey): Promise<PreviewLink> {
+  return call(siteUrl(key, "/preview"), previewLinkParser, { method: "POST", body: "{}" });
+}
+
+/** One picture to the image store. A multipart form, so the browser sets the content type. */
+export async function uploadSiteImage(file: File): Promise<UploadedImage> {
+  const form = new FormData();
+  form.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/site-content/media", { method: "POST", body: form, cache: "no-store" });
+  } catch {
+    throw new ApiError(0, "Could not reach the console. Check your connection.");
+  }
+  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!response.ok) throw new ApiError(response.status, typeof payload?.error === "string" ? payload.error : (FALLBACK[response.status] ?? "The picture could not be uploaded."));
+  const parsed = uploadedImageParser.safeParse(payload);
+  if (!parsed.success) throw new ApiError(502, "The admin service answered with an unexpected shape.");
+  return parsed.data;
+}
+
+/** One of the four Appearance settings as the page reads it: the value shown, whether it was ever saved, and who last changed it. */
+export interface AdminAppearanceSetting<T> {
+  value: T;
+  /** True when nobody has saved this setting yet (the built-in default applies). */
+  isDefault: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+/**
+ * Sprint 15 phase 7B follow-up: the whole Appearance page in one answer (Settings, Appearance): the website theme, the accent, the font pairing and the platform
+ * name, with whether this admin may change them. After a save it also says which fields changed and whether the marketing site accepted the request to refresh.
+ */
+export interface AdminPlatformAppearance {
+  canEdit: boolean;
+  websiteTheme: AdminAppearanceSetting<WebsiteThemeId>;
+  accent: AdminAppearanceSetting<ThemeId>;
+  font: AdminAppearanceSetting<FontId>;
+  platformName: AdminAppearanceSetting<string> & {
+    /** The built-in name that applies when none is saved. */
+    defaultName: string;
+  };
+  /** The read-only preview address of each website theme on the marketing site, or null when the site's address is not configured. */
+  previews: Record<WebsiteThemeId, string> | null;
+  /** Only after a save: the fields that really changed (empty when nothing differed). */
+  changed?: AppearanceField[];
+  /** Only after a save that changed something: whether the marketing site accepted the request to refresh (false: it picks the change up within a minute). */
+  revalidated?: boolean;
+}
+
+export type AppearanceField = "websiteTheme" | "accent" | "font" | "platformName";
+
+/** What one save sends: only the fields that changed. */
+export interface AppearanceChanges {
+  websiteTheme?: WebsiteThemeId;
+  accent?: ThemeId;
+  font?: FontId;
+  platformName?: string;
+}
+
+function settingOf<T>(input: unknown, valid: (value: unknown) => value is T): AdminAppearanceSetting<T> | null {
+  const v = input as Partial<AdminAppearanceSetting<unknown>> | null;
+  if (v === null || typeof v !== "object" || !valid(v.value) || typeof v.isDefault !== "boolean") return null;
+  return { value: v.value, isDefault: v.isDefault, updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null, updatedBy: typeof v.updatedBy === "string" ? v.updatedBy : null };
+}
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const platformAppearanceParser: Parser<AdminPlatformAppearance> = {
+  safeParse(input) {
+    const v = input as (Record<string, unknown> & { platformName?: { defaultName?: unknown } }) | null;
+    if (v === null || typeof v !== "object" || typeof v.canEdit !== "boolean") return { success: false };
+    const websiteTheme = settingOf(v.websiteTheme, isWebsiteThemeId);
+    const accent = settingOf(v.accent, isThemeId);
+    const font = settingOf(v.font, isFontId);
+    const name = settingOf(v.platformName, isText);
+    if (websiteTheme === null || accent === null || font === null || name === null || typeof v.platformName?.defaultName !== "string") return { success: false };
+    const raw = v.previews as Record<string, unknown> | null | undefined;
+    const previews =
+      raw !== null && typeof raw === "object" && WEBSITE_THEME_IDS.every((id) => typeof raw[id] === "string" && /^https?:\/\//.test(raw[id] as string))
+        ? (Object.fromEntries(WEBSITE_THEME_IDS.map((id) => [id, raw[id] as string])) as Record<WebsiteThemeId, string>)
+        : null;
+    const fields: AppearanceField[] = ["websiteTheme", "accent", "font", "platformName"];
+    return {
+      success: true,
+      data: {
+        canEdit: v.canEdit,
+        websiteTheme,
+        accent,
+        font,
+        platformName: { ...name, defaultName: v.platformName.defaultName },
+        previews,
+        changed: Array.isArray(v.changed) ? v.changed.filter((f): f is AppearanceField => fields.includes(f as AppearanceField)) : undefined,
+        revalidated: typeof v.revalidated === "boolean" ? v.revalidated : undefined,
+      },
+    };
+  },
+};
+
+export function getPlatformAppearance(signal?: AbortSignal): Promise<AdminPlatformAppearance> {
+  return call("/api/platform-appearance", platformAppearanceParser, { signal });
+}
+
+/** Saves the changed fields of the Appearance page in ONE request (owner level only; anyone else gets 403). All of them are saved, or none. */
+export function updatePlatformAppearance(changes: AppearanceChanges): Promise<AdminPlatformAppearance> {
+  return call("/api/platform-appearance", platformAppearanceParser, { method: "PUT", body: JSON.stringify(changes) });
 }
 
 /** The platform's headline numbers: stores, sellers, ledger totals, and outbox health, in one call. */

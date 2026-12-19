@@ -11,7 +11,6 @@ export interface PlanUsageLimits {
   staffSeats: number | null;
   apiKeys: number | null;
   customDomain: boolean;
-  premiumThemes: boolean;
 }
 
 export interface PlanUsageData {
@@ -44,7 +43,7 @@ export function readPlanUsage(body: unknown): PlanUsageData | null {
     plan: { key: r.plan.key, name: r.plan.name },
     status: r.status,
     subscribedPlanKey: typeof r.subscribedPlanKey === "string" ? r.subscribedPlanKey : null,
-    limits: { stores: l.stores, products: l.products, staffSeats: l.staffSeats, apiKeys: l.apiKeys, customDomain: l.customDomain === true, premiumThemes: l.premiumThemes === true },
+    limits: { stores: l.stores, products: l.products, staffSeats: l.staffSeats, apiKeys: l.apiKeys, customDomain: l.customDomain === true },
     used: { stores: u.stores, products: u.products, staffSeats: u.staffSeats, apiKeys: u.apiKeys },
     periodEnd: typeof r.periodEnd === "string" ? r.periodEnd : null,
     graceUntil: typeof r.graceUntil === "string" ? r.graceUntil : null,
@@ -73,6 +72,11 @@ export function usageBar(label: string, used: number, limit: number | null): Usa
   const percent = limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100));
   const tone: BarTone = used > limit ? "over" : used === limit ? "full" : percent >= 80 ? "near" : "ok";
   return { label, used, limit, percent, tone, text: used + " of " + limit };
+}
+
+/** Stores, products and staff seats: the three things a plan limits that a seller can run into. The billing page shows all three. */
+export function allUsageBars(usage: Pick<PlanUsageData, "limits" | "used">): UsageBar[] {
+  return [...usageBars(usage), usageBar("Staff seats", usage.used.staffSeats, usage.limits.staffSeats)];
 }
 
 /** The two bars the pages show. */
@@ -111,7 +115,7 @@ export function bannerNeedsAction(status: PlanStatus): boolean {
 // The upgrade hint: a refused add (403 PLAN_LIMIT_REACHED)
 
 export interface PlanLimitInfo {
-  limitKind: "products" | "stores" | "staffSeats" | "apiKeys" | null;
+  limitKind: "products" | "stores" | "staffSeats" | "apiKeys" | "cashierSeats" | null;
   limit: number | null;
   used: number | null;
   plan: string | null;
@@ -133,7 +137,7 @@ export function planLimitFrom(body: unknown): PlanLimitInfo | null {
   const number = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
   const message = typeof r.error === "string" ? r.error : typeof r.errors?.[0]?.message === "string" ? r.errors[0].message : "You have reached your plan's limit.";
   return {
-    limitKind: d.limitKind === "products" || d.limitKind === "stores" || d.limitKind === "staffSeats" || d.limitKind === "apiKeys" ? d.limitKind : null,
+    limitKind: d.limitKind === "products" || d.limitKind === "stores" || d.limitKind === "staffSeats" || d.limitKind === "apiKeys" || d.limitKind === "cashierSeats" ? d.limitKind : null,
     limit: number(d.limit),
     used: number(d.used),
     plan: typeof d.plan === "string" ? d.plan : null,
@@ -161,6 +165,7 @@ export function upgradeTitle(info: Pick<PlanLimitInfo, "limitKind">): string {
   if (info.limitKind === "stores") return "You have reached your store limit";
   if (info.limitKind === "products") return "You have reached your product limit";
   if (info.limitKind === "staffSeats") return "All your team seats are in use";
+  if (info.limitKind === "cashierSeats") return "All your cashier seats are in use";
   if (info.limitKind === "apiKeys") return "You have reached your API key limit";
   return "You have reached your plan limit";
 }
@@ -168,7 +173,7 @@ export function upgradeTitle(info: Pick<PlanLimitInfo, "limitKind">): string {
 /** "You have 10 of 10 products on the Free plan." */
 export function upgradeSummary(info: Pick<PlanLimitInfo, "limitKind" | "limit" | "used" | "plan" | "planName"> & { message?: string }): string {
   if (info.limit === null || info.used === null) return info.message ?? "";
-  const noun = info.limitKind === "stores" ? "stores" : info.limitKind === "staffSeats" ? "team seats" : info.limitKind === "apiKeys" ? "API keys" : "products";
+  const noun = info.limitKind === "stores" ? "stores" : info.limitKind === "staffSeats" ? "team seats" : info.limitKind === "cashierSeats" ? "cashier seats" : info.limitKind === "apiKeys" ? "API keys" : "products";
   return "You have " + info.used + " of " + info.limit + " " + noun + (info.planName ?? info.plan ? " on the " + (info.planName ?? info.plan) + " plan" : "") + ".";
 }
 

@@ -16,14 +16,14 @@ import {
 // Sprint 4 EP-05.US04: the wording and the query of the seller's earnings page. Pure functions.
 
 test("money is whole rupees; a negative amount keeps its sign and a signed one says + or -", () => {
-  assert.equal(formatPkr(0), "PKR 0");
-  assert.equal(formatPkr(12500), "PKR 12,500");
-  assert.equal(formatPkr(-500), "-PKR 500");
-  assert.equal(formatPkr(99.6), "PKR 100");
+  assert.equal(formatPkr(0), "Rs. 0");
+  assert.equal(formatPkr(12500), "Rs. 12,500");
+  assert.equal(formatPkr(-500), "-Rs. 500");
+  assert.equal(formatPkr(99.6), "Rs. 100");
   assert.equal(formatPkr(Number.NaN), "-");
-  assert.equal(formatSignedPkr(2000), "+PKR 2,000");
-  assert.equal(formatSignedPkr(-80), "-PKR 80");
-  assert.equal(formatSignedPkr(0), "PKR 0");
+  assert.equal(formatSignedPkr(2000), "+Rs. 2,000");
+  assert.equal(formatSignedPkr(-80), "-Rs. 80");
+  assert.equal(formatSignedPkr(0), "Rs. 0");
 });
 
 test("every ledger entry type has a label, and a reversal says what it reverses", () => {
@@ -103,24 +103,24 @@ test("a COD ledger row with no commission says so, and a COD row with a commissi
   const paid = { type: "cod_commission" as const, reversesType: null, amount: -80, rate: 4 };
   assert.equal(isNoCommissionEntry(paid), false);
   assert.equal(entryTypeText(paid), "COD commission");
-  assert.equal(entryAmountText(paid), "-PKR 80");
+  assert.equal(entryAmountText(paid), "-Rs. 80");
   const zeroReversal = { type: "reversal" as const, reversesType: "cod_commission" as const, amount: 0, rate: 0 };
   assert.equal(entryTypeText(zeroReversal), "Reversal of COD sale (no commission)");
   assert.equal(entryAmountText(zeroReversal), "No commission");
-  assert.equal(entryAmountText({ type: "reversal", reversesType: "cod_commission", amount: 20, rate: 4 }), "+PKR 20");
+  assert.equal(entryAmountText({ type: "reversal", reversesType: "cod_commission", amount: 20, rate: 4 }), "+Rs. 20");
   // a card row with an amount of 0 is NOT a COD row
   assert.equal(isNoCommissionEntry({ type: "card_commission", amount: 0, rate: 0 }), false);
-  assert.equal(entryAmountText({ type: "card_commission", reversesType: null, amount: 0, rate: 0 }), "PKR 0");
+  assert.equal(entryAmountText({ type: "card_commission", reversesType: null, amount: 0, rate: 0 }), "Rs. 0");
 });
 
 test("the COD sales line: no commission at 0 percent, the commission paid otherwise, nothing without COD sales", () => {
   const zeroRates = { gatewayRate: 4, gatewaySource: "default" as const, codRate: 0 };
-  assert.equal(codSalesLine({ orders: 3, sales: 6000, commission: 0 }, zeroRates), "Cash on delivery sales: PKR 6,000 (3 orders), no commission.");
-  assert.equal(codSalesLine({ orders: 1, sales: 2000, commission: 0 }, zeroRates), "Cash on delivery sales: PKR 2,000 (1 order), no commission.");
-  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 60 }, { ...zeroRates, codRate: 2 }), "Cash on delivery sales: PKR 3,000 (2 orders), commission PKR 60.");
-  // with a COD percent above 0 the line states the commission, even when this period's COD sales were collected while it was 0 (PKR 0)
-  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 0 }, { ...zeroRates, codRate: 2 }), "Cash on delivery sales: PKR 3,000 (2 orders), commission PKR 0.");
+  assert.equal(codSalesLine({ orders: 3, sales: 6000, commission: 0 }, zeroRates), "Cash on delivery sales: Rs. 6,000 (3 orders), no commission.");
+  assert.equal(codSalesLine({ orders: 1, sales: 2000, commission: 0 }, zeroRates), "Cash on delivery sales: Rs. 2,000 (1 order), no commission.");
+  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 60 }, { ...zeroRates, codRate: 2 }), "Cash on delivery sales: Rs. 3,000 (2 orders), commission Rs. 60.");
+  // with a COD percent above 0 the line states the commission, even when this period's COD sales were collected while it was 0 (Rs. 0)
+  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 0 }, { ...zeroRates, codRate: 2 }), "Cash on delivery sales: Rs. 3,000 (2 orders), commission Rs. 0.");
   assert.equal(codSalesLine({ orders: 0, sales: 0, commission: 0 }, zeroRates), null);
   assert.equal(codSalesLine(undefined, zeroRates), null);
-  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 0 }, null), "Cash on delivery sales: PKR 3,000 (2 orders), no commission.");
+  assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 0 }, null), "Cash on delivery sales: Rs. 3,000 (2 orders), no commission.");
 });

@@ -5,6 +5,7 @@ import { AdminHttpError, errorResponse, requireDatabase } from '@/lib/admin-auth
 import { ANY_ADMIN, authorizeAdmin } from '@/lib/admin-session';
 import { unwrapCjs } from '@/lib/cjs';
 import { User } from '@/lib/workspace';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 const contracts = unwrapCjs(contractsNs) as typeof contractsNs;
 const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
@@ -20,6 +21,8 @@ const answer = (level: string, prefs: unknown): Response =>
   );
 
 export async function GET(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const { userId, adminLevel } = await authorizeAdmin(request, ANY_ADMIN);
     await requireDatabase();
@@ -32,6 +35,8 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const { userId, adminLevel } = await authorizeAdmin(request, ANY_ADMIN);
     const body = await readAdminBody(request, contracts.mobilePushSettingsUpdateSchema);

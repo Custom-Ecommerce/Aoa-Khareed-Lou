@@ -85,7 +85,7 @@ function VerifyEmail() {
         title={state.emailChange ? "New email confirmed" : "Email verified"}
         intro={state.emailChange ? "Sign in with your new email from now on. Other devices were signed out." : "Thank you. You can put your store live once the checklist is complete."}
       >
-        <Button render={<Link href="/" />} variant="clay" size="lg" className="w-full">
+        <Button render={<Link href="/" />} size="lg" className="w-full">
           Go to your dashboard
         </Button>
       </AccountCard>
@@ -106,7 +106,7 @@ function VerifyEmail() {
       <div className="flex flex-col gap-4">
         {resend.message ? <FormAlert tone={resend.tone}>{resend.message}</FormAlert> : null}
         {state.kind !== "taken" ? (
-          <Button variant="clay" size="lg" className="w-full" onClick={sendAgain} disabled={resend.busy} aria-busy={resend.busy}>
+          <Button size="lg" className="w-full" onClick={sendAgain} disabled={resend.busy} aria-busy={resend.busy}>
             {resend.busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             Send a new verification link
           </Button>

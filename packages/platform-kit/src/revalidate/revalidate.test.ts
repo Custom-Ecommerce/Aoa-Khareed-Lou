@@ -24,14 +24,14 @@ describe("allowed revalidation tags", () => {
       storeTags.categories(STORE_ID),
       storeTags.products(STORE_ID),
       storeTags.product(STORE_ID, PRODUCT_ID),
-      storeResolveTag("molahassan"),
+      storeResolveTag("alihassan"),
     ]) {
       assert.equal(isAllowedRevalidateTag(tag), true, tag);
     }
   });
 
   it("accepts the legacy tags the backends currently emit", () => {
-    assert.equal(isAllowedRevalidateTag("stores-molahassan"), true);
+    assert.equal(isAllowedRevalidateTag("stores-alihassan"), true);
     assert.equal(isAllowedRevalidateTag(`products-${STORE_ID}`), true);
   });
 
@@ -146,5 +146,16 @@ describe("secretsMatch", () => {
     assert.equal(secretsMatch(null, "abc123"), false);
     assert.equal(secretsMatch("abc123", undefined), false);
     assert.equal(secretsMatch("", ""), false);
+  });
+});
+
+describe("Sprint 15 phase 3: the marketing site content tags", () => {
+  it("accepts the whole tag and one tag per section, and nothing that only looks like them", () => {
+    for (const tag of ["site-content", "site-content:hero", "site-content:faq", "site-content:legal-privacy", "site-content:legal-cookies"]) {
+      assert.equal(isAllowedRevalidateTag(tag), true, tag);
+    }
+    for (const tag of ["site-content:", "site-content:HERO", "site-content:a", "site-content:hero:x", "site-contents", "site-content:legal-privacy-x-y", "site-content:../x", "other:site-content"]) {
+      assert.equal(isAllowedRevalidateTag(tag), false, tag);
+    }
   });
 });

@@ -16,6 +16,9 @@ import { SELLER_ROLES } from '@/lib/services';
 
 // Sprint 9 (EP-31.US01.T01 to T05): the phone sign-in of the seller backend. Models are stubbed, devices and limiter use their test seams: no database.
 
+// The mobile API is off by default (MOBILE_API_ENABLED); these tests are about the routes with it on.
+process.env.MOBILE_API_ENABLED = 'true';
+
 const SECRET = 'm'.repeat(40);
 const SELLER = '65a000000000000000000001';
 const OTHER = '65a000000000000000000002';
@@ -395,7 +398,9 @@ test('parity: for every role and every route of the capability map, a phone is a
         const headers = { 'x-store-id': store };
         const fromWeb = await outcome(new NextRequest('http://seller.test/x', { headers: { ...headers, cookie: 'markaz-session=' + web } }), capability);
         const fromPhone = await outcome(req('/x', { method: 'GET', bearer: phone.accessToken, headers }), capability);
-        assert.equal(fromPhone, fromWeb, role + ' ' + capability + ' ' + store);
+        // Sprint 10 (D-124): the one exception to parity: a cashier is refused on a phone in its own store, for every capability (the POS is web only).
+        if (role === 'cashier' && store === STORE) assert.equal(fromPhone, 'refused:403:CASHIER_WEB_ONLY', capability);
+        else assert.equal(fromPhone, fromWeb, role + ' ' + capability + ' ' + store);
         if (store === FOREIGN) assert.equal(fromPhone, 'refused:403:', role + ' ' + capability);
         answers.set(role + ' ' + capability, store === STORE ? fromPhone : (answers.get(role + ' ' + capability) ?? ''));
       }
@@ -406,6 +411,7 @@ test('parity: for every role and every route of the capability map, a phone is a
   assert.match(answers.get('owner team.manage')!, /^ok:owner:true/);
   assert.match(answers.get('support team.manage')!, /^refused:403/);
   assert.match(answers.get('support orders.read')!, /^ok:support:false/);
+  assert.equal(answers.get('cashier products.read'), 'refused:403:CASHIER_WEB_ONLY', 'the web lets a cashier read products; the phone app does not');
 });
 
 // ------------------------------------------------------------------------------------------- limits and secrets (T05)
@@ -506,4 +512,18 @@ test('a failing audit write never breaks the sign-in', async () => {
     throw new Error('audit is down');
   };
   assert.equal((await login()).status, 200);
+});
+
+// Sprint 15 phase 11 (CO-195): the switch with a real sign-in (every route with it off and on: mobile-switch.test.ts).
+test('MOBILE_API_ENABLED off: a correct sign-in is 404 and creates no device; on again, the same request signs in', async () => {
+  process.env.MOBILE_API_ENABLED = 'false';
+  try {
+    assert.equal((await login()).status, 404);
+    assert.equal(devices.rows.length, 0);
+  } finally {
+    process.env.MOBILE_API_ENABLED = 'true';
+  }
+  const res = await login();
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal(devices.rows.length, 1);
 });

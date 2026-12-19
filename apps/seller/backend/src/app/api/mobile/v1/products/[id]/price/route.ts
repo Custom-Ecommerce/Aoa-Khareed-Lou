@@ -7,6 +7,7 @@ import { RevisionConflictError } from '@/lib/mobile-revision';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { assertCan } from '@/lib/services';
 import { setVariantPrice } from '@/lib/variant-price';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,8 @@ export const dynamic = 'force-dynamic';
  *   200 { changed, product }   409 CONFLICT { current: product }   422 INVALID_VARIANTS or IDEMPOTENCY_KEY_REUSED   400   401   403   404
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'update', 'products', ['variants']);

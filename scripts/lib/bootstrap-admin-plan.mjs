@@ -5,8 +5,10 @@ export const PLATFORM_SETTINGS_GLOBAL_TYPE = 'platformSettings';
 
 /**
  * Sprint 6 EP-14 (D-118): the two plans every platform starts with. They are DATA: an admin edits them in the console afterwards, and this
- * script never touches a plan that exists (see planBootstrap). null is unlimited. Money is whole rupees. The facts here (price, the
- * product limit, custom domain, themes) must match apps/storefront/content/marketing/pricing.ts; a test checks it.
+ * script never touches a plan that exists (see planBootstrap). null is unlimited. Money is whole rupees. The marketing site's pricing page reads
+ * these rows live (Sprint 15 phase 1, GET /api/storefront/v1/plans), so there is no second copy of the plans to keep in step. A feature line states only what the
+ * product does today: "Local payment gateways" was removed (checkout takes Cash on Delivery, and card only while the platform has card checkout switched on; there is no JazzCash or EasyPaisa gateway).
+ * S11-B1 (owner decision 2026-11-28): no premiumThemes limit; every plan lists "All themes".
  */
 export const PLAN_SEEDS = Object.freeze([
   Object.freeze({
@@ -14,8 +16,8 @@ export const PLAN_SEEDS = Object.freeze([
     name: 'Free',
     priceRs: 0,
     interval: 'month',
-    limits: Object.freeze({ stores: 1, products: 10, staffSeats: 0, apiKeys: 0, customDomain: false, premiumThemes: false }),
-    features: Object.freeze(['Up to 10 products', 'Standard themes', 'Cash on Delivery', 'Community support', 'Markazify subdomain']),
+    limits: Object.freeze({ stores: 1, products: 10, staffSeats: 0, apiKeys: 0, customDomain: false }),
+    features: Object.freeze(['Up to 10 products', 'All themes', 'Cash on Delivery', 'Community support', 'AoaKhareedLou subdomain']),
     sortOrder: 1,
   }),
   Object.freeze({
@@ -23,8 +25,8 @@ export const PLAN_SEEDS = Object.freeze([
     name: 'Growth',
     priceRs: 2500,
     interval: 'month',
-    limits: Object.freeze({ stores: 3, products: null, staffSeats: 3, apiKeys: 3, customDomain: true, premiumThemes: true }),
-    features: Object.freeze(['Unlimited products', 'Premium themes', 'Custom domain support', 'Local payment gateways', 'Priority WhatsApp support']),
+    limits: Object.freeze({ stores: 3, products: null, staffSeats: 3, apiKeys: 3, customDomain: true }),
+    features: Object.freeze(['Unlimited products', 'All themes', 'Custom domain support']),
     sortOrder: 2,
   }),
 ]);

@@ -176,14 +176,15 @@ test('the equality also holds with no orders at all', async () => {
 
 test('every pipeline starts with $match on the store and the start of the period, and may use the disk', async () => {
   await buildAnalytics(STORE, '30d', NOW);
-  assert.equal(pipelines.length, 3);
+  // Sprint 10 (S10-B5): the fourth is the channel, payment method, cashier and shift breakdown.
+  assert.equal(pipelines.length, 4);
   for (const pipeline of pipelines) {
     const match = pipeline[0]!.$match;
     assert.ok(match.store instanceof mongoose.Types.ObjectId);
     assert.equal(String(match.store), STORE);
     assert.equal(match.createdAt.$gte.toISOString(), '2026-10-27T00:00:00.000Z');
   }
-  assert.deepEqual(diskUse, [true, true, true]);
+  assert.deepEqual(diskUse, [true, true, true, true]);
   assert.deepEqual(Object.values(PERIOD_DAYS), [7, 30, 90], 'the range can never be longer than 90 days');
   assert.equal(periodStart(NOW, 90).toISOString(), '2026-08-28T00:00:00.000Z');
 });
@@ -229,6 +230,14 @@ test('the funnel with no data, one day, a divisor of 0 and a step larger than th
   assert.equal(odd.overall, 100);
 });
 
+test('Sprint 15 phase 1: the last funnel step is the real online orders when they are given, and the steps before stay counters', () => {
+  const rows = [{ visits: 7, productViews: 5, addToCart: 1, checkoutStarts: 2, orders: 16 }];
+  assert.deepEqual(funnelOf(rows).steps.map((s) => s.count), [7, 5, 1, 2, 16], 'without the argument the counter is used (unchanged)');
+  assert.deepEqual(funnelOf(rows, 1).steps.map((s) => s.count), [7, 5, 1, 2, 1]);
+  assert.equal(funnelOf(rows, 0).steps[4]!.count, 0, '0 real orders is 0, not the counter');
+  assert.equal(funnelOf(rows, -3).steps[4]!.count, 0);
+});
+
 test('the funnel and the traffic come from the counters of the period, visits filled with 0 for days without a row', async () => {
   stats = [
     { store: STORE, day: '2026-11-19', visits: 10, productViews: 4, addToCart: 2, checkoutStarts: 1, orders: 1 },
@@ -240,7 +249,10 @@ test('the funnel and the traffic come from the counters of the period, visits fi
   assert.deepEqual(out.traffic.map((d) => [d.date, d.visits]), [
     ['2026-11-19', 10], ['2026-11-20', 0], ['2026-11-21', 0], ['2026-11-22', 0], ['2026-11-23', 0], ['2026-11-24', 0], ['2026-11-25', 5],
   ]);
-  assert.deepEqual(out.funnel.steps.map((s) => s.count), [15, 4, 2, 1, 2]);
+  // The first four steps are the counters of the days; the last is the REAL online orders of the period (Sprint 15 phase 1), the same figure as the channel table.
+  const onlineOrders = out.channels.byChannel.find((row) => row.channel === 'online')!.orders;
+  assert.deepEqual(out.funnel.steps.map((s) => s.count), [15, 4, 2, 1, onlineOrders]);
+  assert.equal(onlineOrders > 0, true);
 });
 
 test('top products by views (the counters) and by orders (the order lines), joined with the name and slug of this store only', async () => {

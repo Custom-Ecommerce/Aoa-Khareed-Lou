@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Surface } from "@/components/shared/Surface";
+import { SaveBar } from "@/components/dashboard/shared/SaveBar";
 import { ContentPreview } from "@/components/dashboard/ContentPreview";
 import { MediaPickerDialog } from "@/components/dashboard/media/MediaPickerDialog";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
@@ -60,6 +61,10 @@ export function ArticleForm({ article }: { article?: Article }) {
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [conflict, setConflict] = useState(false);
   const [touched, setTouched] = useState(false);
+  // What the form held when it opened: Save is offered once something differs, and Discard goes back to it.
+  const initial = useRef<ArticleFormValues | null>(null);
+  if (initial.current === null) initial.current = values;
+  const dirty = JSON.stringify(values) !== JSON.stringify(initial.current);
 
   const problems = articleFormProblems(values);
   const errors = { ...(touched ? problems : {}), ...serverErrors };
@@ -106,7 +111,7 @@ export function ArticleForm({ article }: { article?: Article }) {
   }
 
   async function handleDelete() {
-    if (!article || !window.confirm("Delete this article? This cannot be undone.")) return;
+    if (!article || !window.confirm(`Delete the article “${article.title}”? This cannot be undone.`)) return;
     setDeleting(true);
     try {
       const res = await storeFetch(`/api/dashboard/storeArticles/${article.id}`, { method: "DELETE" });
@@ -166,9 +171,9 @@ export function ArticleForm({ article }: { article?: Article }) {
         </div>
 
         <div>
-          <Label className="mb-1">Status</Label>
+          <Label htmlFor="status" className="mb-1">Status</Label>
           <Select value={values.status} onValueChange={(v) => { if (v === "draft" || v === "published") set("status", v); }}>
-            <SelectTrigger className="min-h-11 w-full">
+            <SelectTrigger id="status" className="min-h-11 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -258,16 +263,29 @@ export function ArticleForm({ article }: { article?: Article }) {
         </div>
       </Surface>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="clay" className="min-h-11" disabled={saving || deleting}>
-          {saving ? "Saving…" : isEdit ? "Save changes" : "Create article"}
-        </Button>
-        {isEdit ? (
-          <Button type="button" variant="destructive" className="min-h-11" disabled={saving || deleting} onClick={() => void handleDelete()}>
-            {deleting ? "Deleting…" : "Delete"}
+      {isEdit ? (
+        <Surface variant="clay" level={2} className="flex flex-col gap-3 rounded-2xl border-destructive/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <h2 className="font-heading text-base font-semibold">Delete this article</h2>
+            <p className="text-sm text-muted-foreground">Removes “{article?.title}” from your blog for good. It cannot be undone.</p>
+          </div>
+          <Button type="button" variant="outline" className="h-11 text-destructive md:h-9" disabled={saving || deleting} onClick={() => void handleDelete()}>
+            {deleting ? "Deleting…" : "Delete article"}
           </Button>
-        ) : null}
-      </div>
+        </Surface>
+      ) : null}
+
+      <SaveBar
+        dirty={dirty}
+        saving={saving || deleting}
+        saveLabel={isEdit ? "Save changes" : "Create article"}
+        disabledReason={values.title.trim() === "" ? "Add a title to save." : null}
+        onDiscard={() => {
+          setValues(initial.current as ArticleFormValues);
+          setServerErrors({});
+          setTouched(false);
+        }}
+      />
 
       <MediaPickerDialog
         open={picker !== null}

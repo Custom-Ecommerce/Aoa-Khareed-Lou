@@ -6,6 +6,7 @@ import { conflictResponse, mobileDatabase, mobileError, mobileJson, mobileOrderD
 import { RevisionConflictError } from '@/lib/mobile-revision';
 import { transitionOrder } from '@/lib/order-transition';
 import { assertCan, Order, ORDER_ACTIONS } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export const dynamic = 'force-dynamic';
  *   400   401   403   404
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     const { operation, collection } = ORDER_ACTIONS.transition;

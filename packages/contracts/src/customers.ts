@@ -101,7 +101,7 @@ export const customerExportQuerySchema = z.object(customerFilterShape).strict();
 export type CustomerExportQuery = z.output<typeof customerExportQuerySchema>;
 
 /** The CSV columns, in order (EP-10.US02.T04). */
-export const CUSTOMER_CSV_COLUMNS = ['Name', 'Phone', 'Email', 'Orders', 'Delivered', 'Total spent', 'Last order', 'Unsubscribed'] as const;
+export const CUSTOMER_CSV_COLUMNS = ['Name', 'Phone', 'Email', 'Orders', 'Delivered', 'Total spent (Rs)', 'Last order', 'Unsubscribed'] as const;
 
 export interface CustomerStats {
   orderCount: number;

@@ -5,10 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { DataTable, TablePagination, type Column } from "@/components/shared/data-table";
 import { FilterTile } from "@/components/shared/filter-tile";
+import { SUBSCRIPTION_PAGES, SubNav } from "@/components/shared/sub-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { listSubscriptionPlans } from "@/lib/api/client";
 import type { AdminSubscriptionPlan } from "@/lib/contracts";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -78,11 +78,11 @@ function columns(onEdit: (plan: AdminSubscriptionPlan) => void, onArchive: (plan
       header: "Actions",
       cell: (plan) => (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Button variant="outline" size="sm" aria-label={"Edit " + plan.name} onClick={() => onEdit(plan)}>
+          <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" aria-label={"Edit " + plan.name} onClick={() => onEdit(plan)}>
             Edit
           </Button>
           {canArchive(plan) ? (
-            <Button variant="destructive" size="sm" aria-label={"Archive " + plan.name} onClick={() => onArchive(plan)}>
+            <Button variant="destructive" size="sm" className="min-h-11 md:min-h-8" aria-label={"Archive " + plan.name} onClick={() => onArchive(plan)}>
               Archive
             </Button>
           ) : null}
@@ -121,19 +121,21 @@ export function SubscriptionsView() {
   const hasOldTiers = data ? TIER_VALUES.some((tier) => data.counts[tier] > 0) : false;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Subscriptions</h2>
+          <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Subscriptions</h1>
           <p className="text-sm text-muted-foreground">
             The plans sellers can subscribe to. A plan is data: its price is whole rupees and its limits are enforced. Payment is manual first; Stripe is off.
           </p>
         </div>
-        <Button onClick={() => setEditing("new")}>
+        <Button className="min-h-11 md:min-h-8" onClick={() => setEditing("new")}>
           <Plus aria-hidden />
           New plan
         </Button>
       </div>
+
+      <SubNav label="Subscriptions" items={SUBSCRIPTION_PAGES} />
 
       {data && hasOldTiers ? (
         <div className="grid gap-4 sm:grid-cols-3" role="group" aria-label="Filter plans by tier">
@@ -148,13 +150,9 @@ export function SubscriptionsView() {
             />
           ))}
         </div>
-      ) : loading ? (
-        <div className="grid gap-4 sm:grid-cols-3" aria-busy="true" aria-label="Loading plan counts">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
       ) : null}
+      {/* Sprint 15 phase 9: no skeleton for the old-tier tiles. They show only when old (pre Sprint 6) plans exist, so a skeleton made the page jump on every
+          load where they do not. */}
 
       <div className="relative" role="search">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

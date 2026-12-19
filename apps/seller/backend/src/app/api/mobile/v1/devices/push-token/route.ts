@@ -6,6 +6,7 @@ import { mobilePushTokenRequestSchema } from '@/lib/contracts';
 import { HttpError, handleRouteError } from '@/lib/http';
 import { sellerMobileDeps } from '@/lib/mobile-auth';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export const dynamic = 'force-dynamic';
  *   200 { ok: true, registered }   400 ACCOUNT_BODY_INVALID { field: token }   401   403 not a seller, or PHONE_ONLY
  */
 export async function POST(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await authenticate(request);
     if (ctx.role !== 'seller') throw new HttpError(403, 'Only a seller account has devices');

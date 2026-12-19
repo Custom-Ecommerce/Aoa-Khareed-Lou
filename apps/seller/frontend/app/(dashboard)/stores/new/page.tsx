@@ -4,10 +4,9 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
-import { ArrowLeft } from "lucide-react";
 import { Surface } from "@/components/shared/Surface";
+import { BackLink } from "@/components/dashboard/shared/BackLink";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { WorkspaceShell } from "@/components/dashboard/WorkspaceShell";
 import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
@@ -30,16 +29,11 @@ export default async function NewStorePage() {
 
   return (
     <WorkspaceShell user={workspace.user}>
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         {workspace.stores.length > 0 && (
-          <Link
-            href="/stores"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground no-underline hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" /> Back to your stores
-          </Link>
+          <BackLink href="/stores">Back to your stores</BackLink>
         )}
-        <PageHeader title="Create your store" description="Choose a name for your store. You can change it later." />
+        <PageHeader title="Create your store" description="Choose a name for your store. You can change it later in Settings." />
         <Surface variant="clay" level={3} radius="2xl" className="p-6">
           <CreateStoreForm />
         </Surface>

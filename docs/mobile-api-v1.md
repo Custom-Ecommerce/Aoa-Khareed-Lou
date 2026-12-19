@@ -1,4 +1,4 @@
-# Markazify mobile API v1
+# AoaKhareedLou mobile API v1
 
 For the developer of the two Android apps. The seller app talks to the seller backend under `/api/mobile/v1`; the admin app talks to the admin backend under
 `/api/admin/mobile/v1` and, with the same access token, to the existing `/api/admin/...` routes.
@@ -7,6 +7,8 @@ For the developer of the two Android apps. The seller app talks to the seller ba
 > `packages/contracts/src/mobile.ts` and `mobile-data.ts` (import `@markaz/contracts/mobile` and `@markaz/contracts/mobile-data`).
 >
 > The public address of this API (its own host or path behind a gateway) is **not decided** yet; today it is the backend's own address.
+
+**Off by default (CO-195).** Each backend answers 404 to every mobile route unless its environment has `MOBILE_API_ENABLED=true`. Set it on the seller and the admin backend (for local app work too).
 
 ## Every request
 

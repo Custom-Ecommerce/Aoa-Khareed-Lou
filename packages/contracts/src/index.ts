@@ -3,6 +3,9 @@ export * from './store';
 export * from './user';
 export * from './money';
 export * from './product';
+// Sprint 10 (EP-34, D-121): sales channels of products and orders, POS payment methods.
+export * from './sales-channel';
+export * from './pos';
 export * from './order';
 // EP-02 OB-2: the order status workflow.
 export * from './order-flow';
@@ -110,6 +113,18 @@ export * from './storefront-events';
 export * from './sales-report';
 export * from './admin-traffic';
 
+// S11-B9c (D-132): the platform's one announcement bar on seller storefronts.
+export * from './platform-banner';
+
 // Sprint 9 (EP-31): the wire shapes of the phone apps.
 export * from './mobile';
 export * from './mobile-data';
+
+// Sprint 15 phase 3: the marketing site content an admin edits (sections, publish checks), its verified seed, and the banned-claim rules the publish check shares with check:claims.
+export * from "./claim-rules";
+export * from "./site-content";
+export * from "./site-content-seed";
+
+// Sprint 15 phase 7B: the platform's name (default AoaKhareedLou, changeable in the admin console).
+export * from './brand';
+export * from './store-fonts';

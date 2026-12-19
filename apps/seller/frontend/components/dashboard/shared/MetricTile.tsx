@@ -10,7 +10,7 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
  * ┌──────────────────────────────────┐
  * │ Label                    (icon)  │  icon in a tinted tile: primary tint
  * │                                  │  (hero metric) or muted (neutral)
- * │ PKR 482,900                      │  value: Poppins, tabular-nums
+ * │ Rs. 482,900                     │  value: text face, tabular-nums
  * │ ▲ 8.2%  vs last month           │  delta pill
  * └──────────────────────────────────┘
  *
@@ -107,7 +107,7 @@ export function MetricTile({
             <Icon
               className={cn(
                 "size-4",
-                coinVariant === "brand" ? "text-primary" : "text-foreground"
+                coinVariant === "brand" ? "text-primary-ink" : "text-foreground"
               )}
             />
           </span>

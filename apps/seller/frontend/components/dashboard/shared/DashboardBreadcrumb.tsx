@@ -1,7 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { crumbsFor } from "@/lib/page-titles";
 import { parseStorePath, storeBasePath } from "@/lib/store-routes";
 import {
   Breadcrumb,
@@ -12,32 +14,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-const LABELS: Record<string, string> = {
-  "": "Overview",
-  products: "Products",
-  categories: "Categories",
-  media: "Media",
-  orders: "Orders",
-  customers: "Customers",
-  blocklist: "Blocklist",
-  inventory: "Inventory",
-  reviews: "Reviews",
-  "abandoned-carts": "Abandoned carts",
-  discounts: "Discounts",
-  returns: "Returns",
-  referrals: "Referrals",
-  broadcast: "Broadcast",
-  blog: "Blog & Lookbook",
-  pages: "Pages",
-  inbox: "Inbox",
-  support: "Support",
-  store: "Store Settings",
-  analytics: "Analytics",
-  domain: "Domain",
-  earnings: "Earnings",
-  new: "New",
-  import: "Import",
-};
+/** A full finger target on a phone. */
+const PHONE_TARGET = "max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center";
 
 export function DashboardBreadcrumb() {
   const pathname = usePathname();
@@ -46,36 +24,29 @@ export function DashboardBreadcrumb() {
   const parsed = parseStorePath(pathname);
   if (!parsed) return null;
 
-  const segments = parsed.rest.split("/").filter(Boolean);
-  if (segments.length === 0) return null;
-
   const basePath = storeBasePath(parsed.storeId);
-  let href = basePath;
-  const crumbs = segments.map((seg, i) => {
-    href += `/${seg}`;
-    const isLast = i === segments.length - 1;
-    const label = LABELS[seg] ?? decodeURIComponent(seg);
-    return { href, label, isLast };
-  });
+  const crumbs = crumbsFor(parsed.rest).map((crumb, index, all) => ({ href: basePath + crumb.rest, label: crumb.label, link: crumb.link, isLast: index === all.length - 1 }));
+  if (crumbs.length === 0) return null;
 
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        <BreadcrumbItem>
+        {/* On a phone the bar has room for one line: two levels down, Home is left to the menu. */}
+        <BreadcrumbItem className={crumbs.length > 1 ? "max-md:hidden" : undefined}>
           {/* BreadcrumbLink uses useRender — render prop is supported */}
-          <BreadcrumbLink render={<Link href={basePath} />}>Overview</BreadcrumbLink>
+          <BreadcrumbLink className={PHONE_TARGET} render={<Link href={basePath} />}>Home</BreadcrumbLink>
         </BreadcrumbItem>
-        {crumbs.map((c) => (
-          <span key={c.href} className="flex items-center gap-1.5">
-            <BreadcrumbSeparator />
+        {crumbs.map((c, index) => (
+          <Fragment key={c.href}>
+            <BreadcrumbSeparator className={index === 0 && crumbs.length > 1 ? "max-md:hidden" : undefined} />
             <BreadcrumbItem>
-              {c.isLast ? (
+              {c.isLast || !c.link ? (
                 <BreadcrumbPage>{c.label}</BreadcrumbPage>
               ) : (
-                <BreadcrumbLink render={<Link href={c.href} />}>{c.label}</BreadcrumbLink>
+                <BreadcrumbLink className={PHONE_TARGET} render={<Link href={c.href} />}>{c.label}</BreadcrumbLink>
               )}
             </BreadcrumbItem>
-          </span>
+          </Fragment>
         ))}
       </BreadcrumbList>
     </Breadcrumb>

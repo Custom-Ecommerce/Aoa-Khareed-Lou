@@ -3,6 +3,7 @@ import { readDashboardNumbers } from '@/lib/dashboard-numbers';
 import { resolveStoreAccess } from '@/lib/data-plane';
 import { mobileDatabase, mobileError, mobileJson, mobileOrderItem, requireSellerApp } from '@/lib/mobile-api';
 import { assertCan, ORDER_ACTIONS } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
  *   200   400 STORE_ID_REQUIRED   401   403 not a seller, a foreign store or a role without orders
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, ORDER_ACTIONS.view.operation, ORDER_ACTIONS.view.collection);

@@ -130,7 +130,7 @@ test("the tab is in the settings view, saves through the grouped PATCH and shows
   assert.match(tab, /fieldErrors\["tax\.ratePercent"\]/);
   assert.match(tab, /fieldErrors\["tax\.label"\]/);
   assert.equal(/dangerouslySetInnerHTML/.test(tab), false);
-  assert.equal(TAX_NOTE, "Check your own tax rules; Markazify only calculates what you enter.");
+  assert.equal(TAX_NOTE, "Check your own tax rules; AoaKhareedLou only calculates what you enter.");
 });
 
 test("the worked example uses the same arithmetic as the order", () => {

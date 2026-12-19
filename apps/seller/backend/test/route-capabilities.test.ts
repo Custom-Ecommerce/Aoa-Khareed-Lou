@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { OWNER_ONLY_CAPABILITIES, SELLER_CAPABILITIES, SELLER_ROLES, sellerCan } from '@/lib/services';
 import {
+  CASHIER_ROUTES,
   ROUTE_CAPABILITIES,
   isCapabilityAccess,
   roleMayCall,
@@ -254,4 +255,49 @@ test('the matrix holds the sweep: the capabilities of the map all exist, and the
     for (const [key, access] of routeEntries()) if (access === capability) assert.deepEqual(rolesForRoute(key), ['owner'], key);
   }
   assert.ok(used.has('settings.domain') && used.has('go_live') && used.has('earnings.read') && used.has('commission.read') && used.has('team.manage') && used.has('billing.manage'));
+});
+
+test('Sprint 10 (D-124) cashier: EVERY route of the map is decided for the cashier: allowed exactly when it is in CASHIER_ROUTES, denied everywhere else', () => {
+  const allowed = new Set(CASHIER_ROUTES);
+  const keys = new Set(routeEntries().map(([key]) => key));
+  for (const key of allowed) assert.ok(keys.has(key), 'CASHIER_ROUTES names a route that does not exist: ' + key);
+  for (const [key] of routeEntries()) assert.equal(may('cashier', key), allowed.has(key), 'cashier ' + key + (allowed.has(key) ? ' is listed but denied' : ' is reachable but not listed'));
+});
+
+test('Sprint 10 cashier: sells, opens and closes its shift, reads products and stock; never refunds, voids an order, changes prices or settings, sees money, team, keys or customers', () => {
+  for (const key of ['stores/[id]/pos/context GET', 'stores/[id]/pos/products GET', 'stores/[id]/pos/shifts POST', 'stores/[id]/pos/shifts/[shiftId]/close POST', 'stores/[id]/pos/shifts GET', 'products GET', 'inventory GET', 'stores/[id]/settings GET']) assert.equal(may('cashier', key), true, key);
+  for (const key of [
+    'stores/[id]/pos/pin PUT',
+    'stores/[id]/returns/[returnId]/refund POST',
+    'orders/[id]/cancel POST',
+    'orders/[id]/transition POST',
+    'orders GET',
+    'products POST',
+    'products/[id] PATCH',
+    'inventory/adjust POST',
+    'stores/[id] PATCH',
+    'stores/[id]/earnings GET',
+    'stores/[id]/commission GET',
+    'stores/[id]/team GET',
+    'stores/[id]/api-keys GET',
+    'stores/[id]/customers GET',
+    'stores/[id]/customers/export GET',
+    'products/export GET',
+    'products/import POST',
+    'preview-token POST',
+    'discounts POST',
+    'analytics GET',
+  ]) {
+    assert.equal(may('cashier', key), false, key);
+  }
+  assert.equal(may('manager', 'stores/[id]/pos/pin PUT'), true, 'a manager holds a PIN');
+  assert.equal(may('staff', 'stores/[id]/pos/shifts POST'), false, 'staff is not a cashier');
+  assert.equal(may('staff', 'stores/[id]/pos/products GET') || may('support', 'stores/[id]/pos/context GET'), false, 'S10-B4: the counter reads are for who may sell');
+});
+
+test('Sprint 10 (D-124): the store preview link is for the roles that edit the catalog (owner, manager, staff), never the cashier; the route checks the same capability', () => {
+  assert.deepEqual(rolesForRoute('preview-token POST'), ['owner', 'manager', 'staff']);
+  assert.equal(CASHIER_ROUTES.includes('preview-token POST'), false);
+  const route = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'preview-token', 'route.ts'), 'utf8');
+  assert.match(route, /capability: 'products\.write'/);
 });

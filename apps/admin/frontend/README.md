@@ -1,6 +1,6 @@
 # Admin frontend
 
-The operator console for the Markazify platform. A standalone Next.js app: it imports no backend code and reaches the
+The operator console for the AoaKhareedLou platform. A standalone Next.js app: it imports no backend code and reaches the
 admin backend only through its HTTP API, over the same-origin routes in app/api.
 
 ## Run

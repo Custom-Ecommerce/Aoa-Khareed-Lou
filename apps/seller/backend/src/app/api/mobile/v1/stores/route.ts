@@ -3,6 +3,7 @@ import { mobileError, mobileJson, requireSellerApp } from '@/lib/mobile-api';
 import { stampOf } from '@/lib/mobile-revision';
 import { Store } from '@/lib/services';
 import { loadWorkspace } from '@/lib/workspace';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
  * role in each. Only readable stores are listed.   200 { stores }   401   403 not a seller
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     const workspace = await loadWorkspace(ctx);

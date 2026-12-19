@@ -1,5 +1,5 @@
 /* patch_session_fix: shared workspace helpers (kept out of route files; Next only allows route exports there) */
-import { STORE_SLUG_MAX_LENGTH, STORE_SLUG_MIN_LENGTH } from '@markaz/platform-kit/reservation';
+import { STORE_SLUG_MAX_LENGTH, STORE_SLUG_MIN_LENGTH, isReservedLabel } from '@markaz/platform-kit/reservation';
 import { listActiveMemberships } from '@/lib/data-plane';
 import { HttpError } from '@/lib/http';
 import type { AuthContext } from '@/lib/auth';
@@ -90,6 +90,15 @@ export function slugWithSuffix(base: string, suffix: string): string {
   return base.slice(0, room).replace(/-+$/g, '') + '-' + suffix.slice(0, SLUG_SUFFIX_LENGTH);
 }
 
+/**
+ * The slug to try on one attempt. The first is the name's own slug, unless that is a reserved word (a theme name such as "noor", "store", "shop" ...): the
+ * storefront answers those itself, so such a store gets a suffix from the start (S11-B9a).
+ */
+export function slugForAttempt(base: string, attempt: number, random: () => number = Math.random): string {
+  if (attempt === 0 && !isReservedLabel(base)) return base;
+  return slugWithSuffix(base, random().toString(36).slice(2).padEnd(SLUG_SUFFIX_LENGTH, '0'));
+}
+
 function iso(value: unknown): string | null {
   if (value instanceof Date) return value.toISOString();
   return typeof value === 'string' && value !== '' ? value : null;
@@ -100,7 +109,7 @@ function str(value: unknown): string | null {
 }
 
 /** The WorkspaceStore wire shape the dashboard expects (id, not _id; nulls for absent optionals). */
-export function toWorkspaceStore(doc: Record<string, unknown>, role: 'owner' | 'manager' | 'staff' | 'support' = 'owner') {
+export function toWorkspaceStore(doc: Record<string, unknown>, role: 'owner' | 'manager' | 'staff' | 'support' | 'cashier' = 'owner') {
   const billing = (doc.billing ?? null) as { stripeOnboardingStatus?: unknown; stripeChargesEnabled?: unknown } | null;
   const status = typeof doc.status === 'string' && KNOWN_STATUSES.includes(doc.status) ? doc.status : 'pending';
   return {
@@ -231,7 +240,7 @@ export async function provisionStore(ctx: AuthContext, rawName: unknown): Promis
 
   const base = slugify(name);
   for (let attempt = 0; attempt < 6; attempt++) {
-    const slug = attempt === 0 ? base : slugWithSuffix(base, Math.random().toString(36).slice(2).padEnd(SLUG_SUFFIX_LENGTH, '0'));
+    const slug = slugForAttempt(base, attempt);
     try {
       const created = await Store.create({ name, slug, owner: ctx.userObjectId, status: newStoreStatus(), storefront: newStoreStorefront() });
       await seedStoreDemoData(String(created._id));

@@ -1,30 +1,30 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import React from "react";
+import { LogoMark } from "./logo-mark";
+import { usePlatformName } from "./platform-name";
 
 export function BrandMark({
   className,
   href = "/",
   ...props
 }: Omit<React.ComponentProps<typeof Link>, "href"> & { href?: string }) {
+  const name = usePlatformName();
   return (
     <Link
       href={href}
       className={cn(
-        "flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-h-11 items-center gap-2 rounded-md outline-none md:min-h-9 focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
-      aria-label="Markazify Admin Home"
+      aria-label={`${name} Admin Home`}
       {...props}
     >
-      <div
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary font-heading text-lg font-semibold text-primary-foreground"
-        aria-hidden="true"
-      >
-        M
-      </div>
+      <LogoMark />
       <span className="font-heading text-xl font-semibold tracking-tight text-foreground">
-        Markazify <span className="text-muted-foreground text-sm font-normal">Admin</span>
+        {name} <span className="text-muted-foreground text-sm font-normal">Admin</span>
       </span>
     </Link>
   );

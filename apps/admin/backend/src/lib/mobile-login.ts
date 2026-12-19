@@ -12,7 +12,7 @@ export const { mobileAdminLoginRequestSchema, mobileRefreshRequestSchema, mobile
 /** Wrong second factor codes per account: 5 in 15 minutes. Three 6 digit codes are valid at any moment, so a guess stays hopeless. */
 export const TOTP_ACCOUNT_RULE = { name: 'totp-account', limit: 5, windowMs: 15 * 60_000 };
 
-const ISSUER = 'Markazify Admin';
+const ISSUER = 'AoaKhareedLou Admin';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export type SecondFactorOutcome =

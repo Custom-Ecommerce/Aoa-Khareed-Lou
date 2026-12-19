@@ -112,3 +112,19 @@ test("SB-F1: only the store owner is asked to verify their email for going live 
   const layout = readFileSync(join(process.cwd(), "app", "(dashboard)", "s", "[storeId]", "layout.tsx"), "utf8");
   assert.match(layout, /showsVerifyEmailBanner\(activeStore\.role, user\.emailVerified\) \? <VerifyEmailBanner/);
 });
+
+test("Sprint 10: a cashier reads products and stock but cannot add, import or export products; the products page hides those buttons by role", () => {
+  assert.equal(roleCan("cashier", "products.read"), true);
+  assert.equal(roleCan("cashier", "inventory.read"), true);
+  assert.equal(roleCan("cashier", "products.write"), false);
+  assert.equal(roleCan("cashier", "products.export"), false);
+  assert.equal(roleCan("cashier", "customers.read"), false);
+  for (const role of ["owner", "manager", "staff"]) assert.equal(roleCan(role, "products.export"), true, role);
+  const page = readFileSync(join(process.cwd(), "app", "(dashboard)", "s", "[storeId]", "products", "page.tsx"), "utf8");
+  // Phase 8 redesign: the buttons moved into the page header as multi-line blocks and "Add product" is the one primary (default) button; each is still gated by its role check.
+  assert.match(page, /canExport \? \(\s*<Button variant="outline"[^>]*render=\{<a href=\{`\/api\/dashboard\/products\/export/);
+  assert.match(page, /canWrite \? \(\s*<Button variant="outline"[^>]*render=\{<Link href=\{storeHref\(storeId, "\/products\/import"\)/);
+  assert.match(page, /canWrite \? \(\s*<Button className="[^"]*" render=\{<Link href=\{storeHref\(storeId, "\/products\/new"\)/);
+  const sidebar = readFileSync(join(process.cwd(), "components", "dashboard", "DashboardSidebar.tsx"), "utf8");
+  assert.match(sidebar, /roleCan\(activeStore\.role, "products\.write"\) && \(\s*<SidebarMenuItem>\s*<PreviewStoreButton/, "the Preview button follows products.write (no cashier)");
+});

@@ -8,11 +8,10 @@ import { connectSellerDb } from '@/lib/mongo';
 import { assertCan, Media, SELLER_STORE_READABLE_FIELDS, settingsGroupCapabilities, Store, writeAuditLog } from '@/lib/services';
 import { plainDoc, toWire } from '@/lib/seller-scope';
 import { readAccountBody } from '@/lib/account-support';
-import { storeSettingsUpdateSchema } from '@/lib/contracts';
+import { STORE_FAVICON_MIN_SIZE, STORE_FAVICON_TYPES, storeSettingsUpdateSchema } from '@/lib/contracts';
 import { loadStoreFor, requireSellerActor, SETTINGS_SELECT } from '@/lib/owned-store';
 import { revalidateStore } from '@/lib/revalidate';
-import { assertThemeAllowedByPlan } from '@/lib/theme-plan';
-import { buildSettingsWrite, effectiveTheme, referencedMedia, settingsFieldsOf, settingsForRole, SETTINGS_ERROR_CODE, storeDocForRole, toStoreSettings } from '@/lib/store-settings';
+import { buildSettingsWrite, referencedMedia, settingsFieldsOf, settingsForRole, SETTINGS_ERROR_CODE, STORE_FAVICON_MESSAGE, storeDocForRole, toStoreSettings } from '@/lib/store-settings';
 import { resolveStoreAccess } from '@/lib/data-plane';
 
 export const runtime = 'nodejs';
@@ -59,7 +58,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
 /**
  * PATCH /api/stores/:id (Sprint 4 EP-04.US01-US05, D-094). The seller saves any part of the store settings: profile,
- * branding, social, SEO, delivery, payment methods, payout details and theme (contracts storeSettingsUpdateSchema).
+ * branding, social, SEO, delivery, payment methods, payout details, theme and (S11-B9a) the storefront content
+ * (contracts storeSettingsUpdateSchema).
  *
  * Order: authenticate -> owner only (an admin is refused) -> parse (400 with the field) -> assertCan on the top-level
  * fields written -> DB -> id -> the seller's own store -> the media named belong to the store -> ONE compare-and-set
@@ -82,11 +82,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     // the other groups: owner and manager). Staff and support have none. Anyone else is 403.
     const { doc: current, role } = await loadStoreFor(request, ctx, id, SETTINGS_SELECT, settingsGroupCapabilities(Object.keys(update)));
     const storeId = String(current._id);
-    // The plan is the OWNER's, whoever saves.
-    const ownerId = current.owner ? String(current.owner) : ctx.userId;
-
-    // S7-B7 (D-118): a premium theme needs a plan with premium themes (after the ownership checks, only when the theme CHANGES).
-    if (update.theme && update.theme.activeTheme !== effectiveTheme(current.storefront)) await assertThemeAllowedByPlan(ownerId, update.theme.activeTheme);
+    // S11-B1 (owner decision 2026-11-28): every theme is on every plan, so a theme change has no plan gate.
 
     const write = buildSettingsWrite(current, update);
     if (write.fields.length === 0) throw new HttpError(400, 'Change at least one setting.', SETTINGS_ERROR_CODE, 'body');
@@ -94,6 +90,17 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     for (const ref of referencedMedia(update)) {
       const filter = ref.imageOnly ? { _id: ref.id, store: storeId, resourceType: { $ne: 'video' } } : { _id: ref.id, store: storeId };
       if (!(await Media.exists(filter as never))) throw new HttpError(ref.status ?? 400, ref.message ?? 'Upload the image to this store first.', ref.code ?? SETTINGS_ERROR_CODE, ref.field);
+      // S11-B9a: a browser icon is checked against what the upload recorded (never against anything the client says).
+      if (ref.icon) {
+        const picture = (await Media.findOne(filter as never).select('mimeType width height').lean()) as { mimeType?: unknown; width?: unknown; height?: unknown } | null;
+        const fits =
+          picture !== null &&
+          (STORE_FAVICON_TYPES as readonly string[]).includes(String(picture.mimeType)) &&
+          typeof picture.width === 'number' &&
+          picture.width === picture.height &&
+          picture.width >= STORE_FAVICON_MIN_SIZE;
+        if (!fits) throw new HttpError(422, STORE_FAVICON_MESSAGE, ref.code ?? SETTINGS_ERROR_CODE, ref.field);
+      }
     }
 
     const updated = await Store.findOneAndUpdate(
@@ -114,6 +121,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         fields: write.fields,
         // Never the account number: the method and its last 4 characters only.
         ...(write.payoutChanged ? { payout: write.payoutSummary ?? { removed: true } } : {}),
+        // S15 phase 10: a storefront font change, as pairing ids (what the store draws before and after).
+        ...(write.fontPairing ? { fontPairing: write.fontPairing } : {}),
         at: new Date().toISOString(),
       });
     } catch (err) {

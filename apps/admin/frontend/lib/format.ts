@@ -37,9 +37,9 @@ export function shortId(id: string): string {
   return id.length > 8 ? id.slice(-8) : id;
 }
 
-const MONEY = new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const MONEY = new Intl.NumberFormat("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Money is stored in minor units (ID-18): 123450 is shown as 1,234.50 rupees. A negative amount is a refund reversal. */
+/** Money is stored in minor units (ID-18): 123450 is shown as "Rs. 1,234.50". A negative amount is a refund reversal. */
 export function formatMoney(minorUnits: number): string {
-  return Number.isFinite(minorUnits) ? MONEY.format(minorUnits / 100) : "-";
+  return Number.isFinite(minorUnits) ? (minorUnits < 0 ? "-" : "") + "Rs. " + MONEY.format(Math.abs(minorUnits) / 100) : "-";
 }

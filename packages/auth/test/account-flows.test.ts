@@ -67,7 +67,7 @@ function setup(users: Row[]) {
     link: (path) => 'https://seller.example.com' + path,
     forgetSession: (id) => void forgotten.push(id),
     role: 'seller',
-    appName: 'Markazify',
+    appName: 'AoaKhareedLou',
   };
   const tokenOf = (email: AccountEmail): string => new URL(email.vars.actionLink!).searchParams.get('token')!;
   return { users: u.rows, tokens: t.rows, sent, forgotten, deps, tokenOf };

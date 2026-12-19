@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoaKhareedLou - project tracker</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f1; --card: #ffffff; --card-2: #fafaf8; --line: #e2e1dc; --track: #e7e6e1;
+  --ink: #111110; --ink-2: #53524d; --ink-3: #74736d;
+  --accent: #2563c9; --accent-tint: #e8f0fc;
+  --good: #1b8a3d; --tint-good: #e6f4ea;
+  --warn: #b26a00; --tint-warn: #fdf1d6;
+  --crit: #c53030; --tint-crit: #fbe7e7;
+  --mute: #7d7c76; --tint-mute: #eeede9;
+  --pause: #6f4bb8; --tint-pause: #efe9fb;
+  --shadow: 0 1px 2px rgba(17,17,16,.05), 0 4px 14px rgba(17,17,16,.04);
+  --r: 14px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141413; --card: #1e1e1d; --card-2: #232322; --line: #34332f; --track: #373734;
+  --ink: #f1f0ec; --ink-2: #c4c3b9; --ink-3: #a09f96;
+  --accent: #5b9bf0; --accent-tint: #1a2a42;
+  --good: #4cc26b; --tint-good: #16301d;
+  --warn: #f0b24a; --tint-warn: #382f16;
+  --crit: #f07272; --tint-crit: #3b1d1d;
+  --mute: #8f8e88; --tint-mute: #2b2b29;
+  --pause: #b79cf0; --tint-pause: #2a2140;
+  --shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141413; --card: #1e1e1d; --card-2: #232322; --line: #34332f; --track: #373734;
+    --ink: #f1f0ec; --ink-2: #c4c3b9; --ink-3: #a09f96;
+    --accent: #5b9bf0; --accent-tint: #1a2a42;
+    --good: #4cc26b; --tint-good: #16301d;
+    --warn: #f0b24a; --tint-warn: #382f16;
+    --crit: #f07272; --tint-crit: #3b1d1d;
+    --mute: #8f8e88; --tint-mute: #2b2b29;
+    --pause: #b79cf0; --tint-pause: #2a2140;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 130px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 14px 48px; }
+h2.sec { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin: 26px 0 10px; font-weight: 700; }
+[hidden] { display: none !important; }
+
+/* header + nav */
+header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: calc(10px + env(safe-area-inset-top)) 0 0; }
+header.top .in { max-width: 1080px; margin: 0 auto; padding: 0 14px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; }
+.brand .grow { flex: 1; min-width: 0; }
+.brand h1 { font-size: 17px; margin: 0; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.brand .sub { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { min-width: 44px; min-height: 44px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; font-size: 13px; padding: 0 12px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 10px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.tab { flex: none; min-height: 46px; padding: 5px 13px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; text-align: left; display: grid; align-content: center; }
+.tab b { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.tab small { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tab[aria-selected="true"] small { color: color-mix(in srgb, var(--bg) 75%, transparent); }
+.tab.gap { margin-left: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--mute); }
+.dot.done { background: var(--good); } .dot.progress { background: var(--accent); } .dot.next { background: #f2a900; } .dot.planned { background: transparent; box-shadow: inset 0 0 0 2px var(--mute); } .dot.paused { background: var(--pause); }
+
+/* generic */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.pad { padding: 16px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; }
+.muted { color: var(--ink-2); } .small { font-size: 13px; }
+.bar { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .35s ease; }
+.bar.good > i { background: var(--good); }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--tint-mute); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.tag.p0 { background: var(--tint-crit); color: var(--crit); border-color: transparent; }
+.tag.p1 { background: var(--tint-warn); color: var(--warn); border-color: transparent; }
+.tag.p2 { background: var(--tint-mute); }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 650; border: 1px solid transparent; white-space: nowrap; }
+.pill.done { background: var(--tint-good); color: var(--good); }
+.pill.progress { background: var(--accent-tint); color: var(--accent); }
+.pill.next { background: var(--tint-warn); color: var(--warn); }
+.pill.planned, .pill.todo { background: var(--tint-mute); color: var(--ink-2); border-color: var(--line); }
+.pill.blocked { background: var(--tint-crit); color: var(--crit); }
+.pill.paused { background: var(--tint-pause); color: var(--pause); }
+.empty { text-align: center; color: var(--ink-2); padding: 26px 8px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+
+/* polish */
+header.top { box-shadow: 0 1px 0 var(--line), 0 8px 24px -18px rgba(17,17,16,.35); }
+.logo { background: linear-gradient(135deg, var(--ink), color-mix(in srgb, var(--ink) 70%, var(--accent))); }
+.tab { transition: background .12s ease, border-color .12s ease, transform .12s ease; } .tab:hover { border-color: var(--ink-3); }
+.tab[aria-selected="true"] { box-shadow: 0 6px 16px -8px rgba(17,17,16,.45); }
+.card { transition: border-color .12s ease; }
+.ring { position: relative; width: 112px; height: 112px; flex: none; }
+.ring svg { transform: rotate(-90deg); display: block; }
+.ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-weight: 750; font-size: 26px; letter-spacing: -.02em; line-height: 1; }
+.ring .c small { display: block; font-size: 11px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; margin-top: 3px; }
+.hero-top { display: flex; align-items: center; gap: 18px; }
+.hero-top .txt { display: grid; gap: 6px; min-width: 0; }
+.hero-top .txt b { font-size: 18px; letter-spacing: -.01em; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.now { padding: 16px; display: grid; gap: 12px; border-color: #f2a900; background: linear-gradient(180deg, var(--tint-warn), var(--card) 70%); }
+.now h3 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.pz { display: grid; gap: 8px; }
+.pz .p { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 13.5px; }
+.pz .p .no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; background: var(--tint-mute); border: 1px solid var(--line); }
+.pz .p.gate .no { background: #f2a900; border-color: #f2a900; color: #1a1a19; }
+.pnote { padding: 10px 12px; border-radius: 10px; background: var(--tint-pause); color: var(--ink); font-size: 13.5px; border: 1px dashed var(--pause); }
+/* phases */
+.phases { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.phase { display: grid; grid-template-columns: 38px 1fr; gap: 0 12px; position: relative; padding-bottom: 14px; }
+.phase:last-child { padding-bottom: 0; }
+.phase::before { content: ""; position: absolute; left: 18px; top: 38px; bottom: 0; width: 2px; background: var(--line); }
+.phase:last-child::before { display: none; }
+.phase .no { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; background: var(--card); border: 2px solid var(--line); z-index: 1; }
+.phase.gate .no { background: #f2a900; border-color: #f2a900; color: #1a1a19; }
+.phase .bd { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: 6px; min-width: 0; }
+.phase .bd .ph { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.phase .bd b { font-size: 15.5px; }
+.phase .wh { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.phase .ou { font-size: 12.5px; color: var(--ink-3); }
+.phase .jump { justify-self: start; border: 1px solid var(--line); background: var(--card-2); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; color: var(--accent); min-height: 28px; }
+
+@media (max-width: 480px) { .road a { min-width: 18px; font-size: 11px; } .road { gap: 2px; } }
+/* overview */
+.hero { padding: 18px; display: grid; gap: 14px; margin-top: 16px; }
+.hero .big { font-size: 40px; font-weight: 750; letter-spacing: -.03em; line-height: 1; }
+.hero .big small { display: block; font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; margin-top: 6px; }
+.kpis { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+@media (min-width: 720px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+.tile { padding: 12px 14px; }
+.tile .lbl { font-size: 12.5px; color: var(--ink-2); }
+.tile .val { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.tile .val small { font-size: 13px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+.road { display: flex; gap: 3px; height: 34px; }
+.road a { display: grid; place-items: center; font-size: 12px; font-weight: 700; border-radius: 8px; text-decoration: none; min-width: 26px; color: var(--ink); background: var(--tint-mute); border: 1px solid var(--line); }
+.road a.done { background: var(--good); color: #fff; border-color: var(--good); }
+.road a.progress { background: var(--accent); color: #fff; border-color: var(--accent); }
+.road a.next { background: #f2a900; color: #1a1a19; border-color: #f2a900; }
+.road a.paused { background: var(--tint-pause); color: var(--pause); border-color: var(--pause); border-style: dashed; }
+.rm { display: grid; gap: 8px; }
+.rm a { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; text-decoration: none; color: inherit; }
+.rm .n { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 750; background: var(--tint-mute); grid-row: span 2; }
+.rm .n.done { background: var(--tint-good); color: var(--good); } .rm .n.next { background: var(--tint-warn); color: var(--warn); } .rm .n.progress { background: var(--accent-tint); color: var(--accent); } .rm .n.paused { background: var(--tint-pause); color: var(--pause); }
+.rm a { transition: transform .12s ease, border-color .12s ease; } .rm a:hover { transform: translateY(-1px); border-color: var(--ink-3); }
+.rm a.is-paused { opacity: .86; }
+.rm .nm { font-weight: 650; } .rm .ch { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 5px; }
+.rm .pts { font-size: 13px; color: var(--ink-2); text-align: right; }
+.next-card { border-color: #f2a900; }
+.next-card .eps { display: grid; gap: 8px; margin-top: 12px; }
+.next-card .ep { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.next-card .ep .tg { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pr { display: grid; gap: 10px; }
+.pr .r { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; font-size: 13.5px; }
+
+/* epics */
+.toolbar { display: grid; gap: 10px; margin: 16px 0 12px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { min-height: 40px; padding: 4px 13px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.search { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; }
+.ep-card { padding: 14px; display: grid; gap: 9px; align-content: start; }
+.ep-card .hd { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.ep-card .id { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .03em; }
+.ep-card .nm { font-weight: 700; font-size: 16px; line-height: 1.25; }
+.ep-card .meta { display: flex; flex-wrap: wrap; gap: 5px; }
+.ep-card details { border-top: 1px solid var(--line); padding-top: 8px; }
+.ep-card summary { cursor: pointer; min-height: 32px; font-size: 13.5px; font-weight: 600; color: var(--accent); list-style: none; display: flex; align-items: center; }
+.ep-card summary::-webkit-details-marker { display: none; }
+.ep-card summary::before { content: "\25B8"; margin-right: 6px; transition: transform .15s; }
+.ep-card details[open] summary::before { transform: rotate(90deg); }
+.ep-card .dl { display: grid; gap: 8px; font-size: 13.5px; color: var(--ink-2); margin-top: 6px; overflow-wrap: anywhere; }
+.ep-card .dl b { color: var(--ink); font-weight: 650; }
+.ep-card ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* clusters */
+.cl { padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
+.cl .ttl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.cl h3 { margin: 2px 0 0; font-size: 18px; letter-spacing: -.01em; line-height: 1.25; }
+.cl .mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl .eprow { display: grid; grid-template-columns: 62px 1fr; gap: 3px 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+.cl .eprow .nm { font-weight: 650; }
+.cl .eprow .mt { grid-column: 2; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.cl .why { font-size: 14px; color: var(--ink-2); }
+.cl .dep { font-size: 13.5px; padding: 8px 12px; border-radius: 10px; background: var(--tint-mute); color: var(--ink-2); }
+.cl .go { justify-self: start; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--accent); font-weight: 650; background: var(--card); }
+.cbar { display: flex; gap: 3px; height: 40px; }
+.cbar a { display: grid; place-items: center; font-size: 12.5px; font-weight: 700; border-radius: 9px; text-decoration: none; color: var(--ink); background: var(--tint-mute); border: 1px solid var(--line); min-width: 30px; }
+.cbar a.next { background: #f2a900; border-color: #f2a900; color: #1a1a19; }
+.cbar a.progress { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cbar a.paused { background: var(--tint-pause); border-color: var(--pause); color: var(--pause); border-style: dashed; }
+.cgrid { display: grid; gap: 14px; }
+@media (min-width: 900px) { .cgrid { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+/* sprint detail */
+.banner { margin-top: 16px; padding: 14px 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); display: grid; gap: 6px; }
+.banner.next { border-color: #f2a900; background: var(--tint-warn); }
+.banner.paused { border-color: var(--pause); background: var(--tint-pause); }
+.banner h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; min-width: 0; overflow-wrap: anywhere; flex: 1 1 220px; }
+.goal { margin-top: 12px; }
+.goal summary { list-style: none; padding: 12px 16px; min-height: 46px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.goal summary::-webkit-details-marker { display: none; }
+.goal summary::after { content: "+"; color: var(--ink-3); font-size: 20px; }
+.goal[open] summary::after { content: "\2212"; }
+.goal .body { padding: 0 16px 16px; color: var(--ink-2); font-size: 14.5px; }
+.goal .body h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin: 12px 0 4px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; }
+.batch { flex: none; min-width: 150px; min-height: 64px; padding: 9px 12px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; text-align: left; display: grid; gap: 4px; }
+.batch .t { font-weight: 700; font-size: 14px; } .batch .n { font-size: 12px; color: var(--ink-2); }
+.batch[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.story { margin-bottom: 10px; overflow: hidden; }
+.story summary { list-style: none; cursor: pointer; padding: 12px 14px; min-height: 52px; display: grid; gap: 7px; }
+.story summary::-webkit-details-marker { display: none; }
+.story .head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.story .s-name { font-weight: 650; } .story .s-id { font-size: 12px; color: var(--ink-3); } .story .s-count { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.task { padding: 10px 14px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.task .tx { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.task .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.gate { padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 6px; }
+.gate .g-id { font-weight: 700; } .gate .g-tx { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; } .gate .g-st { font-size: 12.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+footer.f { margin-top: 28px; font-size: 13px; color: var(--ink-2); }
+.btn { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; }
+.msg { min-height: 1.4em; margin-top: 6px; } .msg.err { color: var(--crit); }
+@media (min-width: 900px) { .two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">M</div>
+      <div class="grow"><h1>AoaKhareedLou tracker<span id="verTag"></span></h1><div class="sub" id="sub"></div></div>
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Views"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- OVERVIEW -->
+  <section id="vOverview" hidden></section>
+
+  <!-- EPICS -->
+  <section id="vEpics" hidden>
+    <div class="toolbar">
+      <div class="chips" id="fStatus" role="group" aria-label="Filter by status"></div>
+      <div class="chips" id="fPrio" role="group" aria-label="Filter by priority"></div>
+      <input class="search" id="eq" type="search" placeholder="Search an epic, id, scope or word" aria-label="Search epics" autocomplete="off">
+      <div class="small muted" id="eCount" role="status"></div>
+    </div>
+    <div class="grid" id="eGrid"></div>
+  </section>
+
+  <!-- CLUSTERS -->
+  <section id="vClusters" hidden></section>
+
+  <!-- SPRINT: planned / next (no CSV yet) -->
+  <section id="vPlan" hidden></section>
+
+  <!-- SPRINT: has CSV -->
+  <section id="vSprint" hidden>
+    <div class="banner" id="sBanner"></div>
+    <details class="goal card" id="goal">
+      <summary>Sprint goal</summary>
+      <div class="body"><p id="goalText"></p><h3>Done when</h3><p id="goalGate"></p></div>
+    </details>
+    <div id="sPhases"></div>
+    <section class="kpis" aria-label="Sprint numbers">
+      <div class="tile card"><div class="lbl">Tasks done</div><div class="val" id="kDone">0</div></div>
+      <div class="tile card"><div class="lbl">In progress</div><div class="val" id="kProg">0</div></div>
+      <div class="tile card"><div class="lbl">Not started</div><div class="val" id="kTodo">0</div></div>
+      <div class="tile card"><div class="lbl">Gates passed</div><div class="val" id="kGate">0</div></div>
+    </section>
+    <div class="card pad" style="margin-top:12px">
+      <div class="row small"><span>Tasks finished</span><b id="oTxt">0%</b></div>
+      <div class="bar good" style="margin-top:8px"><i id="oFill"></i></div>
+    </div>
+    <h2 class="sec">Batches</h2>
+    <div class="strip" id="batches" role="group" aria-label="Filter by batch"></div>
+    <h2 class="sec">Stories and tasks</h2>
+    <div class="chips" id="filters" role="group" aria-label="Filter by status"></div>
+    <input class="search" id="q" type="search" placeholder="Search a task, id or word" aria-label="Search tasks" autocomplete="off" style="margin-top:10px">
+    <div id="stories" style="margin-top:12px"></div>
+    <h2 class="sec">Verification gates</h2>
+    <div id="gates"></div>
+    <footer class="f">
+      <button class="btn" id="load" type="button">Reload from CSV</button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+      <div class="msg" id="msg" role="status"></div>
+      <div id="src"></div>
+    </footer>
+  </section>
+</main>
+
+<script>
+"use strict";
+const D = {"generated": "2026-12-19", "epics": [{"id": "EP-31", "name": "Mobile Foundation (backend and shared kit)", "short": "Mobile base", "scope": "Seller + Admin + Platform", "prio": "P1", "value": 60, "effort": 16, "rank": 31, "dep": "", "src": "Owner roadmap 2026-11-26 (D-120)", "gate": "Bearer sign-in with rotating refresh tokens, device list and revoke, push, mobile read API, idempotent writes with revision conflicts and min app version work on both backends and the cookie portals are unchanged", "status": "PAUSED - Sprint 9 v1 baseline (built and verified locally 2026-11-27; phone checks move to Mobile v2, EP-38)", "state": "paused", "stories": [{"id": "EP-31.US01", "name": "Mobile sign-in, devices and app versions (seller and admin)", "tasks": 9}, {"id": "EP-31.US02", "name": "Push notifications", "tasks": 4}, {"id": "EP-31.US03", "name": "Mobile read API, idempotent writes and conflicts", "tasks": 4}, {"id": "EP-31.US04", "name": "Shared mobile kit and app scaffolds", "tasks": 4}], "tasks": {"total": 21, "done": 21}}, {"id": "EP-32", "name": "Seller Android App (offline as one feature)", "short": "Seller app", "scope": "Seller", "prio": "P1", "value": 70, "effort": 24, "rank": 32, "dep": "EP-31", "src": "Owner roadmap 2026-11-26 (D-120)", "gate": "A seller signs in on a real Android device, sees dashboard, orders and products, changes an order status and a stock count, and while offline the cached screens open and an order status or stock change is queued and sent when the network returns, without losing data", "status": "PAUSED - Sprint 9 v1 baseline (built and verified locally 2026-11-27; phone checks move to Mobile v2, EP-38)", "state": "paused", "stories": [{"id": "EP-32.US01", "name": "Seller app: sign-in, store switch, dashboard, orders", "tasks": 4}, {"id": "EP-32.US02", "name": "Seller app: products, stock, alerts, settings", "tasks": 3}, {"id": "EP-32.US03", "name": "Seller app: offline as one feature (cached reading and queued changes)", "tasks": 4}], "tasks": {"total": 11, "done": 11}}, {"id": "EP-33", "name": "Admin Android App", "short": "Admin app", "scope": "Admin", "prio": "P2", "value": 35, "effort": 14, "rank": 33, "dep": "EP-31", "src": "Owner roadmap 2026-11-26 (D-120)", "gate": "An admin signs in with a second factor, reads overview and orders (offline read), confirms or rejects a subscription payment online and answers a ticket", "status": "PAUSED - Sprint 9 v1 baseline (built and verified locally 2026-11-27; phone checks move to Mobile v2, EP-38)", "state": "paused", "stories": [{"id": "EP-33.US01", "name": "Admin app: sign-in with second factor, overview, orders", "tasks": 2}, {"id": "EP-33.US02", "name": "Admin app: subscription payments, tickets, Sprint 9 Final Check", "tasks": 3}], "tasks": {"total": 5, "done": 5}}, {"id": "EP-38", "name": "Mobile v2 (detailed, tested on real phones)", "short": "Mobile v2", "scope": "Seller + Admin", "prio": "P2", "value": 55, "effort": 24, "rank": 38, "dep": "EP-31", "src": "Owner decision 2026-11-28 (D-125)", "gate": "The paused Sprint 9 apps are taken further in detail: every phone check passes on a real Android device, push works end to end, a release build is signed, performance is measured on a low-end phone", "status": "PLANNED - Sprint 14 (D-125)", "state": "planned", "stories": [], "tasks": {"total": 0, "done": 0}}], "sprints": [{"n": 9, "label": "Sprint 9", "status": "paused", "name": "Android apps v1: Seller (offline) and Admin", "closed": "", "theme": "Seller and admin Android apps on React Native (Expo) with the mobile backend: bearer sign-in, push, read API and idempotent writes. Built and verified locally; paused as a v1 baseline.", "why": "Sellers manage orders and stock on a phone and are sometimes offline, so the seller app keeps a cache and a small queue. The backend foundation is shared by both apps.", "needs": "Nothing now. For Mobile v2: a real Android phone, an EAS project, Firebase FCM, an https test backend.", "cluster": 6, "deps": "Needs Sprints 6 to 8 (merged). Paused on 2026-11-28 (D-125): the code is committed on branch sprint-9-android-apps and not deployed. Phone checks, push and the release build move to Mobile v2 (Sprint 14).", "pause": "Paused by the owner on 2026-11-28. v1 baseline: 37 tasks done, 4466 tests pass locally, backend and logic gates pass, phone gates are device-pending. Will be taken further in detail as Mobile v2 (Sprint 14).", "ver": "V2", "pct": null, "phases": [], "src": "4-sprints/current/SPRINT_09_BACKLOG.csv", "csv": "Sprint,Batch,Seq,Story ID,User Story (Sub-management),Task ID,Task,Priority,Status,Verification Gate\nSPRINT-09,,0,,SPRINT GOAL,,\"Cluster 6: Seller and Admin Android apps (EP-31 foundation, EP-32 seller app, EP-33 admin app). Owner roadmap 2026-11-26 (D-120, D-123, D-124): React Native with Expo, Android only; offline is ONE feature of the seller app (cached reading and a small queue for order status, note and stock), not an offline-first app; admin app online with offline read. The backend gets bearer sign-in, devices, push, a mobile read API and idempotent writes (cookie portals unchanged). Development is checked live on a real phone with Expo Go. One chat: CONTEXT prompt reads the sprint-9-prompts folder, dev batches S9-B1 to S9-B9, S9-B10 FINAL CHECK, then ONE verification run in the same sprint, fixes, own PR into main.\",,\"PAUSED 2026-11-28 by the owner (D-125): v1 baseline built and verified locally on 2026-11-27 and committed on branch sprint-9-android-apps; phone checks, push, release build and the S9-FIX items move to Mobile v2 (EP-38, Sprint 14)\",\"Both apps run on real Android, sign-in and 2FA are safe, push and sync are correct, offline works without losing data, performance budget is met, web portals unchanged, CI green, 14 gates pass\"\nSPRINT-09,S9-B1,1,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T01,\"Mobile token model in apps/seller/backend: POST /api/mobile/v1/auth/login (email + password, same user checks as the portal), short access token (15 min) and a rotating refresh token (30 days, stored as hash only, one family per device); contracts for the wire shapes; tests\",P0,\"DONE 2026-11-26 (S9-B1 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B1,2,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T02,Refresh with reuse detection: a refresh token used twice kills its whole family (the device must sign in again); logout revokes the family; password change and disabled user revoke all families; tests,P0,\"DONE 2026-11-26 (S9-B1 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B1,3,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T03,\"MobileDevice model (user, family, name, platform android, app version, last seen, push token slot, revokedAt) with its indexes in scripts/lib/ensure-indexes-plan.mjs and apps/seller/backend/test/ensure-indexes.test.ts; list-my-devices and revoke-device routes\",P0,\"DONE 2026-11-26 (S9-B1 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B1,4,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T04,\"authenticate accepts the bearer access token next to the session cookie and produces the SAME request context, so assertCan, resolveStoreAccess, resolveOwnedStoreId and all capability checks run unchanged; a bearer request never needs the portal proxy (the app sends the store id itself); a parity test walks the route-capabilities map for every role\",P0,\"DONE 2026-11-26 (S9-B1 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B1,5,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T05,\"Rate limit and lockout for mobile login (by signed client address and by account, Mongo limiter like signup-limit.ts); no secret in logs or errors; tests\",P1,\"DONE 2026-11-26 (S9-B1 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B2,6,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T06,\"Same token model for apps/admin/backend: POST /api/admin/mobile/v1/auth/login, refresh, logout, devices; the admin level (owner, finance, operations, customer_support) travels with the token and authorizeAdmin runs unchanged; tests\",P0,\"DONE 2026-11-26 (S9-B2 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B2,7,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T07,\"Admin second factor for the mobile sign-in: TOTP (authenticator app) enrolment and check, recovery codes shown once and stored hashed, required for every admin mobile device; tests (D-120 assumption: confirm)\",P0,\"DONE 2026-11-26 (S9-B2 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B2,8,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T08,\"App version gate on both backends: header X-App-Version and X-App-Platform, a minimum-supported setting per app in platform settings, 426 UPGRADE_REQUIRED with a store link when too old; /api/mobile/v1 and /api/admin/mobile/v1 are frozen contracts (breaking changes only in a new v2); tests\",P1,\"DONE 2026-11-26 (S9-B2 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B2,9,EP-31.US01,\"Mobile sign-in, devices and app versions (seller and admin)\",EP-31.US01.T09,\"Audit lines for mobile sign-in, refresh reuse, device revoke and 2FA changes on both sides (best-effort, no tokens in the line); retention rule for MobileDevice rows revoked over 90 days (dry run default)\",P1,\"DONE 2026-11-26 (S9-B2 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B3,10,EP-31.US02,Push notifications,EP-31.US02.T01,\"PushDevice token registration (POST /devices/push-token) on both backends, one active token per device, an invalid-token answer from the push service removes the token; tests with a fake push service\",P0,\"DONE 2026-11-26 (S9-B3 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B3,11,EP-31.US02,Push notifications,EP-31.US02.T02,\"Push as a notification-outbox channel: events seller new order, order cancelled by shopper, low stock, subscription payment confirmed or rejected, support reply; admin new subscription payment claim, new ticket, sync failure; each with a role table (support role gets tickets only, finance gets payments) and a per-user mute setting; tests\",P0,\"DONE 2026-11-26 (S9-B3 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B3,12,EP-31.US02,Push notifications,EP-31.US02.T03,\"Push payload rules: title and a short body with order number and amount only, never a phone, address or email (D-118 admin view rules); a data field with the screen to open; Expo Push client behind a port with a fake for tests and env keys in check:env (EXPO_PUSH_ACCESS_TOKEN optional); retries through the outbox, no retry on a dead token\",P1,\"DONE 2026-11-26 (S9-B3 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B3,13,EP-31.US02,Push notifications,EP-31.US02.T04,Daily push quota per user and de-duplication of the same event; tests,P1,\"DONE 2026-11-26 (S9-B3 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B4,14,EP-31.US03,\"Mobile read API, idempotent writes and conflicts\",EP-31.US03.T01,\"Mobile read API under /api/mobile/v1 for the apps: dashboard numbers, orders (list with filters and paging, detail), products and variants, customers, alerts; they reuse the lib functions of the portal routes (no copied business rules), the store comes from the request, page size is capped, every record carries revision and updatedAt; indexes for the new filters in the ensure-indexes plan; tests incl. role and store isolation\",P0,\"DONE 2026-11-26 (S9-B4 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B4,15,EP-31.US03,\"Mobile read API, idempotent writes and conflicts\",EP-31.US03.T02,\"Idempotency-Key on every mobile write: IdempotencyRecord {user, key, route, requestHash, response, expiresAt (7 days TTL)} unique on {user, key}; same key and same body replays the stored answer, same key with another body is 422; tests including two parallel requests with the same key\",P0,\"DONE 2026-11-26 (S9-B4 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B4,16,EP-31.US03,\"Mobile read API, idempotent writes and conflicts\",EP-31.US03.T03,\"Offline-safe write routes under /api/mobile/v1: order status change, order note, stock adjust (set absolute count with the revision the app saw), product price change; each runs the existing one-compare-and-set write on revision and answers 409 CONFLICT with the current server record when the revision moved; tests\",P0,\"DONE 2026-11-26 (S9-B4 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B4,17,EP-31.US03,\"Mobile read API, idempotent writes and conflicts\",EP-31.US03.T04,\"Every record the app reads has a revision in the wire contract (orders, products, variants, stock); contracts and check-file tests; docs/mobile-api-v1.md for the app developer (public path decision stays a carry row)\",P1,\"DONE 2026-11-26 (S9-B4 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B5,18,EP-31.US04,Shared mobile kit and app scaffolds,EP-31.US04.T01,\"Add apps/seller/mobile and apps/admin/mobile (Expo, TypeScript, Hermes, New Architecture) and packages/mobile-kit to the pnpm workspace; metro config that resolves workspace packages (node-linker note in SETUP.md); the apps import packages/contracts and packages/auth types and zod schemas; typecheck of both apps in turbo\",P0,\"DONE 2026-11-26 (S9-B5 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B5,19,EP-31.US04,Shared mobile kit and app scaffolds,EP-31.US04.T02,\"packages/mobile-kit: API client (bearer, refresh once on 401, X-App-Version, Idempotency-Key helper, timeout, typed errors), secure token storage (expo-secure-store), TanStack Query setup with persisted cache, network state, design tokens; unit tests with jest\",P0,\"DONE 2026-11-26 (S9-B5 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B5,20,EP-31.US04,Shared mobile kit and app scaffolds,EP-31.US04.T03,\"packages/mobile-kit offline support (D-124, offline is ONE feature, not offline-first): a persisted TanStack Query cache (per user and store, cleared on sign-out and on a revoked device) and a small mutation queue for the allowed offline changes (order status, order note, stock count): each queued change keeps its Idempotency-Key and the revision seen, is sent in order when the network returns, stops on a 409 and keeps both values for the user; pure TypeScript core with jest tests that need no phone\",P0,\"DONE 2026-11-26 (S9-B5 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B5,21,EP-31.US04,Shared mobile kit and app scaffolds,EP-31.US04.T04,\"CI: a mobile job (typecheck, lint, jest, expo export for android to prove the bundle builds), no emulator in CI; env example files without secrets; SETUP.md section for mobile: run the apps on a real phone with Expo Go (same Wi-Fi, expo start), what Expo Go cannot do (remote push needs a development build made with EAS cloud, no Android Studio needed), release build and app signing key are owner steps\",P1,\"DONE 2026-11-26 (S9-B5 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B6,22,EP-32.US01,\"Seller app: sign-in, store switch, dashboard, orders\",EP-32.US01.T01,\"Seller app shell (expo-router): sign-in screen, secure session restore, store switcher (one or more stores, role shown), signed-out flow when the refresh family is revoked, UPGRADE_REQUIRED screen; 375 px layouts, tap targets at least 44 px\",P0,\"DONE 2026-11-26 (S9-B6 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B6,23,EP-32.US01,\"Seller app: sign-in, store switch, dashboard, orders\",EP-32.US01.T02,\"Dashboard screen: today and week sales, pending orders, low-stock count, unread alerts (the same numbers as the web dashboard from the existing endpoints); pull to refresh; empty and error states\",P1,\"DONE 2026-11-26 (S9-B6 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B6,24,EP-32.US01,\"Seller app: sign-in, store switch, dashboard, orders\",EP-32.US01.T03,\"Orders list (FlashList, filters by status and COD or paid, search by order number) and order detail (items, tax line, totals, customer name, status timeline); status change actions allowed by the role (support role read-only); shows cached data first, then refreshes\",P0,\"DONE 2026-11-26 (S9-B6 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B6,25,EP-32.US01,\"Seller app: sign-in, store switch, dashboard, orders\",EP-32.US01.T04,\"Push registration on sign-in, notification tap opens the order, quiet-hours and mute settings screen; tests of the screen logic with react-native testing library\",P1,\"DONE 2026-11-26 (S9-B6 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B7,26,EP-32.US02,\"Seller app: products, stock, alerts, settings\",EP-32.US02.T01,\"Products list (FlashList, search, status and low-stock filter) and product detail with variants; edit price and stock (absolute count) with the revision check; photo is viewed only (creating products and uploading photos stay on the web in Sprint 9)\",P0,\"DONE 2026-11-26 (S9-B7 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B7,27,EP-32.US02,\"Seller app: products, stock, alerts, settings\",EP-32.US02.T02,Customers list and detail (read-only) with the same masking rules as the web; alerts inbox; screens respect the role map (RoleGate equivalent from packages/auth),P1,\"DONE 2026-11-26 (S9-B7 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B7,28,EP-32.US02,\"Seller app: products, stock, alerts, settings\",EP-32.US02.T03,\"Settings screen: account, my devices (revoke), app version, sign out, support link; no store settings in the app\",P1,\"DONE 2026-11-26 (S9-B7 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B8,29,EP-32.US03,Seller app: offline as one feature (cached reading and queued changes),EP-32.US03.T01,\"Offline as one feature, reading: screens the seller opened before (dashboard, orders, order detail, products, customers) open from the persisted cache without a network, with a visible Offline banner and the time of the last refresh; screens never opened show a clear no-connection state\",P0,\"DONE 2026-11-26 (S9-B8 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B8,30,EP-32.US03,Seller app: offline as one feature (cached reading and queued changes),EP-32.US03.T02,\"Offline as one feature, changing: an order status change, an order note and a stock count made offline go into the queue (Pending changes screen with retry and discard), are marked pending on the screen and sent once, in order, when the network returns; a 409 conflict shows both values and asks which one wins; the queue survives the app being killed; everything else (new products, photos, price, settings) needs the network and says so\",P0,\"DONE 2026-11-26 (S9-B8 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B8,31,EP-32.US03,Seller app: offline as one feature (cached reading and queued changes),EP-32.US03.T03,\"Performance pass: FlashList with estimated sizes, no list re-render storms (memo, stable keys), images sized and cached, startup work deferred, Hermes bytecode in release; measure cold start, list scroll and memory on a low-end Android (2 GB RAM) and write the numbers into the report; budget cold start under 3 s on that device\",P0,\"DONE 2026-11-26 (S9-B8 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B8,32,EP-32.US03,Seller app: offline as one feature (cached reading and queued changes),EP-32.US03.T04,\"Release build checks: no debug flag, no console secrets, bundle size listed, ProGuard/R8 on, the app works on Android 8 and newer (minSdk decision in the report)\",P1,\"DONE 2026-11-26 (S9-B8 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B9,33,EP-33.US01,\"Admin app: sign-in with second factor, overview, orders\",EP-33.US01.T01,\"Admin app shell: sign-in with password then TOTP, device list, UPGRADE_REQUIRED, role-aware tabs (owner all, finance payments and KPI, operations sellers and sync, customer_support orders and tickets)\",P0,\"DONE 2026-11-26 (S9-B9 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B9,34,EP-33.US01,\"Admin app: sign-in with second factor, overview, orders\",EP-33.US01.T02,\"Overview (KPI cards, commission and COD tile, new sellers) and orders view (read-only, no phone and no address, tax line, audited); both open offline from the cache with a clear stale-data label\",P1,\"DONE 2026-11-26 (S9-B9 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B9,35,EP-33.US02,\"Admin app: subscription payments, tickets, Sprint 9 Final Check\",EP-33.US02.T01,\"Subscription payments: list pending claims, open one, confirm or reject with a reason; these actions are ONLINE ONLY (clear message when offline), run the existing admin compare-and-set, audited with the device\",P0,\"DONE 2026-11-26 (S9-B9 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B9,36,EP-33.US02,\"Admin app: subscription payments, tickets, Sprint 9 Final Check\",EP-33.US02.T02,\"Tickets: list, open, reply, change status (customer_support and owner); push opens the ticket; sellers list read-only for operations and finance\",P1,\"DONE 2026-11-26 (S9-B9 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,S9-B10,37,EP-33.US02,\"Admin app: subscription payments, tickets, Sprint 9 Final Check\",EP-33.US02.T03,\"FINAL CHECK. Install, typecheck every workspace including the two apps, lint, run all test suites and print the counts (seller backend, admin backend, contracts, mobile-kit, both apps), five builds, expo export for android of both apps, check:env; fix the SOURCE, never weaken a test; write S9-B10_REPORT.txt\",P0,\"DONE 2026-11-26 (S9-B10 built, tested, verified locally; PR and phone checks pending)\",\nSPRINT-09,GATE,38,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-01,\"Build and CI: install, typecheck of every workspace and both apps, lint, all tests with counts, five web builds, expo export for both Android apps, check:env, and CI green on the PR\",P0,\"VERIFIED 2026-11-27: PASS locally (install, types, lint, 4466 tests, both Android exports, 5 web builds); CI on the PR still OPEN\",Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,39,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-02,\"Seller mobile sign-in: login, refresh rotation, reuse of an old refresh token kills the family, logout and password change revoke devices, lockout and rate limit, a wrong or support-less role is refused, no token or secret in any log\",P0,VERIFIED 2026-11-27: PASS,Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,40,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-03,\"Admin mobile sign-in: password plus TOTP, recovery code works once, each admin level sees only its tabs and routes, a missing second factor cannot sign in, device revoke logs the device out on its next request\",P0,VERIFIED 2026-11-27: PASS,Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,41,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-04,\"Web regression: the seller portal and the admin console still sign in with cookies and behave exactly as before (route-capabilities guard test, role table, a spot check of orders, products, settings)\",P0,VERIFIED 2026-11-27: PASS,Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,42,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-05,Capability parity: for each seller role and each admin level the bearer API gives the same allow and deny as the cookie API; a foreign store is 403 and a foreign record 404; the portal proxy is not needed,P0,VERIFIED 2026-11-27: PASS,Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,43,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-06,\"Push (needs a development build, not Expo Go): a new order reaches owner and manager devices and not support; a payment claim reaches admin finance; a ticket reaches customer_support; the body has no phone, address or email; a dead token is removed; mute and daily quota work (backend part is proven with the fake push service, the device part by the owner with the development build)\",P0,\"VERIFIED 2026-11-27: backend PASS; phone part DEVICE-PENDING (needs EAS build, Firebase)\",Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,44,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-07,\"Mobile read API: lists and details equal the database, filters and paging lose nothing, only readable stores are returned, every record has revision and updatedAt, a store with 5000 orders pages fast with the new indexes\",P0,\"VERIFIED 2026-11-27: PASS (5000 orders, median 67 ms)\",Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,45,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-08,\"Idempotency and conflicts: replaying a write with the same key changes nothing twice (also two at once), the same key with another body is refused, a moved revision answers 409 with the current record, the order and stock numbers stay correct\",P0,VERIFIED 2026-11-27: PASS,Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,46,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-09,\"Seller app on a real Android phone with Expo Go (or a development build): sign in, switch store, dashboard numbers equal the web, orders list and detail, status change, product stock and price change, 375 px style layout, tap targets (steps are written for the owner as S9-DEVICE-CHECKLIST.txt)\",P0,VERIFIED 2026-11-27: DEVICE-PENDING (checklist 7-15),Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,47,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-10,\"Offline (one feature): in airplane mode the screens opened before show cached data with an Offline banner, an order status change and a stock count queue, killing the app keeps the queue, when the network returns they are sent once, a conflict shows both values and nothing is lost\",P0,VERIFIED 2026-11-27: logic PASS against a live server; phone part DEVICE-PENDING (16-21),Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,48,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-11,\"Performance on a low-end Android (2 GB RAM): cold start under 3 s, a 2000-order list scrolls without dropped frames you can see, memory stays stable after ten minutes of use, release bundle size is recorded\",P0,VERIFIED 2026-11-27: DEVICE-PENDING (38-42),Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,49,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-12,\"Admin app on a real phone with Expo Go: overview, offline read with a stale label, confirm and reject a subscription payment online (blocked offline with a clear message, audited), orders without phone and address, ticket reply\",P0,\"VERIFIED 2026-11-27: FIXED (More>Sellers/Sync, recovery screen); phone part DEVICE-PENDING (22-29)\",Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,50,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-13,\"Security: tokens only in secure storage, no secret in the bundle or logs, an old app version gets 426, deep links open only known screens, a revoked device is signed out, debug is off in the release build\",P0,\"VERIFIED 2026-11-27: FIXED (unknown links, router sitemap); release build part DEVICE-PENDING (43-44)\",Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\nSPRINT-09,GATE,51,,\"Epic Verification (ONE verification run at the end of Sprint 9, in the same chat)\",V-14,\"Full journey: a seller on a phone receives a push for a COD order, opens it, marks it confirmed while offline, comes back online and the web shows it; the admin app sees the KPI and confirms the seller's subscription payment\",P0,VERIFIED 2026-11-27: backend PASS; phone part DEVICE-PENDING (37),Verified at the end of Sprint 9 by Claude Code in a real browser or on a real Android device; the verifier fixes what it finds and writes the result here\n", "epics": ["EP-31", "EP-32", "EP-33"], "points": 54}, {"n": 14, "label": "Sprint 14", "status": "planned", "name": "Mobile v2 (detailed, tested on phones)", "closed": "", "theme": "Take the paused Android apps further, in detail and with real phone testing: all device checks, push end to end, a signed release build and a low-end phone performance test.", "why": "The v1 baseline is built and tested on the computer. Mobile v2 is where the phone becomes the test bed and the details are worked out.", "needs": "A real Android phone, an EAS project, Firebase FCM key, an https test backend, Play Console account later.", "cluster": 11, "deps": "Needs the Sprint 9 baseline merged. Order against POS (Sprint 10) is decided after Sprint 13.", "pause": "", "ver": "V2", "pct": null, "phases": [], "src": "", "csv": null, "epics": ["EP-38"], "points": 24}], "carry": {"total": 19, "open": 19, "p0": 0, "p1": 7}, "version": "V2"};
+const VERSION = D.version || "ALL";
+const VLABEL = VERSION === "V1" ? "Version 1 (web platform)" : VERSION === "V2" ? "Version 2 (apps and payment gateways)" : "";
+const BATCH_NAMES = {
+  "PB-0": "Baseline fixes", "PB-1": "Categories", "PB-2": "Pricing and variant core", "PB-3": "Catalog API and demo data",
+  "PB-4": "Inventory, images, publish, trash", "PB-5": "Seller preview", "PB-6": "Variant UI, videos, favourites", "PB-7": "Moderation, import, SEO",
+  "OB-1": "Audit, policy, list and detail", "OB-2": "Status workflow", "OB-3": "Cancel and stock", "OB-4": "Courier and tracking",
+  "OB-5": "Label, notes, COD", "OB-6": "Sprint 1 polish",
+  "S9-B1": "Mobile auth and devices", "S9-B2": "Admin 2FA and tokens", "S9-B3": "Push", "S9-B4": "Read API and writes", "S9-B5": "Shared kit and scaffolds", "S9-B6": "Seller app: sign-in, orders", "S9-B7": "Seller app: products, stock", "S9-B8": "Offline queue", "S9-B9": "Admin app", "S9-B10": "Final check",
+  "S10-B1": "Channels", "S10-B2": "Cashier, PIN, shifts", "S10-B3": "Sale, receipt, refund", "S10-B4": "POS screen", "S10-B5": "Reports and final check",
+  "S11-B1": "Old themes out", "S11-B2": "Audit", "S11-B3": "Readiness", "S11-B4": "Theme Lab", "S11-B5": "Standard and briefs", "S11-B6": "Milli build", "S11-B6b": "Milli polish", "S11-B6c": "Milli round 2", "S11-B7": "Rang", "S11-TA": "Demo marquee", "S11-TB": "Stiletto dark and accents", "S11-TD": "Best for row", "S11-B8": "Noor", "S11-B9a": "Connect: backend", "S11-B9b": "Connect: seller portal", "S11-B9c": "Connect: platform banner", "S11-B9d1": "Connect: storefront", "S11-B9d2": "No static content", "S11-B9e": "Your retest", "S11-B10": "Final check",
+  "CB-1": "Audit, quote, validation", "CB-2": "Rate limit and cache", "CB-3": "Discounts", "CB-4": "Card payment (Stripe)", "CB-5": "Pages, cart, polish", "CB-6": "Gate fixes"
+};
+const STATUS_LABEL = { todo: "Not started", progress: "In progress", done: "Done", blocked: "Blocked", next: "Next - awaiting approval", planned: "Planned", paused: "Paused" };
+const STATUS_ICON = { todo: "○", progress: "◐", done: "✓", blocked: "✕", next: "→", planned: "○", paused: "\u23F8\uFE0E" };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pill = (k, label) => { const p = el("span", "pill " + k); p.append(el("span", null, STATUS_ICON[k] || ""), document.createTextNode(label || STATUS_LABEL[k])); return p; };
+const bar = (p, good) => { const b = el("div", "bar" + (good ? " good" : "")); const i = el("i"); i.style.width = p + "%"; b.appendChild(i); return b; };
+const prioTag = (p) => el("span", "tag " + String(p || "").toLowerCase(), p);
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+
+/* ---------- csv ---------- */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const out = []; let row = [], cur = "", inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; } else cur += c; }
+    else if (c === '"') inQ = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n") { row.push(cur); out.push(row); row = []; cur = ""; }
+    else if (c !== "\r") cur += c;
+  }
+  if (cur !== "" || row.length) { row.push(cur); out.push(row); }
+  return out.filter((r) => r.length > 1);
+}
+function kind(status) {
+  const s = (status || "").toUpperCase();
+  if (s.indexOf("DONE") === 0 || s.indexOf("PASS") === 0) return "done";
+  if (s.indexOf("IN PROGRESS") === 0) return "progress";
+  if (s.indexOf("BLOCKED") === 0 || s.indexOf("FAIL") === 0) return "blocked";
+  return "todo";
+}
+function model(csvText) {
+  const rows = parseCSV(csvText); const h = rows.shift(); const ix = (n) => h.indexOf(n);
+  const I = { sprint: ix("Sprint"), batch: ix("Batch"), seq: ix("Seq"), story: ix("Story ID"), sname: ix("User Story (Sub-management)"), tid: ix("Task ID"), task: ix("Task"), prio: ix("Priority"), status: ix("Status"), gate: ix("Verification Gate") };
+  const m = { goal: "", goalGate: "", goalStatus: "", tasks: [], gates: [], stories: [] }; const by = {};
+  rows.forEach((r) => {
+    const g = (k) => (r[I[k]] || "").trim();
+    if (g("seq") === "0" && g("sname") === "SPRINT GOAL") { m.goal = g("task"); m.goalGate = g("gate"); m.goalStatus = g("status"); return; }
+    if (g("batch") === "GATE") { m.gates.push({ id: g("tid"), text: g("task"), status: g("status"), k: kind(g("status")) }); return; }
+    const t = { batch: g("batch"), story: g("story"), sname: g("sname"), id: g("tid"), text: g("task"), prio: g("prio"), status: g("status"), k: kind(g("status")) };
+    m.tasks.push(t);
+    if (!by[t.story]) { by[t.story] = { id: t.story, name: t.sname, tasks: [] }; m.stories.push(by[t.story]); }
+    by[t.story].tasks.push(t);
+  });
+  return m;
+}
+function count(list) { const c = { done: 0, progress: 0, todo: 0, blocked: 0, total: list.length }; list.forEach((t) => c[t.k]++); return c; }
+const pct = (c) => (c.total ? Math.round((c.done * 100) / c.total) : 0);
+
+/* ---------- derived ---------- */
+const EP = {}; D.epics.forEach((e) => { EP[e.id] = e; });
+const SPR = D.sprints;
+const CL = SPR.filter((s) => s.cluster).sort((a, b) => a.cluster - b.cluster);
+const doneSprints = SPR.filter((s) => s.status === "done").length;
+const totalPts = sum(D.epics, (e) => e.effort);
+const donePts = sum(D.epics.filter((e) => e.state === "done"), (e) => e.effort);
+const epicsDone = D.epics.filter((e) => e.state === "done").length;
+const sprintOfEpic = (id) => { const s = SPR.find((x) => x.epics.indexOf(id) >= 0); return s ? s : null; };
+const stateLabel = (s) => (s === "done" ? "done" : s === "progress" ? "progress" : s === "next" ? "next" : s === "paused" ? "paused" : "planned");
+const pausedSprints = SPR.filter((s) => s.status === "paused");
+
+/* ---------- tabs ---------- */
+const TABS = [{ id: "overview", label: "Overview", small: pctPts() + "% done" }, { id: "epics", label: "Epics", small: epicsDone + "/" + D.epics.length + " done" }, { id: "clusters", label: "Clusters", small: CL.length + " x " + (CL[0] ? CL[0].epics.length : 0) + " epics" }]
+  .concat(SPR.map((s) => ({ id: "s" + s.n, label: s.label, dot: s.status, small: s.status === "done" ? "done" : s.status === "paused" ? "paused" : s.status === "next" ? "next up" : s.points + " pts", sprint: s })));
+function pctPts() {
+  if (VERSION === "V1") { const t = sum(SPR, (x) => x.points); const d = sum(SPR, (x) => (x.status === "done" ? x.points : x.pct != null ? Math.round((x.points * x.pct) / 100) : 0)); return t ? Math.round((d * 100) / t) : 0; }
+  return Math.round((donePts * 100) / totalPts);
+}
+function renderTabs(cur) {
+  const nav = $("tabs"); nav.textContent = "";
+  TABS.forEach((t, i) => {
+    const b = el("button", "tab" + (i === 3 ? " gap" : "")); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", t.id === cur);
+    const top = el("b"); if (t.dot) top.appendChild(el("span", "dot " + t.dot)); top.appendChild(document.createTextNode(t.label));
+    b.append(top, el("small", null, t.small));
+    b.onclick = () => { location.hash = "#" + t.id; };
+    nav.appendChild(b);
+    if (t.id === cur) setTimeout(() => b.scrollIntoView({ inline: "center", block: "nearest" }), 0);
+  });
+}
+
+/* ---------- overview ---------- */
+function carrySummary() {
+  const c = D.carry; return c.open + " open" + (c.p1 ? " (" + c.p1 + " P1)" : "");
+}
+function ringSvg(p) {
+  const R = 48, C = 2 * Math.PI * R;
+  const ns = "http://www.w3.org/2000/svg"; const svg = document.createElementNS(ns, "svg"); svg.setAttribute("width", "112"); svg.setAttribute("height", "112"); svg.setAttribute("viewBox", "0 0 112 112"); svg.setAttribute("aria-hidden", "true");
+  [["var(--track)", C], ["var(--good)", C * (1 - p / 100)]].forEach((x) => { const c = document.createElementNS(ns, "circle"); c.setAttribute("cx", "56"); c.setAttribute("cy", "56"); c.setAttribute("r", R); c.setAttribute("fill", "none"); c.setAttribute("stroke", x[0]); c.setAttribute("stroke-width", "10"); c.setAttribute("stroke-linecap", "round"); c.setAttribute("stroke-dasharray", C); c.setAttribute("stroke-dashoffset", x[1] === C ? 0 : x[1]); svg.appendChild(c); });
+  return svg;
+}
+function renderPhases(s, host) {
+  if (!s.phases || !s.phases.length) return;
+  host.appendChild(el("h2", "sec", "Phases - the order of work"));
+  const ol = el("ol", "phases");
+  s.phases.forEach((p) => {
+    const li = el("li", "phase" + (p.gate ? " gate" : "")); li.appendChild(el("div", "no", String(p.n)));
+    const bd = el("div", "bd"); const ph = el("div", "ph"); ph.append(el("b", null, p.name), el("span", "tag", p.who));
+    if (p.gate) ph.appendChild(el("span", "tag p1", "Your approval"));
+    if (p.state) ph.appendChild(el("span", "tag", p.state === "done" ? "\u2713 Done" : p.state === "progress" ? "\u25D0 In progress" : "\u25CB To do"));
+    bd.append(ph, el("div", "wh", p.what), el("div", "ou", "Output: " + p.out));
+    (p.batches || []).forEach((bt) => { const j = el("button", "jump", bt + " tasks"); j.type = "button"; j.onclick = () => { if (!s.m) return; sState.batch = bt; sState.status = "ALL"; renderSprint(s); document.getElementById("stories").scrollIntoView({ behavior: "smooth", block: "start" }); }; if (s.m) bd.appendChild(j); });
+    li.appendChild(bd); ol.appendChild(li);
+  });
+  host.appendChild(ol);
+}
+function renderOverview() {
+  const v = $("vOverview"); v.textContent = "";
+  const hero = el("div", "hero card");
+  const top = el("div", "hero-top");
+  const ring = el("div", "ring"); ring.appendChild(ringSvg(pctPts())); const rc = el("div", "c", pctPts() + "%"); rc.appendChild(el("small", null, VERSION === "ALL" ? "of product" : "of " + VERSION)); ring.appendChild(rc);
+  const txt = el("div", "txt"); txt.append(el("b", null, "AoaKhareedLou (ex-Markazify) - Shopify for Pakistan" + (VLABEL ? " · " + VLABEL : "")), el("div", "small muted", donePts + " of " + totalPts + " points finished · " + epicsDone + " of " + D.epics.length + " epics · " + doneSprints + " of " + SPR.length + " sprints done"));
+  top.append(ring, txt); hero.appendChild(top);
+  const road = el("div", "road"); road.setAttribute("role", "group"); road.setAttribute("aria-label", "Roadmap by sprint, wider means more effort");
+  SPR.forEach((s) => { const a = el("a", s.status, "S" + s.n + (s.ver === "V2" ? " \u00B7V2" : "")); a.href = "#s" + s.n; a.style.flex = Math.max(s.points, 12) + " 1 0"; a.title = s.label + " · " + s.points + " pts · " + STATUS_LABEL[s.status === "done" ? "done" : s.status]; road.appendChild(a); });
+  hero.appendChild(road);
+  const lg = el("div", "legend");
+  [["done", "Done"], ["progress", "In progress"], ["next", "Next up"], ["paused", "Paused"], ["planned", "Planned"]].forEach((x) => { const sp = el("span"); sp.append(el("span", "dot " + x[0]), document.createTextNode(x[1])); lg.appendChild(sp); });
+  hero.appendChild(lg);
+  const v1s = SPR.filter((s) => s.ver !== "V2"); const v1tot = sum(v1s, (s) => s.points);
+  const v1done = sum(v1s, (s) => (s.status === "done" ? s.points : s.pct != null ? Math.round((s.points * s.pct) / 100) : 0));
+  const v1 = el("div", "small", VERSION === "V2" ? "Version 2 starts after the Version 1 launch. Nothing here is built yet except the paused Android baseline of Sprint 9. Web platform work is in the Version 1 tracker." : VERSION === "V1" ? "Version 1 (web platform) only. Mobile apps, iOS and payment gateways are tracked separately in the Version 2 tracker. Progress by points: " + Math.round((v1done * 100) / v1tot) + "%, " + v1done + " of " + v1tot + " (sprints in progress count by their own progress)." : "Version 1 (web platform): " + Math.round((v1done * 100) / v1tot) + "% by points, " + v1done + " of " + v1tot + " (sprints in progress count by their own progress). Version 2 (Android and iOS apps, payment gateways) comes after launch; its sprints are marked V2.");
+  v1.style.marginTop = "10px"; hero.appendChild(v1);
+  v.appendChild(hero);
+
+  const k = el("section", "kpis");
+  [["Epics done", epicsDone, "/ " + D.epics.length], ["Sprints done", doneSprints, "/ " + SPR.length], ["Paused", pausedSprints.length, pausedSprints.length === 1 ? "sprint" : "sprints"], ["Carry-over", D.carry.open, D.carry.p1 ? D.carry.p1 + " are P1" : "open"]].forEach((x) => {
+    const t = el("div", "tile card"); t.appendChild(el("div", "lbl", x[0])); const val = el("div", "val", String(x[1]) + " "); val.appendChild(el("small", null, x[2])); t.appendChild(val); k.appendChild(t);
+  });
+  v.appendChild(k);
+
+  const nx = [...SPR].reverse().find((s) => s.status === "progress") || SPR.find((s) => s.status === "next");
+  const two = el("div", "two");
+  const left = el("div"); const right = el("div");
+  if (nx) {
+    left.appendChild(el("h2", "sec", nx.status === "progress" ? "Current sprint" : "Next up - plan ready, waiting for your approval"));
+    const c = el("a", "card now"); c.href = "#s" + nx.n; c.style.cssText = "text-decoration:none;color:inherit";
+    const r = el("div", "row"); r.append(el("h3", null, nx.label + " · " + nx.name), pill(nx.status === "progress" ? "progress" : "next", nx.status === "progress" ? "In progress" : "Plan ready"));
+    c.appendChild(r); c.appendChild(el("div", "small muted", nx.theme));
+    if (nx.phases && nx.phases.length) {
+      const pz = el("div", "pz"); nx.phases.forEach((p) => { const row = el("div", "p" + (p.gate ? " gate" : "")); const body = el("div"); body.append(el("b", null, p.name), document.createTextNode(" · " + p.who + (p.gate ? " · your approval" : ""))); row.append(el("div", "no", String(p.n)), body); pz.appendChild(row); });
+      c.appendChild(pz);
+    }
+    c.appendChild(el("div", "small muted", nx.points + " points. Work starts only after you approve this plan."));
+    left.appendChild(c);
+  }
+  if (pausedSprints.length) {
+    left.appendChild(el("h2", "sec", "Paused"));
+    pausedSprints.forEach((s) => { const a = el("a", "card pad"); a.href = "#s" + s.n; a.style.cssText = "display:grid;gap:6px;text-decoration:none;color:inherit;margin-bottom:8px"; const r = el("div", "row"); r.append(el("b", null, s.label + " · " + s.name), pill("paused", "Paused")); a.append(r, el("div", "pnote", s.pause || "Paused by the owner.")); left.appendChild(a); });
+  }
+  left.appendChild(el("h2", "sec", "Roadmap"));
+  const rm = el("div", "rm");
+  SPR.forEach((s) => {
+    const a = el("a", "card" + (s.status === "paused" ? " is-paused" : "")); a.href = "#s" + s.n;
+    a.appendChild(el("div", "n " + s.status, "S" + s.n));
+    a.appendChild(el("div", "nm", s.name));
+    a.appendChild(el("div", "pts", s.points + " pts"));
+    const ch = el("div", "ch"); s.epics.forEach((id) => ch.appendChild(el("span", "tag", id + " " + EP[id].short))); ch.appendChild(pill(stateLabel(s.status), s.status === "done" ? "Done" : s.status === "progress" ? "In progress" : s.status === "next" ? "Next up" : s.status === "paused" ? "Paused" : "Planned"));
+    a.appendChild(ch); rm.appendChild(a);
+  });
+  left.appendChild(rm);
+  const pr = el("div", "pr card pad");
+  ["P0", "P1", "P2"].forEach((p) => {
+    const all = D.epics.filter((e) => e.prio === p); const dn = all.filter((e) => e.state === "done");
+    const r = el("div", "r"); r.append(prioTag(p), bar(sum(all, (e) => e.effort) ? Math.round(sum(dn, (e) => e.effort) * 100 / sum(all, (e) => e.effort)) : 0, true), el("span", "muted", dn.length + "/" + all.length + " epics"));
+    pr.appendChild(r);
+  });
+  right.appendChild(el("h2", "sec", "Progress by priority"));
+  right.appendChild(pr);
+  const cc = el("div", "card pad small muted"); cc.style.marginTop = "12px";
+  cc.appendChild(el("b", null, "Carry-over: ")); cc.appendChild(document.createTextNode(carrySummary() + " of " + D.carry.total + " leftover items (csv-files/4-sprints/carryover)."));
+  right.appendChild(cc);
+  two.append(left, right); v.appendChild(two);
+  const f = el("footer", "f", "Data built into this page on " + D.generated + ". Re-run the tracker generator after each sprint change."); v.appendChild(f);
+}
+
+/* ---------- epics ---------- */
+const eState = { status: "ALL", prio: "ALL", q: "" };
+function epicCard(e, open) {
+  const c = el("article", "ep-card card");
+  const hd = el("div", "hd"); const l = el("div"); l.append(el("div", "id", e.id), el("div", "nm", e.name));
+  hd.append(l, pill(stateLabel(e.state), e.state === "done" ? "Done" : e.state === "next" ? "Next" : e.state === "progress" ? "In progress" : e.state === "paused" ? "Paused" : "Planned")); c.appendChild(hd);
+  const meta = el("div", "meta"); meta.append(prioTag(e.prio), el("span", "tag", e.effort + " pts"), el("span", "tag", "Value " + e.value), el("span", "tag", e.scope));
+  const sp = sprintOfEpic(e.id); if (sp) meta.appendChild(el("span", "tag", sp.label));
+  c.appendChild(meta);
+  if (e.tasks.total) { const p = e.state === "done" ? 100 : Math.round(e.tasks.done * 100 / e.tasks.total); c.appendChild(bar(p, true)); c.appendChild(el("div", "small muted", e.stories.length + " stories · " + e.tasks.total + " tasks" + (e.state === "done" ? " · all done" : " · " + e.tasks.done + " done"))); }
+  else c.appendChild(el("div", "small muted", "Stories and tasks are written when this epic's sprint is approved."));
+  const d = el("details"); if (open) d.open = true;
+  d.appendChild(el("summary", null, "Details"));
+  const dl = el("div", "dl");
+  const line = (k, v) => { if (!v) return; const p = el("div"); p.appendChild(el("b", null, k + ": ")); p.appendChild(document.createTextNode(v)); dl.appendChild(p); };
+  line("Depends on", e.dep); line("Rank", "#" + e.rank + " in the roadmap"); line("From management ids", e.src); line("Status", e.status);
+  if (e.stories.length) { const p = el("div"); p.appendChild(el("b", null, "Stories")); const u = el("ul"); e.stories.forEach((s) => u.appendChild(el("li", null, s.name + " (" + s.tasks + ")"))); p.appendChild(u); dl.appendChild(p); }
+  if (e.gate) line("Done when", e.gate);
+  d.appendChild(dl); c.appendChild(d); return c;
+}
+function chipRow(host, items, key, onPick) {
+  host.textContent = "";
+  items.forEach((it) => { const b = el("button", "chip", it[1]); b.type = "button"; b.setAttribute("aria-pressed", eState[key] === it[0]); b.onclick = () => { eState[key] = it[0]; onPick(); }; host.appendChild(b); });
+}
+function renderEpics() {
+  const cnt = (f) => D.epics.filter(f).length;
+  chipRow($("fStatus"), [["ALL", "All " + D.epics.length], ["done", "Done " + cnt((e) => e.state === "done")], ["next", "Current / next " + cnt((e) => e.state === "next" || e.state === "progress")], ["paused", "Paused " + cnt((e) => e.state === "paused")], ["planned", "Planned " + cnt((e) => e.state === "planned")]], "status", renderEpics);
+  chipRow($("fPrio"), [["ALL", "Any priority"], ["P0", "P0"], ["P1", "P1"], ["P2", "P2"]], "prio", renderEpics);
+  const q = eState.q.toLowerCase();
+  const list = D.epics.filter((e) => (eState.status === "ALL" || e.state === eState.status || (eState.status === "next" && e.state === "progress")) && (eState.prio === "ALL" || e.prio === eState.prio) && (!q || (e.id + " " + e.name + " " + e.scope + " " + e.gate).toLowerCase().indexOf(q) >= 0));
+  $("eCount").textContent = list.length + " of " + D.epics.length + " epics · " + sum(list, (e) => e.effort) + " points";
+  const g = $("eGrid"); g.textContent = "";
+  list.forEach((e) => g.appendChild(epicCard(e, false)));
+  if (!list.length) g.appendChild(el("div", "empty", "No epic matches these filters."));
+}
+
+/* ---------- clusters ---------- */
+const SCOPE_TOKENS = [["Seller", /seller/i], ["Admin", /admin/i], ["Storefront", /storefront/i], ["Platform", /platform/i]];
+function renderClusters() {
+  const v = $("vClusters"); v.textContent = "";
+  const left = sum(CL, (c) => c.epics.length);
+  const intro = el("div", "card pad"); intro.style.marginTop = "16px";
+  intro.appendChild(el("b", null, left + " epics left, " + CL.length + " clusters, one sprint per cluster"));
+  intro.appendChild(el("p", "muted small", "Epics are grouped by what they work on together (same data, same screens, same part of the app). The order follows priority and dependencies: a cluster never starts before the clusters it needs. The work method stays the same for each sprint: backlog, batches, one gate run at the end, then a pull request."));
+  const total = sum(CL, (c) => c.points);
+  const cb = el("div", "cbar"); cb.setAttribute("role", "group"); cb.setAttribute("aria-label", "Points per cluster");
+  CL.forEach((c) => { const a = el("a", c.status === "next" || c.status === "progress" || c.status === "paused" ? c.status : "", "C" + c.cluster); a.href = "#s" + c.n; a.style.flex = c.points + " 1 0"; a.title = "Cluster " + c.cluster + " \u00B7 " + c.points + " pts"; cb.appendChild(a); });
+  intro.appendChild(cb); intro.appendChild(el("div", "small muted", "Width = points. Total " + total + " points; cluster sizes " + CL.map((c) => c.points).join(", ") + "."));
+  v.appendChild(intro);
+  v.appendChild(el("h2", "sec", "The clusters"));
+  const grid = el("div", "cgrid");
+  CL.forEach((c) => {
+    const eps = c.epics.map((id) => EP[id]);
+    const card = el("article", "cl card");
+    const top = el("div", "row"); const l = el("div"); l.append(el("div", "ttl", "Cluster " + c.cluster + " \u2192 " + c.label), el("h3", null, c.name));
+    top.append(l, pill(c.status === "progress" ? "progress" : c.status === "next" ? "next" : c.status === "done" ? "done" : c.status === "paused" ? "paused" : "planned", c.status === "progress" ? "In progress (approved)" : c.status === "next" ? "Plan ready" : c.status === "paused" ? "Paused" : "Planned")); card.appendChild(top);
+    const mini = el("div", "mini");
+    mini.append(el("span", "tag", eps.length + " epics"), el("span", "tag", c.points + " pts"), el("span", "tag", "Value " + sum(eps, (e) => e.value)));
+    ["P0", "P1", "P2"].forEach((p) => { const n = eps.filter((e) => e.prio === p).length; if (n) mini.appendChild(el("span", "tag " + p.toLowerCase(), p + " \u00D7 " + n)); });
+    SCOPE_TOKENS.forEach((t) => { const n = eps.filter((e) => t[1].test(e.scope)).length; if (n) mini.appendChild(el("span", "tag", t[0] + " \u00D7 " + n)); });
+    card.appendChild(mini);
+    card.appendChild(el("div", "why", c.theme));
+    eps.forEach((e) => { const r = el("div", "eprow"); r.append(el("span", "tag", e.id), el("span", "nm", e.name)); const mt = el("div", "mt"); mt.append(prioTag(e.prio), document.createTextNode(e.effort + " pts \u00B7 value " + e.value + " \u00B7 " + e.scope)); r.appendChild(mt); card.appendChild(r); });
+    const w = el("div", "why"); w.appendChild(el("b", null, "Why together: ")); w.appendChild(document.createTextNode(c.why)); card.appendChild(w);
+    card.appendChild(el("div", "dep", c.deps));
+    const go = el("a", "go", "Open " + c.label); go.href = "#s" + c.n; card.appendChild(go);
+    grid.appendChild(card);
+  });
+  v.appendChild(grid);
+  const done = SPR.filter((s) => s.status === "done");
+  const dn = el("div", "card pad small muted"); dn.style.marginTop = "6px";
+  dn.appendChild(el("b", null, "Already finished: ")); dn.appendChild(document.createTextNode(done.map((s) => s.label + " (" + s.epics.join(", ") + ")").join(" \u00B7 ") + ". Those were grouped the same way: Sprint 3 combined EP-03, EP-15 and EP-09."));
+  v.appendChild(dn);
+}
+
+/* ---------- planned / next sprint ---------- */
+function renderPlan(s) {
+  const v = $("vPlan"); v.textContent = "";
+  const b = el("div", "banner " + (s.status === "next" ? "next" : s.status === "paused" ? "paused" : ""));
+  const r = el("div", "row"); r.append(el("h2", null, s.label + " · " + s.name), pill(s.status === "next" ? "next" : s.status === "paused" ? "paused" : s.status === "progress" ? "progress" : "planned", s.status === "next" ? "Plan ready - waiting for approval" : s.status === "paused" ? "Paused" : s.status === "progress" ? "In progress" : "Planned"));
+  b.appendChild(r); b.appendChild(el("div", "muted", s.theme)); if (s.cluster) b.appendChild(el("div", "small muted", "Cluster " + s.cluster + " of " + CL.length + ". " + s.deps));
+  b.appendChild(el("div", "small muted", s.status === "next" ? "No task has started. Work begins only after the owner approves this group of epics." : s.status === "paused" ? "Paused. Nothing here is lost; the plan stays as written." : s.status === "progress" ? (s.pct != null ? "In progress, about " + s.pct + "% of this sprint is built (the phases below show what is done). " : "In progress. ") + (s.ver === "V2" ? "Version 2." : "Part of version 1.") : "Later sprint. The group can still change when earlier sprints finish."));
+  if (s.pause) b.appendChild(el("div", "pnote", s.pause));
+  v.appendChild(b);
+  const k = el("section", "kpis");
+  const tasks = sum(s.epics, (id) => EP[id].tasks.total);
+  [["Epics", s.epics.length], ["Points", s.points], ["P0 epics", s.epics.filter((id) => EP[id].prio === "P0").length], ["Tasks written", tasks]].forEach((x) => { const t = el("div", "tile card"); t.appendChild(el("div", "lbl", x[0])); t.appendChild(el("div", "val", String(x[1]))); k.appendChild(t); });
+  v.appendChild(k);
+  renderPhases(s, v);
+  v.appendChild(el("h2", "sec", "Why these epics go together"));
+  const w = el("div", "card pad muted"); w.textContent = s.why; v.appendChild(w);
+  v.appendChild(el("h2", "sec", "Epics in this sprint"));
+  const g = el("div", "grid"); s.epics.forEach((id) => g.appendChild(epicCard(EP[id], s.status === "next"))); v.appendChild(g);
+  if (s.needs) { v.appendChild(el("h2", "sec", "Needs before it starts")); const n = el("div", "card pad muted"); n.textContent = s.needs; v.appendChild(n); }
+}
+
+/* ---------- sprint with csv ---------- */
+const sState = { s: null, m: null, batch: "ALL", status: "ALL", q: "" };
+function renderSprint(s) {
+  if (sState.s !== s) { sState.s = s; sState.m = s.m; sState.batch = "ALL"; sState.status = "ALL"; sState.q = ""; $("q").value = ""; $("msg").textContent = ""; }
+  const m = sState.m; const c = count(m.tasks);
+  const ban = $("sBanner"); ban.textContent = "";
+  const r = el("div", "row"); r.append(el("h2", null, s.label + " · " + s.name), s.status === "paused" ? pill("paused", "Paused") : s.status === "next" ? pill("next", "Plan ready - waiting for approval") : (s.status !== "done" && c.done === 0 && c.progress === 0) ? pill("next", "Approved - not started") : pill(s.status === "done" ? "done" : "progress", s.status === "done" ? "Done " + s.closed : "In progress")); ban.className = "banner " + (s.status === "paused" ? "paused" : s.status === "next" ? "next" : ""); ban.appendChild(r);
+  if (s.pause) ban.appendChild(el("div", "pnote", s.pause));
+  ban.appendChild(el("div", "small muted", s.epics.map((id) => id + " " + EP[id].name).join(" + ") + " · " + s.points + " points"));
+  const ph = $("sPhases"); ph.textContent = ""; renderPhases(s, ph);
+  $("goalText").textContent = m.goal; $("goalGate").textContent = m.goalGate;
+  $("kDone").textContent = c.done; $("kProg").textContent = c.progress; $("kTodo").textContent = c.todo + c.blocked;
+  const gp = m.gates.filter((g) => g.k === "done").length; $("kGate").textContent = gp + " / " + m.gates.length;
+  $("oTxt").textContent = pct(c) + "% (" + c.done + " of " + c.total + ")"; $("oFill").style.width = pct(c) + "%";
+
+  const bs = $("batches"); bs.textContent = "";
+  const order = []; m.tasks.forEach((t) => { if (order.indexOf(t.batch) < 0) order.push(t.batch); });
+  [["ALL", "All batches", c]].concat(order.map((b) => [b, b + (BATCH_NAMES[b] ? " · " + BATCH_NAMES[b] : ""), count(m.tasks.filter((t) => t.batch === b))])).forEach((x) => {
+    const b = el("button", "batch"); b.type = "button"; b.setAttribute("aria-pressed", sState.batch === x[0]);
+    b.append(el("span", "t", x[0] === "ALL" ? "All batches" : x[0]), el("span", "n", (x[0] === "ALL" ? "" : (BATCH_NAMES[x[0]] || "") + " · ") + x[2].done + "/" + x[2].total), bar(pct(x[2]), true));
+    b.onclick = () => { sState.batch = x[0]; renderSprint(s); }; bs.appendChild(b);
+  });
+  const fs = $("filters"); fs.textContent = "";
+  [["ALL", "All " + c.total], ["done", "Done " + c.done], ["progress", "In progress " + c.progress], ["todo", "Not started " + c.todo], ["blocked", "Blocked " + c.blocked]].forEach((x) => {
+    if (x[0] === "blocked" && !c.blocked) return;
+    const b = el("button", "chip", x[1]); b.type = "button"; b.setAttribute("aria-pressed", sState.status === x[0]); b.onclick = () => { sState.status = x[0]; renderSprint(s); }; fs.appendChild(b);
+  });
+  const q = sState.q.toLowerCase(); const root = $("stories"); root.textContent = ""; let shown = 0;
+  m.stories.forEach((st) => {
+    const vis = st.tasks.filter((t) => (sState.batch === "ALL" || t.batch === sState.batch) && (sState.status === "ALL" || t.k === sState.status) && (!q || (t.id + " " + t.text + " " + st.name).toLowerCase().indexOf(q) >= 0));
+    if (!vis.length) return; shown++;
+    const sc = count(st.tasks); const d = el("details", "story card"); d.open = !!q || sState.status !== "ALL" || sState.batch !== "ALL";
+    const sm = el("summary"); const head = el("div", "head"); const left = el("div"); left.append(el("div", "s-name", st.name), el("div", "s-id", st.id));
+    head.append(left, el("div", "s-count", sc.done + " / " + sc.total)); sm.append(head, bar(pct(sc), true)); d.appendChild(sm);
+    vis.forEach((t) => { const row = el("div", "task"); const meta = el("div", "meta"); meta.append(pill(t.k), el("span", "tag", t.id.replace(/^EP-\d+\./, "")), el("span", "tag", t.batch), prioTag(t.prio)); row.append(el("div", "tx", t.text), meta); d.appendChild(row); });
+    root.appendChild(d);
+  });
+  if (!shown) root.appendChild(el("div", "empty", "No task matches these filters."));
+  const gs = $("gates"); gs.textContent = "";
+  m.gates.forEach((g) => { const b = el("div", "gate card"); const top = el("div", "row"); top.append(el("span", "g-id", g.id), pill(g.k)); b.append(top, el("div", "g-tx", g.text)); if (g.k !== "todo") b.appendChild(el("div", "g-st", g.status)); gs.appendChild(b); });
+  $("src").textContent = "Data built into this page on " + D.generated + ". Newer progress: pick csv-files/" + s.src + " with the button above.";
+}
+
+/* ---------- router ---------- */
+function show(id) { ["vOverview", "vEpics", "vClusters", "vPlan", "vSprint"].forEach((x) => { $(x).hidden = x !== id; }); }
+function route() {
+  let h = (location.hash || "").replace("#", "") || "overview";
+  if (!TABS.some((t) => t.id === h)) h = "overview";
+  renderTabs(h);
+  const sp = (h.match(/^s(\d+)$/) || [])[1];
+  if (h === "overview") { show("vOverview"); renderOverview(); }
+  else if (h === "epics") { show("vEpics"); renderEpics(); }
+  else if (h === "clusters") { show("vClusters"); renderClusters(); }
+  else { const s = SPR.find((x) => x.n === Number(sp)); if (s.m) { show("vSprint"); renderSprint(s); } else { show("vPlan"); renderPlan(s); } }
+  $("sub").textContent = h === "overview" ? donePts + " of " + totalPts + " points done · " + epicsDone + " of " + D.epics.length + " epics" : h === "epics" ? "All " + D.epics.length + " epics, done and upcoming" : h === "clusters" ? CL.length + " clusters, one sprint each" : SPR.find((x) => x.n === Number(sp)).name;
+  window.scrollTo(0, 0);
+}
+function setTheme(t) { if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
+$("theme").onclick = () => { const cur = document.documentElement.getAttribute("data-theme"); const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); };
+$("eq").addEventListener("input", (e) => { eState.q = e.target.value.trim(); renderEpics(); });
+$("q").addEventListener("input", (e) => { sState.q = e.target.value.trim(); renderSprint(sState.s); });
+$("load").onclick = () => $("file").click();
+$("file").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { const mm = model(String(rd.result)); if (!mm.tasks.length) throw new Error("No tasks found in this file."); sState.s.m = mm; sState.m = mm; renderSprint(sState.s); $("msg").className = "msg"; $("msg").textContent = "Reloaded " + mm.tasks.length + " tasks and " + mm.gates.length + " gates from " + f.name + "."; } catch (err) { $("msg").className = "msg err"; $("msg").textContent = "Could not read that file: " + err.message; } };
+  rd.readAsText(f); e.target.value = "";
+};
+SPR.forEach((s) => { if (s.csv) s.m = model(s.csv); });
+(function () {
+  const pre = VERSION === "ALL" ? "versions/" : "../";
+  const links = [["All", VERSION === "ALL" ? "index.html" : (VERSION === "V1" ? "../../index.html" : "../../index.html")], ["Version 1", VERSION === "ALL" ? "versions/v1/version1.html" : VERSION === "V1" ? "version1.html" : "../v1/version1.html"], ["Version 2", VERSION === "ALL" ? "versions/v2/version2.html" : VERSION === "V2" ? "version2.html" : "../v2/version2.html"]];
+  const tag = $("verTag"); if (!tag) return;
+  const cur = VERSION === "ALL" ? 0 : VERSION === "V1" ? 1 : 2;
+  tag.style.cssText = "font-size:12px;font-weight:500;margin-left:12px;white-space:nowrap";
+  links.forEach((l, i) => { const a = document.createElement("a"); a.textContent = l[0]; a.href = l[1]; a.style.cssText = "margin-right:8px;color:inherit;" + (i === cur ? "font-weight:700;text-decoration:underline" : "opacity:.7"); tag.appendChild(a); });
+  if (VERSION !== "ALL") document.title = "AoaKhareedLou - " + VLABEL + " tracker";
+})();
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

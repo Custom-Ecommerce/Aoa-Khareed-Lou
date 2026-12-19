@@ -62,7 +62,7 @@ describe('seller app look', () => {
     const app = await setup({ handler: (r: Seen) => (r.path.endsWith('/dashboard') ? { body: dashboard() } : r.path.endsWith('/alerts') ? { body: { docs: [], page: 1, limit: 1, totalDocs: 0, totalPages: 0, unread: 2 } } : undefined) });
     await app.show(<DashboardScreen onOpenOrder={nothing} onOpenOrders={nothing} onSwitchStore={nothing} onOpenLowStock={nothing} onOpenAlerts={nothing} onOpenPending={nothing} />);
     expect(await screen.findByText(/^Good (morning|afternoon|evening), Ayesha$/)).toBeTruthy();
-    expect(screen.getByText('Recent orders')).toBeTruthy();
+    expect(await screen.findByText('Recent orders')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Unread alerts: 2' })).toBeTruthy();
   });
 });

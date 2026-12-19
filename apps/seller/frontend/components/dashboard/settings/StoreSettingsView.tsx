@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { settingsTabsFor } from "@/lib/role-menu";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import type { StoreSettings } from "@markaz/contracts/store-settings";
@@ -14,12 +13,13 @@ import { DeliveryTab } from "./DeliveryTab";
 import { FraudTab } from "./FraudTab";
 import { MessagesTab } from "./MessagesTab";
 import { PaymentsTab } from "./PaymentsTab";
+import { PosTab } from "./PosTab";
 import { ReturnsTab } from "./ReturnsTab";
 import { ProfileTab } from "./ProfileTab";
 import { SeoTab } from "./SeoTab";
 import type { SaveResult } from "./shared";
 import { TaxTab } from "./TaxTab";
-import { ThemeTab } from "./ThemeTab";
+import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 
 export const SETTINGS_TABS = [
   { value: "profile", label: "Profile & Branding" },
@@ -34,6 +34,8 @@ export const SETTINGS_TABS = [
   { value: "returns", label: "Returns" },
   // Sprint 8 (S8-B1, D-118): the store tax.
   { value: "tax", label: "Tax" },
+  // Sprint 10 (S10-B4): the counter: cashier discount limit, receipt texts, and the manager PIN of the signed-in owner or manager.
+  { value: "pos", label: "POS" },
 ] as const;
 
 type TabValue = (typeof SETTINGS_TABS)[number]["value"];
@@ -63,6 +65,13 @@ export function StoreSettingsView() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const dirtyRef = useRef(false);
   const [, force] = useState(0);
+  const router = useRouter();
+  const href = useStoreHref();
+
+  // S11-B9b: the theme and its look moved to the Online store page; old links and the Theme tab go there.
+  useEffect(() => {
+    if (tab === "theme") router.replace(href("/online-store"));
+  }, [tab, router, href]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -130,8 +139,8 @@ export function StoreSettingsView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Store Settings" description={settings?.profile.name ?? "Your store details, delivery, payments, theme and search."} className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Store Settings" description={settings?.profile.name ?? "Your store details, delivery, payments, theme and search."} />
 
       {loadError ? (
         <FormAlert tone="error">
@@ -141,15 +150,13 @@ export function StoreSettingsView() {
           </button>
         </FormAlert>
       ) : settings === null ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…
-        </p>
+        <LoadingRows label="Loading store settings" rows={6} />
       ) : (
         <>
           <Tabs value={tab} onValueChange={(value) => changeTab(String(value))}>
             <TabsList className="w-full justify-start" aria-label="Settings sections">
               {visibleTabs.map((item) => (
-                <TabsTrigger key={item.value} value={item.value} className="min-h-9 whitespace-nowrap">
+                <TabsTrigger key={item.value} value={item.value} className="min-h-11 whitespace-nowrap md:min-h-9">
                   {item.label}
                 </TabsTrigger>
               ))}
@@ -158,12 +165,13 @@ export function StoreSettingsView() {
           {tab === "profile" ? <ProfileTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "delivery" ? <DeliveryTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "payments" ? <PaymentsTab settings={settings} save={save} onDirty={onDirty} /> : null}
-          {tab === "theme" ? <ThemeTab settings={settings} save={save} onDirty={onDirty} /> : null}
+          {tab === "theme" ? <p className="text-sm text-muted-foreground">Opening your online store…</p> : null}
           {tab === "seo" ? <SeoTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "messages" ? <MessagesTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "fraud" ? <FraudTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "returns" ? <ReturnsTab settings={settings} save={save} onDirty={onDirty} /> : null}
           {tab === "tax" ? <TaxTab settings={settings} save={save} onDirty={onDirty} /> : null}
+          {tab === "pos" ? <PosTab settings={settings} save={save} onDirty={onDirty} /> : null}
         </>
       )}
     </div>

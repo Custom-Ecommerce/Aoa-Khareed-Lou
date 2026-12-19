@@ -2,12 +2,15 @@ import type { NextRequest } from 'next/server';
 import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { mobileDatabase, mobileError, mobileJson, mobileProductDetail, requireSellerApp, recordId } from '@/lib/mobile-api';
 import { assertCan } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/mobile/v1/products/:id (x-store-id required): the product and its variants, with the revision. Another store's product is a 404. */
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const ctx = await requireSellerApp(request);
     assertCan(ctx.actor, 'read', 'products');

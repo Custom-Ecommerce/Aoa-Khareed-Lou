@@ -4,6 +4,7 @@ import { mobileLogoutRequestSchema } from '@/lib/contracts';
 import { handleRouteError } from '@/lib/http';
 import { auditSellerMobile, sellerMobileDeps } from '@/lib/mobile-auth';
 import { endMobileSession } from '@/lib/services';
+import { mobileApiOff } from '@/lib/mobile-switch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
  *   200 { ok: true }   400 ACCOUNT_BODY_INVALID { field }   503
  */
 export async function POST(request: Request): Promise<Response> {
+  const off = mobileApiOff();
+  if (off) return off;
   try {
     const body = await readAccountBody(request, mobileLogoutRequestSchema);
     const ended = await endMobileSession(await sellerMobileDeps(), body.refreshToken);

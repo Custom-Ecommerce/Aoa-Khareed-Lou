@@ -35,9 +35,13 @@ export function roleCan(role: unknown, capability: SellerCapability): boolean {
 export const MENU_CAPABILITY: Readonly<Record<string, SellerCapability | null>> = Object.freeze({
   "/": "alerts.read",
   "/products": "products.read",
+  // S11-B9b: it edits the store's look and words, so only who may save settings sees it.
+  "/online-store": "settings.write",
   "/categories": "categories.read",
   "/media": "media.read",
   "/orders": "orders.read",
+  // Sprint 10 (S10-B4): the counter (owner, manager, cashier). Its receipt pages are under /pos too.
+  "/pos": "pos.sell",
   "/inbox": "contact.read",
   "/customers": "customers.read",
   "/blocklist": "blocklist.manage",

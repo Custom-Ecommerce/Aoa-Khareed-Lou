@@ -17,6 +17,7 @@
  */
 
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { AlertTriangle } from "lucide-react";
 import { getStoreFull } from "@/lib/dashboard-auth";
 import { resolveStorePage } from "@/lib/resolve-store-page";
@@ -24,6 +25,7 @@ import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
 import { DashboardProvider } from "@/lib/dashboard-context";
 import { DashboardDataProvider } from "@/lib/dashboard-data-context";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { NAV_COOKIE, parseOpenGroups } from "@/lib/nav-groups";
 import { DashboardBreadcrumb } from "@/components/dashboard/shared/DashboardBreadcrumb";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { AlertBell } from "@/components/dashboard/AlertBell";
@@ -31,6 +33,7 @@ import { VerifyEmailBanner } from "@/components/dashboard/VerifyEmailBanner";
 import { UpgradeDialogHost } from "@/components/dashboard/UpgradeDialog";
 import { canUse, showsVerifyEmailBanner } from "@/lib/role-access";
 import { RoleGate } from "@/components/dashboard/RoleGate";
+import { PageShell } from "@/components/layout/PageShell";
 import { storeHref } from "@/lib/store-routes";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
@@ -71,6 +74,8 @@ export default async function StoreDashboardLayout({
   // Status comes from the same verified workspace data the rest of the dashboard uses
   // (`activeStore` is membership-checked by `requireStoreContext`), never from the client.
   const isSuspended = user.accountStatus === "suspended" || activeStore.status === "suspended";
+  // The menu groups the seller left open, read here so the sidebar is drawn that way from the first paint.
+  const openGroups = parseOpenGroups((await cookies()).get(NAV_COOKIE)?.value);
 
   return (
     <DashboardProvider
@@ -88,22 +93,29 @@ export default async function StoreDashboardLayout({
           <div
             role="alert"
             aria-live="assertive"
-            className="fixed inset-x-0 top-0 z-50 flex h-10 items-center justify-center gap-2 bg-destructive px-4 text-center text-sm font-semibold text-white shadow-md"
+            className="fixed inset-x-0 top-0 z-50 flex h-10 items-center justify-center gap-2 bg-destructive px-4 text-center text-sm font-semibold text-destructive-foreground shadow-md"
           >
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
             <span>Your account or store is currently suspended. Write access is disabled.</span>
           </div>
         )}
+        {/* Sprint 15 phase 9 (D3): the first Tab stop skips the sidebar's twenty links and lands on the page itself, as in the admin console. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <SidebarProvider className={isSuspended ? SUSPENSION_BANNER_OFFSET_CLASSES : undefined}>
-          <DashboardSidebar />
+          <DashboardSidebar initialOpenGroups={openGroups} />
 
           {/* SidebarInset: plain page background (flat Rose style) */}
           {/* min-w-0: without it this flex item cannot shrink below a wide child (the variant table), and pushes the page wider than the screen. */}
-          <SidebarInset className="bg-background min-w-0">
+          <SidebarInset id="main-content" tabIndex={-1} className="bg-background min-w-0 focus:outline-none">
             {/* Sticky top bar — blueprint §4.4 */}
             <header className={`sticky ${isSuspended ? "top-10" : "top-0"} z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/85 backdrop-blur-sm`}>
               <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
-                <SidebarTrigger className="-ml-1" />
+                <SidebarTrigger className="-ml-1 max-md:size-11" />
                 <Separator orientation="vertical" className="h-4" />
                 <DashboardBreadcrumb />
               </div>
@@ -116,13 +128,15 @@ export default async function StoreDashboardLayout({
               </div>
             </header>
 
-            {/* Main content: PageContainer applied per-page (blueprint §4.6).
-                Pages stop adding their own p-8 once migrated. */}
+            {/* Main content. Sprint 15a: PageShell mounts the ONE PageContainer (padding, max-width, section gap) for every page, by route (lib/page-layout.ts).
+                A page must not set its own outer padding, margin or max-width. */}
             <div className="flex min-w-0 flex-1 flex-col">
               {/* Sprint 4 EP-08.US02.T02: an unverified seller can prepare the store but not go live or be paid. */}
               {showsVerifyEmailBanner(activeStore.role, user.emailVerified) ? <VerifyEmailBanner email={user.email} /> : null}
               <DashboardDataProvider key={activeStore.id}>
-                <RoleGate role={activeStore.role}>{children}</RoleGate>
+                <PageShell>
+                  <RoleGate role={activeStore.role}>{children}</RoleGate>
+                </PageShell>
               </DashboardDataProvider>
               {/* Sprint 6 EP-14: opens when any add is refused with PLAN_LIMIT_REACHED (product form, duplicate, restore). */}
               <UpgradeDialogHost billingHref={canUse(activeStore.role, "billing") ? storeHref(activeStore.id, "/billing") : null} />

@@ -11,7 +11,8 @@ import { discountPercent } from "@/lib/product-pricing";
 import { MAX_OPTIONS, MAX_OPTION_VALUES, MAX_VARIANTS, OUT_OF_STOCK_HINT, rowProblem, willShowOutOfStock } from "@/lib/variant-matrix";
 import type { MatrixRow, OptionDraft, RowValues, VariantMatrix } from "@/lib/variant-matrix";
 
-const cell = "h-8 min-w-20 font-mono text-xs";
+const cell = "h-8 min-w-20 text-xs tabular-nums";
+const cellTouch = "h-11 text-sm tabular-nums";
 
 function OptionEditor({
   draft,
@@ -39,42 +40,44 @@ function OptionEditor({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:p-4">
+      <div className="flex items-center gap-1">
         <Input
           aria-label={`Name of option ${index + 1}`}
           placeholder="Option name, for example Size"
           value={draft.name}
           maxLength={40}
+          className="h-11 md:h-9"
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
         />
-        <Button type="button" variant="ghost" size="icon" aria-label="Move option up" disabled={index === 0} onClick={() => onMove(index - 1)}>
+        <Button type="button" variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Move option up" disabled={index === 0} onClick={() => onMove(index - 1)}>
           <ArrowUp className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" aria-label="Move option down" disabled={index === count - 1} onClick={() => onMove(index + 1)}>
+        <Button type="button" variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Move option down" disabled={index === count - 1} onClick={() => onMove(index + 1)}>
           <ArrowDown className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" aria-label="Remove option" onClick={onRemove}>
+        <Button type="button" variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Remove option" onClick={onRemove}>
           <X className="size-4" />
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {draft.values.map((value) => (
-          <span key={value} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">
+          <span key={value} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-muted pl-3 text-sm md:min-h-8">
             {value}
             <button
               type="button"
+              className="flex size-11 items-center justify-center rounded-full hover:bg-background/60 md:size-8"
               aria-label={`Remove ${value}`}
               onClick={() => onChange({ ...draft, values: draft.values.filter((current) => current !== value) })}
             >
-              <X className="size-3" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           </span>
         ))}
         <Input
           aria-label={`Add a value to option ${index + 1}`}
           placeholder="Add a value, then press Enter"
-          className="h-8 max-w-56"
+          className="h-11 max-w-64 md:h-9"
           value={typed}
           maxLength={60}
           onChange={(e) => setTyped(e.target.value)}
@@ -149,12 +152,12 @@ export function VariantBuilder({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <Label>Options</Label>
-          <Button type="button" variant="clay-soft" size="sm" disabled={drafts.length >= MAX_OPTIONS} onClick={addOption}>
+          <Button type="button" variant="outline" className="h-11 md:h-9" disabled={drafts.length >= MAX_OPTIONS} onClick={addOption}>
             Add option
           </Button>
         </div>
         {drafts.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Add an option such as Size or Colour if this product comes in several versions.</p>
+          <p className="text-sm text-muted-foreground">Does this product come in several versions, such as Size or Colour? Add an option for each. Skip this if it has just one.</p>
         ) : null}
         {drafts.map((draft, index) => (
           <OptionEditor
@@ -170,7 +173,7 @@ export function VariantBuilder({
       </div>
 
       {matrix.tooMany ? (
-        <p className="text-sm text-destructive">
+        <p role="alert" className="text-sm font-medium text-destructive">
           These options make {matrix.count} variants. A product can have at most {MAX_VARIANTS}. Remove some values to continue.
         </p>
       ) : null}
@@ -195,40 +198,126 @@ export function VariantBuilder({
 
       {hasTable ? (
         <div className="flex flex-col gap-3">
-          <Label>Variants ({rows.length})</Label>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Label>Variants ({rows.length})</Label>
+            <p className="text-xs text-muted-foreground">Each variant has its own price and stock. Tick several to change them together.</p>
+          </div>
 
           {chosen.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground">{chosen.length} selected</span>
-              <Input aria-label="Price for selected variants" placeholder="Price" type="number" min={0} step={1} className="h-8 w-24" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
-              <Button type="button" variant="clay-soft" size="sm" disabled={bulkPrice === ""} onClick={() => applyBulk({ price: bulkPrice })}>Set price</Button>
-              <Input aria-label="Compare-at price for selected variants" placeholder="Compare-at" type="number" min={0} step={1} className="h-8 w-24" value={bulkCompareAt} onChange={(e) => setBulkCompareAt(e.target.value)} />
-              <Button type="button" variant="clay-soft" size="sm" onClick={() => applyBulk({ compareAt: bulkCompareAt })}>Set compare-at</Button>
-              <Button type="button" variant="clay-soft" size="sm" onClick={() => applyBulk({ trackQuantity: true })}>Track</Button>
-              <Button type="button" variant="clay-soft" size="sm" onClick={() => applyBulk({ trackQuantity: false })}>Do not track</Button>
+            <div role="group" aria-label="Change the selected variants together" className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+              <span className="basis-full font-medium tabular-nums">{chosen.length} selected</span>
+              <Input aria-label="Price for selected variants" placeholder="Price (Rs.)" type="number" inputMode="numeric" min={0} step={1} className="h-11 w-28 md:h-9" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
+              <Button type="button" variant="outline" className="h-11 md:h-9" disabled={bulkPrice === ""} onClick={() => applyBulk({ price: bulkPrice })}>Set price</Button>
+              <Input aria-label="Compare-at price for selected variants" placeholder="Compare-at" type="number" inputMode="numeric" min={0} step={1} className="h-11 w-28 md:h-9" value={bulkCompareAt} onChange={(e) => setBulkCompareAt(e.target.value)} />
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => applyBulk({ compareAt: bulkCompareAt })}>Set compare-at</Button>
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => applyBulk({ trackQuantity: true })}>Track stock</Button>
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => applyBulk({ trackQuantity: false })}>Do not track</Button>
             </div>
           ) : null}
 
-          <div className="overflow-x-auto">
+          {/* Phone: one card per variant, every field with its own visible label. */}
+          <ul className="flex flex-col gap-3 lg:hidden" aria-label="Variants">
+            {rows.map((row) => {
+              const values = valuesOf(row);
+              const title = row.optionValues.join(" / ");
+              const problem = rowProblem(values, row.id === null);
+              const percentOff = discountPercent(Number(values.price), values.compareAt === "" ? null : Number(values.compareAt));
+              const saved = row.id === null ? null : stockOf(row.id);
+              const change = (next: Partial<RowValues>) => onRowsChange([row.key], next);
+              const field = "flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground";
+              return (
+                <li key={row.key} className={"flex flex-col gap-3 rounded-xl border p-3 " + (problem ? "border-destructive/60" : "border-border")}>
+                  <div className="flex items-center gap-1">
+                    <span className="flex size-11 items-center justify-center">
+                      <Checkbox
+                        aria-label={`Select ${title}`}
+                        checked={selected.has(row.key)}
+                        onCheckedChange={(checked) => {
+                          const next = new Set(selected);
+                          if (checked === true) next.add(row.key);
+                          else next.delete(row.key);
+                          setSelected(next);
+                        }}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{title}</span>
+                    {row.id === null ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs">New</span> : null}
+                  </div>
+                  {problem ? <p role="alert" className="text-xs font-medium text-destructive">{problem}</p> : null}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className={field}>
+                      Price (Rs.) *
+                      <Input aria-label={`Price of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cellTouch} value={values.price} onChange={(e) => change({ price: e.target.value })} />
+                      {percentOff > 0 ? <span className="font-normal">{percentOff}% off</span> : null}
+                    </label>
+                    <label className={field}>
+                      Compare-at (Rs.)
+                      <Input aria-label={`Compare-at price of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cellTouch} value={values.compareAt} onChange={(e) => change({ compareAt: e.target.value })} />
+                    </label>
+                    <label className={field}>
+                      SKU
+                      <Input aria-label={`SKU of ${title}`} className={cellTouch} maxLength={64} value={values.sku} onChange={(e) => change({ sku: e.target.value })} />
+                    </label>
+                    <label className={field}>
+                      Barcode
+                      <Input aria-label={`Barcode of ${title}`} inputMode="numeric" className={cellTouch} maxLength={64} value={values.barcode} onChange={(e) => change({ barcode: e.target.value })} />
+                    </label>
+                    <label className={field}>
+                      Low stock at
+                      <Input aria-label={`Low-stock threshold of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cellTouch} value={values.lowStock} onChange={(e) => change({ lowStock: e.target.value })} />
+                    </label>
+                    <label className={field}>
+                      Picture
+                      <select
+                        aria-label={`Image of ${title}`}
+                        className="h-11 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+                        value={images.some((image) => image.id === values.imageId) ? (values.imageId ?? "") : ""}
+                        onChange={(e) => change({ imageId: e.target.value === "" ? null : e.target.value })}
+                      >
+                        <option value="">None</option>
+                        {images.map((image, index) => (
+                          <option key={image.id} value={image.id}>Image {index + 1}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                      <Checkbox aria-label={`Track quantity of ${title}`} checked={values.trackQuantity} onCheckedChange={(checked) => change({ trackQuantity: checked === true })} />
+                      Track stock
+                    </label>
+                    {row.id === null ? (
+                      <label className={field + " w-28"}>
+                        Starting stock
+                        <Input aria-label={`Initial stock of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cellTouch} value={values.stock} onChange={(e) => change({ stock: e.target.value })} />
+                      </label>
+                    ) : (
+                      <span className="flex flex-col text-xs">
+                        <span className="tabular-nums">{saved?.trackQuantity ? `${saved.stockQuantity} in stock` : "Stock not tracked"}</span>
+                        <Link href={inventoryHref} className="inline-flex min-h-11 items-center text-primary-ink underline underline-offset-4">Adjust in Inventory</Link>
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Desktop: a table that scrolls inside its own box, with its header kept in view. */}
+          <div className="hidden max-h-[32rem] overflow-auto rounded-xl border border-border lg:block" tabIndex={0} role="region" aria-label="Variants table, scrolls sideways">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr>
-                  <th className="p-1">
+                  <th className="sticky top-0 z-10 bg-muted p-2">
                     <Checkbox
                       aria-label="Select all variants"
                       checked={allChosen}
                       onCheckedChange={(checked) => setSelected(new Set(checked === true ? rows.map((row) => row.key) : []))}
                     />
                   </th>
-                  <th className="p-1">Variant</th>
-                  <th className="p-1">Price*</th>
-                  <th className="p-1">Compare-at</th>
-                  <th className="p-1">SKU</th>
-                  <th className="p-1">Barcode</th>
-                  <th className="p-1">Image</th>
-                  <th className="p-1">Track</th>
-                  <th className="p-1">Low at</th>
-                  <th className="p-1">Stock</th>
+                  {["Variant", "Price (Rs.) *", "Compare-at", "SKU", "Barcode", "Picture", "Track", "Low at", "Stock"].map((name) => (
+                    <th key={name} className="sticky top-0 z-10 bg-muted p-2 font-semibold">{name}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -241,7 +330,7 @@ export function VariantBuilder({
                   const change = (next: Partial<RowValues>) => onRowsChange([row.key], next);
                   return (
                     <tr key={row.key} className="border-t border-border align-top">
-                      <td className="p-1">
+                      <td className="p-2">
                         <Checkbox
                           aria-label={`Select ${title}`}
                           checked={selected.has(row.key)}
@@ -253,28 +342,28 @@ export function VariantBuilder({
                           }}
                         />
                       </td>
-                      <td className="p-1 whitespace-nowrap">
+                      <td className="p-2 whitespace-nowrap">
                         <span className="font-medium">{title}</span>
                         {row.id === null ? <span className="ml-1 text-xs text-muted-foreground">New</span> : null}
-                        {problem ? <p className="text-xs text-destructive whitespace-normal">{problem}</p> : null}
+                        {problem ? <p className="max-w-48 text-xs font-medium text-destructive whitespace-normal">{problem}</p> : null}
                         {!problem && percentOff > 0 ? <p className="text-xs text-muted-foreground">{percentOff}% off</p> : null}
                       </td>
-                      <td className="p-1">
-                        <Input aria-label={`Price of ${title}`} type="number" min={0} step={1} className={cell} value={values.price} onChange={(e) => change({ price: e.target.value })} />
+                      <td className="p-2">
+                        <Input aria-label={`Price of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cell} value={values.price} onChange={(e) => change({ price: e.target.value })} />
                       </td>
-                      <td className="p-1">
-                        <Input aria-label={`Compare-at price of ${title}`} type="number" min={0} step={1} className={cell} value={values.compareAt} onChange={(e) => change({ compareAt: e.target.value })} />
+                      <td className="p-2">
+                        <Input aria-label={`Compare-at price of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cell} value={values.compareAt} onChange={(e) => change({ compareAt: e.target.value })} />
                       </td>
-                      <td className="p-1">
+                      <td className="p-2">
                         <Input aria-label={`SKU of ${title}`} className={cell} maxLength={64} value={values.sku} onChange={(e) => change({ sku: e.target.value })} />
                       </td>
-                      <td className="p-1">
-                        <Input aria-label={`Barcode of ${title}`} className={cell} maxLength={64} value={values.barcode} onChange={(e) => change({ barcode: e.target.value })} />
+                      <td className="p-2">
+                        <Input aria-label={`Barcode of ${title}`} inputMode="numeric" className={cell} maxLength={64} value={values.barcode} onChange={(e) => change({ barcode: e.target.value })} />
                       </td>
-                      <td className="p-1">
+                      <td className="p-2">
                         <select
                           aria-label={`Image of ${title}`}
-                          className="h-8 rounded-md border border-input bg-transparent px-1 text-xs"
+                          className="h-8 rounded-lg border border-input bg-background px-1.5 text-xs"
                           value={images.some((image) => image.id === values.imageId) ? (values.imageId ?? "") : ""}
                           onChange={(e) => change({ imageId: e.target.value === "" ? null : e.target.value })}
                         >
@@ -284,19 +373,19 @@ export function VariantBuilder({
                           ))}
                         </select>
                       </td>
-                      <td className="p-1">
+                      <td className="p-2">
                         <Checkbox aria-label={`Track quantity of ${title}`} checked={values.trackQuantity} onCheckedChange={(checked) => change({ trackQuantity: checked === true })} />
                       </td>
-                      <td className="p-1">
-                        <Input aria-label={`Low-stock threshold of ${title}`} type="number" min={0} step={1} className={cell} value={values.lowStock} onChange={(e) => change({ lowStock: e.target.value })} />
+                      <td className="p-2">
+                        <Input aria-label={`Low-stock threshold of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cell} value={values.lowStock} onChange={(e) => change({ lowStock: e.target.value })} />
                       </td>
-                      <td className="p-1 whitespace-nowrap">
+                      <td className="p-2 whitespace-nowrap">
                         {row.id === null ? (
-                          <Input aria-label={`Initial stock of ${title}`} type="number" min={0} step={1} className={cell} value={values.stock} onChange={(e) => change({ stock: e.target.value })} />
+                          <Input aria-label={`Initial stock of ${title}`} type="number" inputMode="numeric" min={0} step={1} className={cell} value={values.stock} onChange={(e) => change({ stock: e.target.value })} />
                         ) : (
                           <span className="flex flex-col text-xs">
-                            <span className="font-mono">{saved?.trackQuantity ? saved.stockQuantity : "Not tracked"}</span>
-                            <Link href={inventoryHref} className="underline underline-offset-4">Adjust in Inventory</Link>
+                            <span className="tabular-nums">{saved?.trackQuantity ? saved.stockQuantity : "Not tracked"}</span>
+                            <Link href={inventoryHref} className="text-primary-ink underline underline-offset-4">Adjust in Inventory</Link>
                           </span>
                         )}
                       </td>
@@ -307,7 +396,7 @@ export function VariantBuilder({
             </table>
           </div>
           {rows.some((row) => row.id === null && willShowOutOfStock(valuesOf(row).trackQuantity, valuesOf(row).stock)) ? (
-            <p role="status" className="rounded-md bg-warning/15 px-2 py-1 text-sm text-foreground">
+            <p role="status" className="rounded-lg bg-warning/15 px-3 py-2 text-sm text-foreground">
               {OUT_OF_STOCK_HINT}
             </p>
           ) : null}

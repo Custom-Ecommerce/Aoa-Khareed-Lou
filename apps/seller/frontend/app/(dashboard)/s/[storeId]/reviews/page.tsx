@@ -6,10 +6,13 @@ import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { FilterChips } from "@/components/dashboard/shared/FilterChips";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
+import { usePlatformName } from "@/components/shared/PlatformName";
+import { formatDate } from "@/lib/format";
+import { MessageSquareText } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -37,7 +40,7 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span className="whitespace-nowrap text-base leading-none" role="img" aria-label={`${rating} out of 5`}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} className={i < rating ? "text-warning" : "text-muted-foreground/40"} aria-hidden="true">
+        <span key={i} className={i < rating ? "text-warning" : "text-muted-foreground"} aria-hidden="true">
           ★
         </span>
       ))}
@@ -64,6 +67,7 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
   const [problem, setProblem] = useState<string | null>(null);
   const replied = review.reply !== null;
   const showBox = !replied || editing;
+  const platformName = usePlatformName();
 
   async function save() {
     const trimmed = text.trim();
@@ -86,43 +90,43 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
       onChanged((await res.json()) as SellerReview);
       setEditing(false);
     } catch {
-      setProblem("Could not reach the backend. Please try again.");
+      setProblem("Could not reach the server. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <article className="rounded-xl border bg-card p-4 text-card-foreground" aria-label={`Review by ${review.displayName}`}>
+    <article className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground" aria-label={`Review by ${review.displayName}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Stars rating={review.rating} />
-        <span className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</span>
+        <span className="text-xs text-muted-foreground">{formatDate(review.createdAt)}</span>
       </div>
       {review.status === "rejected" ? (
         <p className="mt-2 rounded-md bg-destructive/10 px-2 py-1 text-xs text-foreground">
-          Hidden by Markazify{review.hiddenReason ? `: ${review.hiddenReason}` : "."} Shoppers no longer see it.
+          Hidden by {platformName}{review.hiddenReason ? `: ${review.hiddenReason}` : "."} Shoppers no longer see it.
         </p>
       ) : null}
-      {review.title ? <h3 className="mt-2 break-words text-sm font-semibold">{review.title}</h3> : null}
+      {review.title ? <h2 className="mt-2 break-words font-heading text-base font-semibold">{review.title}</h2> : null}
       <p className="mt-1 whitespace-pre-wrap break-words text-sm">{review.body}</p>
       <p className="mt-2 break-words text-xs text-muted-foreground">
         {review.displayName}
-        {review.verified ? " · Verified buyer" : ""} · {review.product.title ?? "A product"}
+        {review.verified ? ", verified buyer" : ""}. On {review.product.title ?? "a product"}
       </p>
 
-      <div className="mt-3 border-t pt-3">
+      <div className="mt-3 border-t border-border pt-3">
         {replied && !editing ? (
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your reply</p>
+            <p className="text-xs font-medium text-muted-foreground">Your reply</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{review.reply?.text}</p>
-            <Button type="button" variant="outline" size="sm" className="mt-2 min-h-11 w-full sm:w-auto" onClick={() => setEditing(true)}>
+            <Button type="button" variant="outline" className="mt-2 min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => setEditing(true)}>
               Edit reply
             </Button>
           </div>
         ) : null}
         {showBox ? (
           <div className="flex flex-col gap-2">
-            <label htmlFor={`reply-${review.id}`} className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <label htmlFor={`reply-${review.id}`} className="text-sm font-medium">
               {replied ? "Edit your reply" : "Reply to this review"}
             </label>
             <Textarea
@@ -145,14 +149,14 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
               ) : null}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={save} disabled={busy}>
-                {busy ? "Saving..." : replied ? "Save reply" : "Send reply"}
+              <Button type="button" className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={save} disabled={busy} aria-busy={busy}>
+                {busy ? "Saving…" : replied ? "Save reply" : "Send reply"}
               </Button>
               {editing ? (
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-11 w-full sm:w-auto"
+                  className="min-h-11 w-full sm:w-auto md:min-h-9"
                   disabled={busy}
                   onClick={() => {
                     setEditing(false);
@@ -187,7 +191,7 @@ export default function DashboardReviewsPage() {
         return res.json();
       })
       .then((data: PayloadFindResponse<SellerReview>) => setReviews(data.docs ?? []))
-      .catch(() => setErrorMessage("Could not reach the backend."))
+      .catch(() => setErrorMessage("The reviews could not be loaded. Check your connection and try again."))
       .finally(() => setIsLoading(false));
   }, [filter, storeFetch]);
 
@@ -198,31 +202,22 @@ export default function DashboardReviewsPage() {
   }
 
   return (
-    <div className="p-6 sm:p-8">
-      <PageHeader title="Reviews" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Reviews" description="What shoppers wrote after a delivered order. Reply to thank them or to say what you will do; your reply is shown under the review." />
 
-      <Tabs
-        value={filter}
-        onValueChange={(v) => {
-          if (v) setFilter(v as Filter);
-        }}
-        className="mb-6"
-      >
-        <TabsList variant="line" className="flex-wrap">
-          {FILTERS.map((f) => (
-            <TabsTrigger key={f.value} value={f.value}>
-              {f.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <FilterChips label="Show reviews" items={FILTERS} isSelected={(value) => value === filter} onSelect={setFilter} />
 
       {errorMessage ? (
-        <ErrorState message={errorMessage} onRetry={load} className="mb-6" />
+        <ErrorState headingLevel={2} message={errorMessage} onRetry={load} />
       ) : isLoading ? (
-        <LoadingState />
+        <TableSkeleton label="Loading reviews" withToolbar={false} rows={3} />
       ) : reviews.length === 0 ? (
-        <EmptyState title="No reviews here" description="Shoppers can review the items of an order once it is delivered. Their reviews appear here." />
+        <EmptyState
+          headingLevel={2}
+          icon={<MessageSquareText className="size-7" strokeWidth={1.5} aria-hidden="true" />}
+          title={filter === "all" ? "No reviews yet" : "No reviews here"}
+          description={filter === "unanswered" ? "Every review has your reply." : "Shoppers can review the items of an order once it is delivered. Their reviews appear here."}
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {reviews.map((review) => (

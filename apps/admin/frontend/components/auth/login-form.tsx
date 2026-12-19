@@ -50,14 +50,13 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
   return (
     <Card className="w-full rounded-3xl border border-border bg-card p-6 shadow-lg sm:p-8">
       {notice ? (
-        <p role="status" className="mb-6 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-foreground">
+        <p role="status" className="mb-6 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-foreground">
           {notice}
         </p>
       ) : null}
 
       <div className="mb-8">
-        <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">Operator console</p>
-        <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight text-foreground">Welcome back</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">Welcome back</h1>
         <p className="mt-1 text-sm text-muted-foreground">Sign in to your admin account.</p>
       </div>
 
@@ -108,7 +107,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
               aria-pressed={showPassword}
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>

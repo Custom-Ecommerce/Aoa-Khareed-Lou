@@ -23,7 +23,7 @@ const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
  * caused it. The dedupe key makes a second call (a retry, a second job run) a no-op in the outbox.
  */
 
-const DASHBOARD_FALLBACK = 'your Markazify dashboard';
+const DASHBOARD_FALLBACK = 'your AoaKhareedLou dashboard';
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.name : 'unknown');
 

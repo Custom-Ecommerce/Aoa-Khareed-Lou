@@ -12,12 +12,18 @@ import {
   RETURN_WINDOW_DAYS_DEFAULT,
   NO_USABLE_PAYMENT_METHOD_MESSAGE,
   THEME_CONFIG_KEYS,
+  STORE_CONTENT_KEYS,
+  storeContentUpdateSchema,
   DEFAULT_FRAUD_SETTINGS,
   TAX_KEYS,
   TAX_RATE_REQUIRED_MESSAGE,
+  POS_SETTINGS_KEYS,
+  resolvePosSettings,
   isValidTaxRate,
   resolveTaxSettings,
   resolveThemeConfig,
+  isFontPairingOffered,
+  resolveFontPairing,
   cityKey,
   maskAccountNumber,
   matchPakistanCity,
@@ -209,13 +215,57 @@ export function readTax(storefront: unknown) {
   return resolveTaxSettings(record(storefront).tax);
 }
 
+// ---------------------------------------------------------------------------------------------------------- content
+
+/** S11-B9a (D-130): the storefront words and pictures a seller wrote, kept in storefront.content. Pictures are media ids. */
+export interface StoreContent {
+  tagline: string | null;
+  favicon: string | null;
+  aboutTitle: string | null;
+  aboutText: string | null;
+  aboutImage: string | null;
+  openingHours: string | null;
+  footerNote: string | null;
+}
+
+const NO_CONTENT: StoreContent = { tagline: null, favicon: null, aboutTitle: null, aboutText: null, aboutImage: null, openingHours: null, footerNote: null };
+
+/** Tolerant: a stored value that does not pass its field's rule (an old or hand-edited document) reads as not set, so it never reaches a page. */
+export function readContent(storefront: unknown): StoreContent {
+  const stored = record(record(storefront).content);
+  const out: Record<string, string | null> = { ...NO_CONTENT };
+  for (const key of STORE_CONTENT_KEYS) {
+    if (stored[key] === undefined) continue;
+    const parsed = storeContentUpdateSchema.safeParse({ [key]: stored[key] });
+    if (parsed.success) out[key] = (parsed.data as Record<string, string | null | undefined>)[key] ?? null;
+  }
+  return out as unknown as StoreContent;
+}
+
+/**
+ * The return window a storefront may SAY: only a number the seller saved, above 0. A store that never saved one still takes returns for the default number
+ * of days (readReturnWindowDays), but a page must not claim a policy the seller did not choose (D-130).
+ */
+export function savedReturnWindowDays(storefront: unknown): number | null {
+  const value = record(storefront).returnWindowDays;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 30 ? value : null;
+}
+
 /** The code and message of a hero image that is not one of the seller's own pictures (422). */
 export const THEME_CONFIG_IMAGE_INVALID = 'THEME_CONFIG_IMAGE_INVALID';
 export const THEME_CONFIG_IMAGE_MESSAGE = 'Choose a picture from your own media library for the hero.';
 
+/** S11-B9a: a content picture that is not the store's own image, and a favicon of the wrong shape (both 422). */
+export const STORE_CONTENT_IMAGE_INVALID = 'STORE_CONTENT_IMAGE_INVALID';
+export const STORE_CONTENT_IMAGE_MESSAGE = 'Choose a picture from your own media library.';
+export const STORE_FAVICON_MESSAGE = 'The browser icon must be a square PNG or WebP picture, at least 180 pixels wide.';
+
 // ------------------------------------------------------------------------------------------------------------- theme
 
-/** Sprint 7 (D-115): the themes a seller may choose (installed, available, not hidden): Stiletto only. */
+/**
+ * Sprint 7 (D-115): the themes a seller may choose (installed and available). A store whose saved choice is no longer one of them renders the fallback
+ * (effectiveTheme) and its settings say so (unavailableTheme).
+ */
 export function sellerThemeSlugs(): string[] {
   return themes.listSellerThemes().map((entry) => entry.slug);
 }
@@ -230,7 +280,7 @@ export function effectiveTheme(storefront: unknown): string {
   return themes.resolveRenderTheme(text(record(storefront).activeTheme)).slug;
 }
 
-/** The theme the store chose that it cannot render (mola, gani, mustafa ...), or null: the Theme tab shows a notice for it. */
+/** The theme the store chose that it cannot render (a removed, coming soon or unknown slug), or null: the Theme tab shows a notice for it. */
 export function unavailableTheme(storefront: unknown): string | null {
   return themes.resolveRenderTheme(text(record(storefront).activeTheme)).unavailableTheme;
 }
@@ -251,7 +301,16 @@ export async function toStoreSettings(doc: StoreDoc): Promise<StoreSettings> {
   const sf = record(doc.storefront);
   const social = record(sf.social);
   const themeConfig = readThemeConfig(sf);
-  const [logo, banner, seoImage, heroImage] = await Promise.all([mediaOf(sf.logo, storeId), mediaOf(sf.banner, storeId), mediaOf(sf.seoImage, storeId), mediaOf(themeConfig.heroImage, storeId)]);
+  const content = readContent(sf);
+  const [logo, banner, seoImage, heroImage, heroImageMobile, favicon, aboutImage] = await Promise.all([
+    mediaOf(sf.logo, storeId),
+    mediaOf(sf.banner, storeId),
+    mediaOf(sf.seoImage, storeId),
+    mediaOf(themeConfig.heroImage, storeId),
+    mediaOf(themeConfig.heroImageMobile, storeId),
+    mediaOf(content.favicon, storeId),
+    mediaOf(content.aboutImage, storeId),
+  ]);
   return {
     id: storeId,
     slug: String(doc.slug ?? ''),
@@ -277,15 +336,18 @@ export async function toStoreSettings(doc: StoreDoc): Promise<StoreSettings> {
     fraud: readFraud(doc.paymentSettings),
     returns: { returnWindowDays: readReturnWindowDays(sf) },
     domain: { redirectToCustomDomain: readRedirectToCustomDomain(sf) },
-    themeConfig: { ...themeConfig, heroImage },
+    themeConfig: { ...themeConfig, heroImage, heroImageMobile },
     tax: readTax(sf),
+    content: { ...content, favicon, aboutImage },
+    // Sprint 10 (D-124): the cashier settings, kept in paymentSettings.pos (never in storefront, which the public storefront reads).
+    pos: resolvePosSettings(record(doc.paymentSettings).pos),
     updatedAt: iso(doc.updatedAt),
   };
 }
 
 /**
  * Sprint 8 (S8-B3, D-118): the settings a ROLE may see. The owner reads everything. A manager reads everything except the payout account (payouts are owner-only, not even
- * masked). Staff and support get the SAFE SUBSET only: no payment or fraud details, no payout, no domain, no message templates: those fields come back as neutral
+ * masked). Staff, support and (Sprint 10) the cashier get the SAFE SUBSET only: no payment or fraud details, no payout, no domain, no message templates: those fields come back as neutral
  * defaults (cash on delivery shown on, card off, the fraud defaults), never the stored values.
  */
 export function settingsForRole(settings: StoreSettings, role: SellerRole | null): StoreSettings {
@@ -307,7 +369,7 @@ export function settingsForRole(settings: StoreSettings, role: SellerRole | null
  * payment and courier settings for every member). Any other role, an admin included, gets the document as it is.
  */
 export function storeDocForRole<T extends Record<string, unknown>>(doc: T, role: SellerRole | null): T {
-  if (role !== 'staff' && role !== 'support') return doc;
+  if (role !== 'staff' && role !== 'support' && role !== 'cashier') return doc;
   const storefront = doc.storefront;
   if (typeof storefront !== 'object' || storefront === null) return doc;
   const { whatsappTemplate: _whatsapp, emailFooter: _footer, ...rest } = storefront as Record<string, unknown>;
@@ -328,6 +390,8 @@ export interface SettingsWrite {
   groups: string[];
   payoutChanged: boolean;
   payoutSummary: { method: string; last4: string } | null;
+  /** S15 phase 10: the storefront font pairing before and after, when the save changed it (for the audit entry). */
+  fontPairing: { from: string; to: string } | null;
 }
 
 /** The top-level Store fields an update writes, known before the store is read (for the policy check). */
@@ -335,15 +399,33 @@ export function settingsFieldsOf(update: StoreSettingsUpdate): string[] {
   const fields = new Set<string>();
   if (update.profile?.name !== undefined) fields.add('name');
   const profileRest = update.profile ? Object.keys(update.profile).filter((key) => key !== 'name') : [];
-  if (profileRest.length > 0 || update.branding || update.social || update.seo || update.delivery || update.theme || update.messages || update.returns || update.domain || update.themeConfig !== undefined || update.tax) fields.add('storefront');
-  if (update.payments || update.fraud || update.messages?.abandonedCartEmail !== undefined) fields.add('paymentSettings');
+  if (profileRest.length > 0 || update.branding || update.social || update.seo || update.delivery || update.theme || update.messages || update.returns || update.domain || update.themeConfig !== undefined || update.tax || update.content) fields.add('storefront');
+  if (update.payments || update.fraud || update.pos || update.messages?.abandonedCartEmail !== undefined) fields.add('paymentSettings');
   if (update.payout !== undefined) fields.add('payoutDetails');
   return [...fields];
 }
 
 /** The media ids the update names, with the field each is for (the route checks they are this store's). */
-export function referencedMedia(update: StoreSettingsUpdate): Array<{ field: string; id: string; /** The answer for a picture that is not the store's own (default 400). */ status?: number; code?: string; message?: string; imageOnly?: boolean }> {
-  const refs: Array<{ field: string; id: string; status?: number; code?: string; message?: string; imageOnly?: boolean }> = [];
+export interface MediaRef {
+  field: string;
+  id: string;
+  /** The answer for a picture that is not the store's own (default 400). */
+  status?: number;
+  code?: string;
+  message?: string;
+  imageOnly?: boolean;
+  /** S11-B9a: also check that the picture can be a browser icon (square PNG or WebP, large enough). */
+  icon?: boolean;
+}
+
+export function referencedMedia(update: StoreSettingsUpdate): MediaRef[] {
+  const refs: MediaRef[] = [];
+  const contentPicture = { status: 422, code: STORE_CONTENT_IMAGE_INVALID, message: STORE_CONTENT_IMAGE_MESSAGE, imageOnly: true };
+  if (update.content?.favicon) refs.push({ field: 'content.favicon', id: update.content.favicon, ...contentPicture, icon: true });
+  if (update.content?.aboutImage) refs.push({ field: 'content.aboutImage', id: update.content.aboutImage, ...contentPicture });
+  if (update.themeConfig?.heroImageMobile) {
+    refs.push({ field: 'themeConfig.heroImageMobile', id: update.themeConfig.heroImageMobile, status: 422, code: THEME_CONFIG_IMAGE_INVALID, message: THEME_CONFIG_IMAGE_MESSAGE, imageOnly: true });
+  }
   // S7-B7: the hero picture of the theme config must be one of the seller's own IMAGES: a different store's file, or a video, is a 422.
   if (update.themeConfig?.heroImage) {
     refs.push({ field: 'themeConfig.heroImage', id: update.themeConfig.heroImage, status: 422, code: THEME_CONFIG_IMAGE_INVALID, message: THEME_CONFIG_IMAGE_MESSAGE, imageOnly: true });
@@ -433,6 +515,13 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
   }
   // Sprint 7 (S7-B7): null resets the theme config to the defaults; an object changes only the fields it names, onto what is stored. Every value
   // was validated and normalised by the schema before it got here, so nothing else can be stored.
+  // S15 phase 10: a font pairing must be one the store's theme offers (the theme this same save chooses, else the one it renders). Anything else is a 400 naming
+  // the field; the schema has already refused an id that no theme has.
+  const pairingBefore = resolveFontPairing(themeBefore, record(record(sf).themeConfig).fontPairing);
+  const pairingSent = update.themeConfig ? (update.themeConfig as Record<string, unknown>).fontPairing : undefined;
+  if (pairingSent !== undefined && !isFontPairingOffered(themeAfter, pairingSent)) {
+    throw invalid('themeConfig.fontPairing', 'Choose one of the font pairings your theme offers.');
+  }
   if (update.themeConfig === null) {
     put('themeConfig', null);
   } else if (update.themeConfig) {
@@ -442,6 +531,15 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
       if (value !== undefined) stored[key] = value;
     }
     put('themeConfig', stored);
+  }
+  // S11-B9a: the content group changes only the fields it names, onto what is stored. Every value was validated by the schema.
+  if (update.content) {
+    const stored = { ...record(sf.content) };
+    for (const key of STORE_CONTENT_KEYS) {
+      const value = (update.content as Record<string, unknown>)[key];
+      if (value !== undefined) stored[key] = value;
+    }
+    put('content', stored);
   }
   // Sprint 8 (S8-B1): the tax group changes only the fields it names, onto what is stored. Every value was validated by the schema; what is left to check
   // here needs the stored value too: tax cannot be on without a valid rate (400, field tax.ratePercent), so a broken setting never reaches the database.
@@ -489,6 +587,17 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
     set.paymentSettings = pay;
     fields.add('paymentSettings');
   }
+  // Sprint 10 (EP-34.US02.T03, D-124): the cashier settings. Only the fields sent change, onto what is stored; every value was validated by the schema.
+  if (update.pos) {
+    const stored = { ...record(pay.pos) };
+    for (const key of POS_SETTINGS_KEYS) {
+      const value = (update.pos as Record<string, unknown>)[key];
+      if (value !== undefined) stored[key] = value;
+    }
+    pay.pos = stored;
+    set.paymentSettings = pay;
+    fields.add('paymentSettings');
+  }
   // ...and the other way round: switching to such a theme while COD is off (a store already on it keeps working as it is).
   if (update.theme && !readPayments(pay).codEnabled && themeAfter !== themeBefore && !themeSupportsCardCheckout(themeAfter)) {
     throw cardUnsupported('theme.activeTheme', CARD_CHECKOUT_UNSUPPORTED_THEME_MESSAGE);
@@ -503,5 +612,8 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
     if (update.payout !== null) payoutSummary = { method: update.payout.method, last4: maskAccountNumber(update.payout.accountNumber).slice(-4) };
   }
 
-  return { fields: [...fields], set, groups, payoutChanged, payoutSummary };
+  const pairingAfter = update.themeConfig === null ? 'default' : resolveFontPairing(themeAfter, record(record(sf).themeConfig).fontPairing);
+  const fontPairing = update.themeConfig !== undefined && pairingBefore !== pairingAfter ? { from: pairingBefore, to: pairingAfter } : null;
+
+  return { fields: [...fields], set, groups, payoutChanged, payoutSummary, fontPairing };
 }

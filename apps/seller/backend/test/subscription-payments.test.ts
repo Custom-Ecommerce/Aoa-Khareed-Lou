@@ -33,7 +33,7 @@ const NOW = new Date('2026-11-20T10:00:00.000Z');
 const DAY = 86_400_000;
 const at = (days: number): Date => new Date(NOW.getTime() + days * DAY);
 
-const limits = (stores: number | null, products: number | null, staffSeats: number | null, apiKeys: number | null) => ({ stores, products, staffSeats, apiKeys, customDomain: false, premiumThemes: false });
+const limits = (stores: number | null, products: number | null, staffSeats: number | null, apiKeys: number | null) => ({ stores, products, staffSeats, apiKeys, customDomain: false });
 const FREE = { key: 'free', name: 'Free', priceRs: 0, isActive: true, limits: limits(1, 10, 0, 0) };
 const STARTER = { key: 'starter', name: 'Starter', priceRs: 900, isActive: true, limits: limits(2, 100, 1, 1) };
 const GROWTH = { key: 'growth', name: 'Growth', priceRs: 2500, isActive: true, limits: limits(3, null, 3, 3) };
@@ -171,7 +171,7 @@ beforeEach(() => {
   productCounts = { [STORE_A]: 4, [STORE_A2]: 2 };
   seatCounts = {};
   keyCounts = {};
-  settingsDoc = { paymentInstructions: 'Pay to Markazify, IBAN PK00 TEST 0000 0000.', graceDays: 7, trialDays: 0, supportEmail: 'billing@markazify.test', supportPhone: '+92 300 0000000' };
+  settingsDoc = { paymentInstructions: 'Pay to AoaKhareedLou, IBAN PK00 TEST 0000 0000.', graceDays: 7, trialDays: 0, supportEmail: 'billing@markazify.test', supportPhone: '+92 300 0000000' };
   audits = [];
   failSubscriptionUpdate = false;
   failSubscriptionCreate = false;

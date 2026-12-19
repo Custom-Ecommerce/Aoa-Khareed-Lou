@@ -130,3 +130,34 @@ export type { AdminOrderRow, AdminOrderList, AdminOrderDetail, AdminKpi } from "
 // Sprint 6 (S6-B7): retries and retention.
 export const { retryRequestSchema, retryResponseSchema, failedEmailListSchema, retentionRunRequestSchema, retentionRunResponseSchema, RETRY_CAP, RETENTION_TARGET_KEYS } = contracts;
 export type { FailedEmailRow, RetentionRunResponse } from "@markaz/contracts";
+
+// S11-B9c (D-132): the platform's announcement bar on seller storefronts.
+export const {
+  adminPlatformBannerResponseSchema,
+  platformBannerUpdateRequestSchema,
+  platformBannerReachCount,
+  cleanBannerText,
+  isSafeBannerLink,
+  PLATFORM_BANNER_TEXT_MAX,
+  PLATFORM_BANNER_BUTTON_MAX,
+  PLATFORM_BANNER_LINK_MAX,
+  PLATFORM_BANNER_REASON_MAX,
+} = contracts;
+
+// Sprint 15 phase 3: Site content (the marketing site's words and pictures).
+export const {
+  siteSaveRequestSchema,
+  siteRestoreRequestSchema,
+  siteRevisionRequestSchema,
+  isSiteSectionKey,
+  sameContent,
+  FEATURE_ICONS,
+  HIGHLIGHT_VISUALS,
+  INTEGRATION_STATUSES,
+  SITE_SECTION_KEYS,
+  SITE_SECTION_META,
+  SITE_CONTENT_SCHEMAS,
+  HISTORY_LIMIT,
+  STATE_LABELS,
+} = contracts;
+export type { SiteSectionKey, SiteSectionState, SiteSectionSummary } from "@markaz/contracts";

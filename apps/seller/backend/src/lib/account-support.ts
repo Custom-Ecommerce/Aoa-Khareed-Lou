@@ -107,7 +107,7 @@ export function sellerAccountDeps(): AccountFlowDeps {
     link: sellerPortalLink,
     forgetSession: forgetSessionUser,
     role: 'seller',
-    appName: 'Markazify',
+    appName: 'AoaKhareedLou',
   };
 }
 
@@ -188,7 +188,7 @@ export const NO_STORE = { 'Cache-Control': 'no-store' };
  * token this answers is a web session, and a 15 minute phone token must never become one.
  */
 export async function bumpTokenVersion(ctx: AuthContext, set: Record<string, unknown> = {}): Promise<{ token: string; tokenVersion: number }> {
-  if (mobileSessionOf(ctx)) throw new HttpError(403, 'Do this on the Markazify website.', 'WEB_SESSION_REQUIRED');
+  if (mobileSessionOf(ctx)) throw new HttpError(403, 'Do this on the AoaKhareedLou website.', 'WEB_SESSION_REQUIRED');
   const current = ctx.tokenVersion;
   const filter = { _id: ctx.userObjectId, role: 'seller', tokenVersion: current === 0 ? { $in: [0, null] } : current };
   const update = Object.keys(set).length > 0 ? { $set: set, $inc: { tokenVersion: 1 } } : { $inc: { tokenVersion: 1 } };

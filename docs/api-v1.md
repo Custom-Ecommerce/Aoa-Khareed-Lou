@@ -1,4 +1,4 @@
-# Markazify API v1
+# AoaKhareedLou API v1
 
 The v1 API lets your own tools read one store's products and orders. It is **read-only**: no request changes anything. There are no webhooks.
 
@@ -14,7 +14,7 @@ A key looks like this:
 mkz_live_<8 characters>_<secret>
 ```
 
-- The full key is shown **once**, when it is created. Markazify keeps only a fingerprint of it and cannot show it again.
+- The full key is shown **once**, when it is created. AoaKhareedLou keeps only a fingerprint of it and cannot show it again.
 - The part `mkz_live_<8 characters>` is public. It is how you recognise a key in the list.
 - Revoking a key stops it at once and cannot be undone. A revoked key no longer counts against the plan.
 - A key belongs to one store and reads only that store.

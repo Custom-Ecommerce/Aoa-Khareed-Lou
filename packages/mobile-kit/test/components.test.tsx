@@ -35,8 +35,8 @@ describe('S9-UI components', () => {
     await render(<StatCard icon={Package} label="Pending orders" value="4" tone="warning" onPress={open} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pending orders: 4' }));
     expect(open).toHaveBeenCalled();
-    await render(<StatCard icon={Package} label="Sales today" value="Rs 9,400" />);
-    expect(screen.getByLabelText('Sales today: Rs 9,400')).toBeTruthy();
+    await render(<StatCard icon={Package} label="Sales today" value="Rs. 9,400" />);
+    expect(screen.getByLabelText('Sales today: Rs. 9,400')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

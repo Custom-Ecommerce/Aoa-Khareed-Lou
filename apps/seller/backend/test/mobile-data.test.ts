@@ -15,6 +15,9 @@ import { IDEMPOTENCY_STALE_MS, setIdempotencyStore, type IdempotencyRow, type Id
 
 const contracts = unwrapCjs(contractsNs) as typeof contractsNs;
 
+// The mobile API is off by default (MOBILE_API_ENABLED); these tests are about the routes with it on.
+process.env.MOBILE_API_ENABLED = 'true';
+
 const SECRET = 'd'.repeat(40);
 const OWNER = '65a000000000000000000001';
 const STRANGER = '65a000000000000000000002';

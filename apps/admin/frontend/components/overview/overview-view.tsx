@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
+import { usePlatformName } from "@/components/shared/platform-name";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,12 +14,12 @@ import type { AdminOverview } from "@/lib/contracts";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { TrafficCard } from "@/components/overview/traffic-card";
-import { KPI_PERIODS, kpiTiles, planRows, topStoreRows, outboxRows, overviewTiles, storeRows, updatedLabel, type KpiPeriodKey, type OverviewRow, type OverviewTile } from "@/lib/overview";
+import { KPI_PERIODS, channelRows, kpiTiles, planRows, topStoreRows, outboxRows, overviewTiles, storeRows, updatedLabel, type KpiPeriodKey, type OverviewRow, type OverviewTile } from "@/lib/overview";
 
 function TileCard({ tile }: { tile: OverviewTile }) {
   return (
     <Link href={tile.href} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <Card className="h-full p-5 transition-[box-shadow,border-color] duration-200 hover:border-primary/30 hover:shadow-md motion-reduce:transition-none">
+      <Card className="h-full p-5 transition-[box-shadow,border-color] duration-200 hover:border-primary-ink/30 hover:shadow-md motion-reduce:transition-none">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-sm font-medium tracking-wide text-muted-foreground">{tile.title}</h3>
           {tile.badge !== null ? <Badge variant={tile.badge.tone}>{tile.badge.label}</Badge> : null}
@@ -55,7 +56,7 @@ function RowsCard({ title, description, rows, footer }: { title: string; descrip
         <ul className="flex flex-col gap-1">
           {rows.map((row) => (
             <li key={row.status}>
-              <Link href={row.href} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link href={row.href} className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 md:min-h-9 text-sm transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <StatusBadge status={row.status} label={row.label} />
                   {row.detail !== null ? <span className="truncate text-xs text-muted-foreground">{row.detail}</span> : null}
@@ -91,7 +92,7 @@ function KpiSection({ kpi }: { kpi: NonNullable<AdminOverview["kpi"]> }) {
   return (
     <section aria-label="Sales" className="flex flex-col gap-4" data-slot="kpi">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-heading text-lg font-semibold">Sales</h3>
+        <h2 className="font-heading text-lg font-semibold">Sales</h2>
         <div role="group" aria-label="Period" className="flex gap-1">
           {KPI_PERIODS.map((option) => (
             <Button key={option.key} size="sm" variant={option.key === period ? "default" : "outline"} className="min-h-11 min-w-16" aria-pressed={option.key === period} onClick={() => setPeriod(option.key)}>
@@ -100,15 +101,40 @@ function KpiSection({ kpi }: { kpi: NonNullable<AdminOverview["kpi"]> }) {
           ))}
         </div>
       </div>
+      {/* Sprint 15 phase 9: an honest empty state. Zeros are real, but they read as a broken page without a word. */}
+      {kpi.ordersByPeriod[period] === 0 ? (
+        <p role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground" data-slot="kpi-empty">
+          No orders in this period yet. The sales figures below fill in as orders come in.
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {kpiTiles(kpi, period).map((tile) => (
           <Card key={tile.key} className="p-5">
-            <h4 className="text-sm font-medium text-muted-foreground">{tile.title}</h4>
+            <h3 className="text-sm font-medium text-muted-foreground">{tile.title}</h3>
             <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight">{tile.value}</p>
             <p className="mt-2 text-xs text-muted-foreground">{tile.hint}</p>
           </Card>
         ))}
       </div>
+      {channelRows(kpi, period).length > 0 ? (
+        <Card data-slot="kpi-channels">
+          <CardHeader>
+            <CardTitle>By channel</CardTitle>
+            <CardDescription>Order totals without cancelled and returned orders. Commission is charged on online orders only.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {channelRows(kpi, period).map((row) => (
+                <li key={row.key} className="flex flex-col gap-1 rounded-lg border p-4">
+                  <span className="text-sm font-medium text-muted-foreground">{row.label}</span>
+                  <span className="text-2xl font-bold tabular-nums tracking-tight">{row.sales}</span>
+                  <span className="text-xs text-muted-foreground">{row.hint}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -116,6 +142,7 @@ function KpiSection({ kpi }: { kpi: NonNullable<AdminOverview["kpi"]> }) {
             <CardDescription>Accounts by plan and subscription status.</CardDescription>
           </CardHeader>
           <CardContent>
+            {planRows(kpi).length === 0 ? <p className="px-2 text-sm text-muted-foreground">No seller accounts yet.</p> : null}
             <ul className="flex flex-col gap-1">
               {planRows(kpi).map((row) => (
                 <li key={row.key} className="flex items-center justify-between gap-3 px-2 py-2 text-sm">
@@ -134,11 +161,11 @@ function KpiSection({ kpi }: { kpi: NonNullable<AdminOverview["kpi"]> }) {
             <CardDescription>By sales in the last 30 days.</CardDescription>
           </CardHeader>
           <CardContent>
-            {topStoreRows(kpi).length === 0 ? <p className="px-2 text-sm text-muted-foreground">No sales yet.</p> : null}
+            {topStoreRows(kpi).length === 0 ? <p className="px-2 text-sm text-muted-foreground">No sales in the last 30 days.</p> : null}
             <ul className="flex flex-col gap-1">
               {topStoreRows(kpi).map((row) => (
                 <li key={row.key}>
-                  <Link href={row.href} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-accent/50">
+                  <Link href={row.href} className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
                     <span className="min-w-0 break-words">{row.name}</span>
                     <span className="font-medium tabular-nums">{row.sales}</span>
                   </Link>
@@ -184,13 +211,14 @@ function OverviewBody({ overview }: { overview: AdminOverview }) {
 /** The overview at /: three headline tiles and two breakdowns, all from one backend call. Loading, error with retry, refresh. */
 export function OverviewView() {
   const { data, error, loading, refetch } = useAdminFetch((signal) => getOverview(signal), []);
+  const platformName = usePlatformName();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Overview</h2>
-          <p className="text-sm text-muted-foreground">Operator console for the Markazify platform.</p>
+          <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Overview</h1>
+          <p className="text-sm text-muted-foreground">How {platformName} is doing: sales, stores, and anything waiting on you.</p>
         </div>
         <div className="flex items-center gap-3">
           {data !== null ? (
@@ -198,7 +226,7 @@ export function OverviewView() {
               {updatedLabel(data.generatedAt)}
             </time>
           ) : null}
-          <Button variant="outline" size="sm" onClick={refetch} disabled={loading} aria-label="Refresh overview">
+          <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={refetch} disabled={loading} aria-label="Refresh overview">
             <RefreshCw className={loading ? "animate-spin" : undefined} aria-hidden />
             Refresh
           </Button>

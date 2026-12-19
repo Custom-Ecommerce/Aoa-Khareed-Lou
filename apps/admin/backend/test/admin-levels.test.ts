@@ -137,7 +137,7 @@ test('GUARD: every admin route file declares a capability on every authorizeAdmi
     }
     assert.ok(calls.length > 0, rel + ' has no authorizeAdmin call: add a capability or list it as an exception with a reason');
     for (const call of calls) {
-      const literal = /^'([a-z_]+\.[a-z_]+)'$/.exec((call[1] ?? '').trim());
+      const literal = /^'([a-z_]+(?:\.[a-z_]+)+)'$/.exec((call[1] ?? '').trim());
       assert.ok(literal, rel + ': authorizeAdmin must be given a capability literal, got ' + JSON.stringify(call[1]));
       assert.ok((ADMIN_CAPABILITIES as readonly string[]).includes(literal![1]!), rel + ': unknown capability ' + literal![1]);
     }
@@ -223,7 +223,7 @@ test('me carries the level and the capability list for the console', async () =>
   const res = await me(await get('/me', FINANCE));
   const body = (await res.json()) as any;
   assert.equal(body.adminLevel, 'customer_support');
-  assert.deepEqual(body.capabilities, ['orders.read', 'sellers.read', 'tickets.read', 'tickets.reply', 'contact.read']);
+  assert.deepEqual(body.capabilities, ['orders.read', 'sellers.read', 'tickets.read', 'tickets.reply', 'contact.read', 'content.read', 'content.write']);
 });
 
 // -------------------------------------------------------------------------------------------------------------------- users

@@ -23,6 +23,11 @@ const ALLOWED_TAG_PATTERNS: readonly RegExp[] = [
   /^products$/,
   /^stores$/,
   /^themes-catalog$/,
+  // Sprint 15 phase 3: the marketing site's content, all of it and one section ("site-content:faq", "site-content:legal-privacy").
+  /^site-content$/,
+  /^site-content:[a-z]{3,20}(-[a-z]{3,20})?$/,
+  // Sprint 15 phase 7: the platform's look (accent, font pairing, website theme) of the marketing site; purged when the owner saves a website theme.
+  /^platform-theme$/,
   // Canonical store-scoped tags (§4.7 table).
   new RegExp(`^store:${OBJECT_ID}:(static|settings|categories|products)$`),
   new RegExp(`^store:${OBJECT_ID}:product:${PRODUCT_SLUG}$`),
