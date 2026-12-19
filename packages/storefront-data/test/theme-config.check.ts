@@ -66,5 +66,16 @@ assert.match(tenantLayout, /storeFontPairingCss\(effectiveTheme\.slug, store\.th
 assert.match(tenantLayout, /<ThemeScope slug=\{effectiveTheme\.slug\} mode=\{colorMode\} css=\{appearanceCss\} \/>/);
 assert.match(readFileSync(join(storefront, "lib", "api", "schemas.ts"), "utf8"), /fontPairing: z\.enum\(STORE_FONT_PAIRING_IDS\)\.catch\("default"\)/);
 assert.equal(/store-fonts[^"']*["'][^>]*rel=["']preload|rel=["']preload["'][^>]*store-fonts/.test(tenantLayout), false, "no preload of a store font");
+// Part D found this one in a real browser: on a store host the middleware rewrote /store-fonts/v1/*.woff2 into the store's pages (404), so the font files must be
+// outside its matcher, like the other static folders.
+{
+  const middleware = readFileSync(join(storefront, "middleware.ts"), "utf8");
+  const matcher = /matcher:\s*\[\s*(?:\/\/[^\n]*\n\s*)*'([^']+)'/.exec(middleware)?.[1] ?? "";
+  assert.match(matcher, /\(\?!/, "the matcher is a negative lookahead");
+  const excluded = new RegExp("^" + matcher.replace(/\\\\/g, "\\").replace(/^\//, "\\/") + "$");
+  assert.equal(excluded.test("/themes/stiletto.webp"), false, "the regex reads the source's escapes");
+  assert.equal(excluded.test("/store-fonts/v1/oswald-latin-wght-normal.woff2"), false, "a store font file never reaches the host rules");
+  assert.equal(excluded.test("/products/a-watch"), true, "a store page still does");
+}
 
 console.log("theme-config checks passed");
