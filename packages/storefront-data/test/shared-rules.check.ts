@@ -51,6 +51,12 @@ check("links: WhatsApp from a number, returns only from the store's own page", (
   assert.equal(returnsLinkOf([{ label: "Returns", href: "https://example.com/returns" }]), undefined);
 });
 
+check("money is written Rs. with a full stop and a space, a negative one with the sign first", () => {
+  assert.equal(toMoney(2500).formatted, "Rs. 2,500");
+  assert.equal(toMoney(0).formatted, "Rs. 0");
+  assert.equal(toMoney(-2500).formatted, "-Rs. 2,500");
+});
+
 for (const [name, run] of checks) {
   run();
   console.log("ok - " + name);

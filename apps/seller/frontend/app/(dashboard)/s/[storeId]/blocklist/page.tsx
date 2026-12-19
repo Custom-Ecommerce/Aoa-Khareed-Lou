@@ -2,21 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import type { BlockedContactList, BlockedContactRow } from "@markaz/contracts";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { BackLink } from "@/components/dashboard/shared/BackLink";
+import { ConfirmDialog } from "@/components/dashboard/shared/ConfirmDialog";
+import { EmptyState } from "@/components/dashboard/shared/EmptyState";
+import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +20,7 @@ import { customerPath, displayPhone } from "@/lib/customer-view";
 import { BLOCK_REASON_MAX, BLOCKLIST_MAX, blockProblem } from "@/lib/fraud-view";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { storeHref } from "@/lib/store-routes";
+import { formatDate } from "@/lib/format";
 
 type Notice = { tone: "error" | "success"; text: string } | null;
 
@@ -33,7 +29,7 @@ async function problemOf(res: Response, fallback: string): Promise<string> {
   return typeof data?.error === "string" ? data.error : fallback;
 }
 
-const dateOf = (iso: string): string => new Date(iso).toLocaleDateString("en-GB");
+const dateOf = (iso: string): string => formatDate(iso);
 
 /**
  * Sprint 5 EP-11.US02.T03 (D-107): the Blocklist. Add a phone or an email with an optional reason, and remove one. A blocked phone or email
@@ -124,12 +120,9 @@ export default function BlocklistPage() {
   const label = (row: BlockedContactRow): string => (row.kind === "phone" ? displayPhone(row.value) : row.value);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <Link href={storeHref(storeId, "/store?tab=fraud")} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Fraud settings
-      </Link>
-      <PageHeader title="Blocklist" description="A blocked phone or email cannot place an order in your store. The shopper is only told to contact the store." className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <BackLink href={storeHref(storeId, "/store?tab=fraud")}>Fraud settings</BackLink>
+      <PageHeader title="Blocklist" description="A blocked phone or email cannot place an order in your store. The shopper is only told to contact the store." />
 
       <SectionCard title="Block a phone or email">
         <form onSubmit={add} className="flex flex-col gap-4" noValidate>
@@ -137,7 +130,7 @@ export default function BlocklistPage() {
             <legend className="mb-1 text-sm font-medium">Block a</legend>
             <div className="flex flex-wrap gap-2">
               {(["phone", "email"] as const).map((option) => (
-                <label key={option} className={"inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 text-sm " + (kind === option ? "border-primary bg-primary/10 font-medium" : "")}>
+                <label key={option} className={"inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring md:min-h-9 " + (kind === option ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted")}>
                   <input type="radio" name="blockKind" className="sr-only" checked={kind === option} onChange={() => setKind(option)} />
                   {option === "phone" ? "Phone number" : "Email address"}
                 </label>
@@ -168,7 +161,7 @@ export default function BlocklistPage() {
           </div>
           {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
           {problem !== null && notice === null ? <p className="text-sm text-destructive">{problem}</p> : null}
-          <Button type="submit" className="min-h-11 w-full sm:w-auto sm:self-start" disabled={adding || value.trim() === ""} aria-busy={adding}>
+          <Button type="submit" className="min-h-11 w-full sm:w-auto sm:self-start md:min-h-9" disabled={adding || value.trim() === ""} aria-busy={adding}>
             {adding ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             Add to blocklist
           </Button>
@@ -177,30 +170,23 @@ export default function BlocklistPage() {
 
       <SectionCard title="Blocked contacts" description={rows === null ? undefined : `${rows.length} of ${BLOCKLIST_MAX}.`}>
         {error ? (
-          <FormAlert tone="error">
-            {error}{" "}
-            <button type="button" className="font-medium underline" onClick={() => void load()}>
-              Try again
-            </button>
-          </FormAlert>
+          <ErrorState message={error} onRetry={() => void load()} />
         ) : rows === null ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…
-          </p>
+          <TableSkeleton label="Loading the blocklist" withToolbar={false} rows={3} />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No one is blocked.</p>
+          <EmptyState className="py-10" icon={<ShieldCheck className="size-7" strokeWidth={1.5} aria-hidden="true" />} title="No one is blocked" description="Block a phone or email above, or from a customer's page." />
         ) : (
           <ul className="flex flex-col divide-y">
             {rows.map((row) => (
               <li key={row.id} className="flex min-w-0 items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="break-words font-medium">
-                    {label(row)} <span className="text-xs font-normal text-muted-foreground">({row.kind === "phone" ? "phone" : "email"})</span>
+                    {label(row)} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">{row.kind === "phone" ? "Phone" : "Email"}</span>
                   </p>
                   <p className="break-words text-sm text-muted-foreground">
-                    {row.reason !== "" ? row.reason + " · " : ""}Added {dateOf(row.createdAt)}
+                    {row.reason !== "" ? row.reason + ". " : ""}Added {dateOf(row.createdAt)}
                   </p>
-                  <Link href={customerPath(storeHref(storeId), row.value)} className="text-xs underline-offset-4 hover:underline">
+                  <Link href={customerPath(storeHref(storeId), row.value)} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline-offset-4 hover:underline md:min-h-8">
                     View customer
                   </Link>
                 </div>
@@ -213,22 +199,17 @@ export default function BlocklistPage() {
         )}
       </SectionCard>
 
-      <AlertDialog open={removing !== null} onOpenChange={(open) => (!open && !removeBusy ? setRemoving(null) : undefined)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove from the blocklist?</AlertDialogTitle>
-            <AlertDialogDescription>{removing ? label(removing) : ""} will be able to place orders again.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 w-full sm:h-9 sm:w-auto" disabled={removeBusy}>
-              Keep blocked
-            </AlertDialogCancel>
-            <AlertDialogAction className="h-11 w-full sm:h-9 sm:w-auto" disabled={removeBusy} onClick={() => void remove()}>
-              {removeBusy ? "Removing…" : "Remove"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => (open ? undefined : setRemoving(null))}
+        title={removing ? `Remove ${label(removing)} from the blocklist?` : "Remove from the blocklist?"}
+        description="They will be able to place orders again. You can block them again at any time."
+        confirmLabel="Remove"
+        busyLabel="Removing…"
+        cancelLabel="Keep blocked"
+        busy={removeBusy}
+        onConfirm={() => void remove()}
+      />
     </div>
   );
 }

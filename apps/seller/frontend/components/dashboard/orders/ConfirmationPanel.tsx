@@ -33,11 +33,8 @@ import {
   telHref,
   type ConfirmationResultValue,
 } from "@/lib/fraud-view";
-import { formatRs } from "@/lib/format";
+import { formatDateTime as when, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
-
-const when = (iso: string): string =>
-  new Date(iso).toLocaleString("en-PK", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
 
 /**
  * Sprint 5 EP-11.US01.T05 (D-107): the phone confirmation of a cash on delivery order. While the order is unconfirmed it shows why it was
@@ -138,7 +135,7 @@ export function ConfirmationPanel({ storeId, order, onChanged }: { storeId: stri
                   href={wa}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-success px-4 text-sm font-semibold text-success-foreground hover:bg-success/90 sm:w-auto"
                 >
                   <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp confirmation
                 </a>

@@ -49,4 +49,33 @@ const apply = readFileSync(join(components, "theme-scope-apply.tsx"), "utf8");
 assert.match(apply, /^"use client";/, "the fallback runs in the browser");
 assert.match(apply, /setAttribute\("data-theme", slug\)/, "it sets the attribute the theme styles are scoped to");
 
+// ---- S15 phase 10: the font pairing. A forged or unknown id reads as the theme's own fonts and never voids the rest of the config a theme gets.
+for (const forged of ["comic-sans", "x;}html{display:none", 9, null]) {
+  const config = storefrontThemeConfigOf({ themeConfig: { ...valid, accentPreset: "rose", fontPairing: forged } });
+  assert.equal(config.fontPairing, "default", JSON.stringify(forged));
+  assert.equal(config.accentPreset, "rose", "the rest of the config survives " + JSON.stringify(forged));
+}
+assert.equal(storefrontThemeConfigOf({ themeConfig: { ...valid, fontPairing: "nunito" } }).fontPairing, "nunito");
+assert.equal(storefrontThemeConfigOf({ themeConfig: valid }).fontPairing, "default", "an older backend sends no pairing");
+
+// ---- the store page puts the pairing stylesheet in the same <style> as the accent (ThemeScope, before the content), built only from the fixed tables; the
+// storefront's own API schema keeps the field, and nothing anywhere preloads a store font file.
+const storefront = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "apps", "storefront");
+const tenantLayout = readFileSync(join(storefront, "app", "(store)", "tenant", "[tenantKey]", "layout.tsx"), "utf8");
+assert.match(tenantLayout, /storeFontPairingCss\(effectiveTheme\.slug, store\.themeConfig\)/, "the rendered theme decides the pairing");
+assert.match(tenantLayout, /<ThemeScope slug=\{effectiveTheme\.slug\} mode=\{colorMode\} css=\{appearanceCss\} \/>/);
+assert.match(readFileSync(join(storefront, "lib", "api", "schemas.ts"), "utf8"), /fontPairing: z\.enum\(STORE_FONT_PAIRING_IDS\)\.catch\("default"\)/);
+assert.equal(/store-fonts[^"']*["'][^>]*rel=["']preload|rel=["']preload["'][^>]*store-fonts/.test(tenantLayout), false, "no preload of a store font");
+// Part D found this one in a real browser: on a store host the middleware rewrote /store-fonts/v1/*.woff2 into the store's pages (404), so the font files must be
+// outside its matcher, like the other static folders.
+{
+  const middleware = readFileSync(join(storefront, "middleware.ts"), "utf8");
+  const matcher = /matcher:\s*\[\s*(?:\/\/[^\n]*\n\s*)*'([^']+)'/.exec(middleware)?.[1] ?? "";
+  assert.match(matcher, /\(\?!/, "the matcher is a negative lookahead");
+  const excluded = new RegExp("^" + matcher.replace(/\\\\/g, "\\").replace(/^\//, "\\/") + "$");
+  assert.equal(excluded.test("/themes/stiletto.webp"), false, "the regex reads the source's escapes");
+  assert.equal(excluded.test("/store-fonts/v1/oswald-latin-wght-normal.woff2"), false, "a store font file never reaches the host rules");
+  assert.equal(excluded.test("/products/a-watch"), true, "a store page still does");
+}
+
 console.log("theme-config checks passed");

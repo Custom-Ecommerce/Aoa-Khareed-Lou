@@ -34,6 +34,9 @@ export const { THEME_NOT_AVAILABLE, THEME_NOT_AVAILABLE_MESSAGE } = contracts;
 // S11-B9a (D-130): the storefront content group.
 export const { STORE_CONTENT_KEYS, STORE_FAVICON_MIN_SIZE, STORE_FAVICON_TYPES, storeContentUpdateSchema } = contracts;
 
+// S15 phase 10: the storefront font pairings a theme offers (the write whitelist).
+export const { isFontPairingOffered, resolveFontPairing } = contracts;
+
 // PB-7: admin moderation.
 export const {
   moderationDeleteRequestSchema,

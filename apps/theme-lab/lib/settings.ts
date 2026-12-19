@@ -1,5 +1,6 @@
 import { THEME_ACCENT_PRESETS, THEME_COLOR_MODES, THEME_FONT_FAMILIES } from "@markaz/contracts/theme-config";
 import type { ThemeAccentPreset, ThemeColorMode, ThemeFontFamily } from "@markaz/contracts/theme-config";
+import { STORE_FONT_PAIRING_IDS, type StoreFontPairingId } from "@markaz/contracts/store-fonts";
 import { LAB_THEME_SLUGS } from "./theme-slugs";
 
 /*
@@ -19,6 +20,8 @@ export interface LabSettings {
   accent: ThemeAccentPreset;
   state: DataState;
   font: ThemeFontFamily;
+  /** S15 phase 10: the storefront font pairing (a pairing the theme does not offer draws its own fonts, as on a live store). */
+  pairing: StoreFontPairingId;
   heroTitle: string;
   announcement: string;
 }
@@ -29,6 +32,7 @@ export const DEFAULT_LAB_SETTINGS: Readonly<LabSettings> = Object.freeze({
   accent: "default",
   state: "normal",
   font: "theme",
+  pairing: "default",
   heroTitle: "",
   announcement: "",
 });
@@ -46,6 +50,7 @@ export function parseLabSettings(raw: string | null | undefined): LabSettings {
     accent: oneOf(THEME_ACCENT_PRESETS, params.get("accent"), d.accent),
     state: oneOf(DATA_STATES, params.get("state"), d.state),
     font: oneOf(THEME_FONT_FAMILIES, params.get("font"), d.font),
+    pairing: oneOf(STORE_FONT_PAIRING_IDS, params.get("pairing"), d.pairing),
     heroTitle: text(params.get("heroTitle"), 80),
     announcement: text(params.get("announcement"), 120),
   };

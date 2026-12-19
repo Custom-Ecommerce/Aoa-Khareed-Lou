@@ -74,6 +74,11 @@ export function usageBar(label: string, used: number, limit: number | null): Usa
   return { label, used, limit, percent, tone, text: used + " of " + limit };
 }
 
+/** Stores, products and staff seats: the three things a plan limits that a seller can run into. The billing page shows all three. */
+export function allUsageBars(usage: Pick<PlanUsageData, "limits" | "used">): UsageBar[] {
+  return [...usageBars(usage), usageBar("Staff seats", usage.used.staffSeats, usage.limits.staffSeats)];
+}
+
 /** The two bars the pages show. */
 export function usageBars(usage: Pick<PlanUsageData, "limits" | "used">): UsageBar[] {
   return [usageBar("Stores", usage.used.stores, usage.limits.stores), usageBar("Products", usage.used.products, usage.limits.products)];

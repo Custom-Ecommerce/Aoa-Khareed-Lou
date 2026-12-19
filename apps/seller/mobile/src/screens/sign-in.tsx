@@ -6,7 +6,7 @@ import { useServices } from '../services';
 
 const ENDED: Partial<Record<SessionEndReason, string>> = {
   revoked: 'This phone was signed out. Sign in again.',
-  suspended: 'This account is suspended. Contact Markazify support.',
+  suspended: 'This account is suspended. Contact AoaKhareedLou support.',
 };
 
 export function signInProblem(error: unknown): string {
@@ -50,7 +50,7 @@ export function SignInScreen({ endedBecause }: { endedBecause?: SessionEndReason
         <AppText accessibilityRole="header" variant="title">
           Sign in to your shop
         </AppText>
-        <AppText tone="muted">Use the email and password of your Markazify seller account.</AppText>
+        <AppText tone="muted">Use the email and password of your AoaKhareedLou seller account.</AppText>
         {notice ? <Notice text={notice} /> : null}
         <TextField
           label="Email"

@@ -27,6 +27,7 @@ export function labThemeConfig(settings: LabSettings): StorefrontThemeConfig {
       announcementText: settings.announcement === "" ? null : settings.announcement,
       colorMode: settings.mode,
       accentPreset: settings.accent,
+      fontPairing: settings.pairing,
     },
   });
 }

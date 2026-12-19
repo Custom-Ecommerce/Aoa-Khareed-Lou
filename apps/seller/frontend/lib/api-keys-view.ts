@@ -15,7 +15,7 @@ export const SCOPE_COPY: Record<ApiKeyScope, { name: string; help: string }> = {
 /** Where the portal serves the API documentation (public/docs/api-v1.md, a copy of docs/api-v1.md). */
 export const API_DOCS_HREF = "/docs/api-v1.md";
 
-export const SECRET_ONCE_NOTE = "Copy it now. You will not see it again: Markazify keeps only a fingerprint of it, so a lost key has to be revoked and replaced.";
+export const SECRET_ONCE_NOTE = "Copy it now. You will not see it again: AoaKhareedLou keeps only a fingerprint of it, so a lost key has to be revoked and replaced.";
 
 export function createProblems(form: { name: string; scopes: readonly string[] }): Record<string, string> {
   const out: Record<string, string> = {};

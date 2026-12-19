@@ -75,7 +75,7 @@ export function CreateStoreForm() {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed === "") {
-      setError({ message: "Please enter a store name.", retryable: false });
+      setError({ message: "Enter a name for your store.", retryable: false });
       return;
     }
 
@@ -124,7 +124,7 @@ export function CreateStoreForm() {
     <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <div className="grid gap-1.5">
         <Label htmlFor="name" className="text-sm font-medium">
-          Store Name
+          Store name
         </Label>
         <div className="relative">
           <StoreIcon
@@ -139,25 +139,29 @@ export function CreateStoreForm() {
             autoFocus
             maxLength={80}
             value={name}
-            placeholder="My Awesome Store" onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
             className="h-11 pl-10"
             required
-            aria-invalid={error !== null}
+            aria-invalid={error !== null ? true : undefined}
+            aria-describedby={error !== null ? "name-hint create-store-error" : "name-hint"}
           />
         </div>
+        <p id="name-hint" className="text-xs text-muted-foreground">
+          Shoppers see this name on your store. Your web address is made from it.
+        </p>
       </div>
 
       {error && (
         <div
+          id="create-store-error"
           role="alert"
-          aria-live="polite"
           className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {error.message}
         </div>
       )}
 
-      <Button type="submit" variant="clay" size="lg" className="w-full" disabled={isLoading} aria-busy={isLoading}>
+      <Button type="submit" size="lg" className="h-11 w-full" disabled={isLoading} aria-busy={isLoading}>
         {isLoading ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

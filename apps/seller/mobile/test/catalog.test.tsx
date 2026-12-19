@@ -55,7 +55,7 @@ describe('products', () => {
     const app = await setup({ handler: (r) => (r.path.endsWith('/products') ? { body: page([productRow()]) } : undefined) });
     const open = jest.fn();
     await app.show(<ProductsScreen onOpenProduct={open} />);
-    await fireEvent.press(await screen.findByLabelText('Product Shawl, Rs 1,500, In stock'));
+    await fireEvent.press(await screen.findByLabelText('Product Shawl, Rs. 1,500, In stock'));
     expect(open).toHaveBeenCalledWith(PRODUCT);
     await fireEvent.press(screen.getByRole('button', { name: 'Low stock' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Draft' }));
@@ -171,7 +171,7 @@ describe('customers', () => {
     expect(await screen.findByText('Sana')).toBeTruthy();
     expect(screen.getByText('Calls after 5')).toBeTruthy();
     expect(app.seen.at(-1)!.path).toBe('/api/mobile/v1/customers/%2B923001234567');
-    await fireEvent.press(screen.getByRole('button', { name: 'ORD-1001 · Delivered · Rs 4,000' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'ORD-1001 · Delivered · Rs. 4,000' }));
     expect(open).toHaveBeenCalledWith(ORDER);
     expect(screen.getByText('Notes, tags and blocking are changed on the website.')).toBeTruthy();
   });

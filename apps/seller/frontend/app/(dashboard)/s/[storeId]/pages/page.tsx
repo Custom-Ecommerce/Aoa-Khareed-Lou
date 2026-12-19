@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { useRouter } from "next/navigation";
@@ -55,17 +55,17 @@ export default function DashboardPagesPage() {
   }
 
   return (
-    <div className="p-4 sm:p-8">
+    <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Pages" description="About, contact, shipping, returns and any page you write. Published pages can be linked in the footer.">
-        <Button variant="clay" className="min-h-11" render={<Link href={href("/pages/new")} />}>
+        <Button className="h-11 md:h-9" render={<Link href={href("/pages/new")} />}>
           New page
         </Button>
       </PageHeader>
 
       {error ? (
-        <ErrorState message={error} />
+        <ErrorState message={error} onRetry={() => void load()} />
       ) : data === null ? (
-        <LoadingState />
+        <TableSkeleton rows={4} withToolbar={false} label="Loading your pages" />
       ) : (
         <div className="flex flex-col gap-10">
           {data.pages.length === 0 ? (

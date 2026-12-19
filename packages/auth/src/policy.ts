@@ -77,6 +77,14 @@ export const ADMIN_PLATFORM_SETTINGS_WRITABLE_FIELDS = [
 'minSellerAppVersion', 'minAdminAppVersion',
 // S11-B9c (D-132): the announcement bar on seller storefronts (its own route and capability).
 'storefrontBanner',
+// Sprint 15a: the platform theme (platform.theme). Its own route and capability (settings.appearance.write, owner only).
+'platform',
+// Sprint 15 phase 5: the platform font pairing (platformFont.font). Same capability, its own route.
+'platformFont',
+// Sprint 15 phase 7: the website theme of the marketing site (websiteTheme.theme). Same capability, its own route.
+'websiteTheme',
+// Sprint 15 phase 7B: the platform's name (platformName.name). Same capability, its own route.
+'platformName',
 ] as const;
 
 // Sprint 6 EP-14 (D-118): subscription plans are data. What a seller (or the public) may read of a plan: the plan facts, never the Stripe
@@ -669,6 +677,28 @@ Object.assign(POLICY_MATRIX, {
     read: { actors: ['admin', 'system', 'seller'], fields: { admin: '*', system: '*', seller: '*' } },
     create: { actors: ['system', 'seller'], fields: { system: '*', seller: [...SELLER_TICKET_FIELDS] } },
     update: { actors: ['admin', 'system', 'seller'], fields: { admin: ['messages', 'status'], system: '*', seller: ['messages', 'status'] } },
+    delete: { actors: ['system'], fields: '*' },
+  },
+});
+
+// Sprint 15 phase 3: the marketing site's content. A section (siteContent) is written by the admin console (the route decides which section a level may touch:
+// content.write, and only the FAQ and support sections for customer support; publishing needs content.publish, a legal document legal.publish) and by the
+// seed script (the system actor). The public reads the published copy only (the seller backend's public route). A section is never deleted. The published versions
+// (siteContentVersions) are written when a section is published or restored; the system actor prunes the old ones.
+export const SITE_CONTENT_PUBLIC_FIELDS = ['key', 'published', 'publishedAt'] as const;
+export const ADMIN_SITE_CONTENT_WRITABLE_FIELDS = ['key', 'draft', 'published', 'revision', 'publishedVersion', 'updatedBy', 'publishedBy', 'publishedAt'] as const;
+export const ADMIN_SITE_CONTENT_VERSION_FIELDS = ['key', 'version', 'content', 'publishedBy', 'publishedAt', 'restoredFrom'] as const;
+Object.assign(POLICY_MATRIX, {
+  siteContent: {
+    read: { actors: ['admin', 'system', 'public'], fields: { admin: '*', system: '*', public: [...SITE_CONTENT_PUBLIC_FIELDS] } },
+    create: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_WRITABLE_FIELDS], system: '*' } },
+    update: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_WRITABLE_FIELDS], system: '*' } },
+    delete: { actors: [], fields: '*' },
+  },
+  siteContentVersions: {
+    read: { actors: ['admin', 'system'], fields: { admin: '*', system: '*' } },
+    create: { actors: ['admin', 'system'], fields: { admin: [...ADMIN_SITE_CONTENT_VERSION_FIELDS], system: '*' } },
+    update: { actors: [], fields: '*' },
     delete: { actors: ['system'], fields: '*' },
   },
 });

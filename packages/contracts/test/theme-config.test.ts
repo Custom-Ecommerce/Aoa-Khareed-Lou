@@ -173,7 +173,8 @@ test('the defaults are Stiletto itself: every section on, no hero override, its 
   for (const key of ['heroTitle', 'heroSubtitle', 'heroImage', 'heroCtaLabel', 'heroCtaLink', 'announcementText'] as const) assert.equal(THEME_CONFIG_DEFAULTS[key], null);
   assert.ok(isNormalizedHex(THEME_CONFIG_DEFAULTS.primaryColor) && isNormalizedHex(THEME_CONFIG_DEFAULTS.accentColor));
   assert.equal(Object.isFrozen(THEME_CONFIG_DEFAULTS), true);
-  assert.equal(THEME_CONFIG_KEYS.length, 18, "S11-B3 added colorMode and accentPreset; S11-B9a heroImageMobile and showAbout");
+  assert.equal(THEME_CONFIG_KEYS.length, 19, "S11-B3 added colorMode and accentPreset; S11-B9a heroImageMobile and showAbout; S15 phase 10 fontPairing");
+  assert.equal(THEME_CONFIG_DEFAULTS.fontPairing, 'default', "a store that never chose keeps the theme's own fonts");
 });
 
 test('resolve fills the defaults, keeps valid stored values, and falls back per field for a bad stored value (a hand-edited document never reaches a page)', () => {

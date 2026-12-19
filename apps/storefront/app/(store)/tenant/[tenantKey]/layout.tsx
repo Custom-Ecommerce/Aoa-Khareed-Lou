@@ -9,6 +9,7 @@ import { StorefrontProvider } from '@markaz/storefront-data/client';
 import { HostStrip } from '@markaz/storefront-data/host-strip';
 import { BestForRow } from '@markaz/storefront-data/best-for-row';
 import { getThemeEntry } from '@markaz/platform-kit/themes';
+import { storeFontPairingCss } from '@markaz/contracts/store-fonts';
 import { loadContentFooterLinks, loadStoreChrome } from '@markaz/storefront-data/server';
 import { resolveStore } from '@/lib/tenancy/resolve-store';
 import { resolveTransport } from '@/lib/sources';
@@ -106,7 +107,11 @@ export default async function TenantLayout({
   // S11-B3 (FIX NOW B): the light/dark mode (the shopper's cookie, else the seller's choice; light for a theme without dark) and the accent stylesheet.
   const cookieStore = await cookies();
   const colorMode = resolveColorMode(effectiveTheme.slug, store.themeConfig?.colorMode, cookieStore.get(THEME_COLOR_MODE_COOKIE)?.value);
-  const appearanceCss = store.themeConfig ? themeModeStyleSheet(effectiveTheme.slug, store.themeConfig) : '';
+  // S15 phase 10: the seller's font pairing, when the rendered theme offers it: the @font-face rules of its two faces only (nothing preloaded) and the theme's two
+  // font variables pointed at them. Empty for the theme's own fonts, so a store that never chose is drawn exactly as before.
+  const appearanceCss = store.themeConfig
+    ? [themeModeStyleSheet(effectiveTheme.slug, store.themeConfig), storeFontPairingCss(effectiveTheme.slug, store.themeConfig)].filter((part) => part !== '').join('\n')
+    : '';
 
   const snapshot: TenantSnapshot = {
     tenantKind: 'tenant',

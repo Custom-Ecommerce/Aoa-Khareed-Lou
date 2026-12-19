@@ -20,7 +20,7 @@ import {
 
 const request = {
   enabled: true,
-  textEn: 'Sale week on Markazify',
+  textEn: 'Sale week on AoaKhareedLou',
   textUr: 'سیل ویک',
   linkUrl: 'https://example.com/sale',
   buttonEn: 'See more',

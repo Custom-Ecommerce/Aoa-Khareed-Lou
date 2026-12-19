@@ -10,7 +10,7 @@ export const CHANNEL_LABELS: Readonly<Record<AnalyticsChannel, string>> = { onli
 
 export const CHANNEL_NOTE = "Revenue and tax leave out cancelled and returned orders. A counter sale paid two ways counts under the method that paid most of it; the CSV has every payment.";
 
-const pkr = (amount: number): string => "PKR " + amount.toLocaleString("en-US");
+const pkr = (amount: number): string => "Rs. " + amount.toLocaleString("en-US");
 const orders = (count: number): string => count.toLocaleString("en-US") + (count === 1 ? " order" : " orders");
 
 export interface ChannelCard {

@@ -1,0 +1,104 @@
+/* Sprint 15 phase 7, part C: the shared parts of every page (header, page title band, cards, comparison table, questions, footer) wearing the active website
+   theme. The homepage differs strongly between themes; these parts only change their surface, edge and rhythm, always from the accent's own tokens (no
+   colour literals), so the same component serves all three. The theme is <html data-site="...">; a theme preview sets it on a wrapper, hence the :is() pairs
+   for the dark mode. Every surface below is listed in packages/design-tokens/scripts/website-surfaces.mjs and checked for contrast in all accents and modes. */
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Dusk: soft, evening */
+[data-site="dusk"] .mk-page-header { background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 12%, var(--background)), var(--background)); }
+[data-site="dusk"] .mk-card { border-radius: 1.25rem; border-color: color-mix(in oklch, var(--foreground) 10%, transparent); }
+[data-site="dusk"] .mk-footer { background: color-mix(in oklch, var(--foreground) 94%, var(--primary)); color: var(--background); border-top-color: transparent; }
+:is(.dark [data-site="dusk"], .dark[data-site="dusk"]) .mk-footer { background: color-mix(in oklch, var(--background) 82%, var(--primary)); color: var(--foreground); }
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Editorial: paper and rules */
+[data-site="editorial"] .mk-page-header { border-bottom: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent); }
+[data-site="editorial"] .mk-page-header .mk-h1 { font-size: calc(var(--type-h1) * 1.12); max-width: 16ch; }
+[data-site="editorial"] .mk-card { border-radius: 0; border-inline: 0; border-bottom: 0; border-top: 2px solid var(--foreground); background: transparent; padding-inline: 0; }
+[data-site="editorial"] .mk-footer { background: color-mix(in oklch, var(--background) 90%, var(--accent)); border-top: 2px solid var(--foreground); }
+
+/* ------------------------------------------------------------------------------------------------------------------------------------------ Playful 3D: chunky blocks */
+[data-site="playful"] .mk-page-header { background: color-mix(in oklch, var(--primary) 20%, var(--background)); color: var(--foreground); border-bottom: 3px solid var(--foreground); }
+[data-site="playful"] .mk-page-header p { color: inherit; opacity: 0.86; }
+[data-site="playful"] .mk-card { border: 3px solid var(--foreground); border-radius: 1.5rem; box-shadow: 6px 6px 0 0 var(--foreground); }
+[data-site="playful"] .mk-faq-list { border-top: 0; display: grid; gap: 0.75rem; }
+[data-site="playful"] .mk-faq { border: 3px solid var(--foreground); border-radius: 1.25rem; padding-inline: 1.25rem; background: var(--card); }
+[data-site="playful"] .mk-footer { background: var(--foreground); color: var(--background); border-top: 3px solid var(--foreground); }
+
+/* ============================================================================================================================================ The navbar (Sprint 15 phase 7B)
+   ONE header for the three website themes (components/marketing/layout/site-header.tsx). The logic is shared; the themes below only change the shape of the bar
+   (a soft round pill in Dusk, a ruled paper bar in Editorial, a chunky box in Playful 3D). Colours are tokens only. The bar always sits on the page colour with
+   foreground text, so every pair is one that check:contrast already measures (the "navbar" surface of each theme in website-surfaces.mjs lists them).
+   States: data-scrolled (after a little scroll the bar floats) and data-hidden (it slips away while reading down, and returns on any scroll up or focus). Its height
+   never changes, so nothing below it moves. Without a script it is a plain sticky bar and the menu is a native <details>. */
+html { scroll-padding-top: 6rem; }
+html.mk-menu-lock { overflow: hidden; }
+
+.mk-nav { position: sticky; top: 0; z-index: 40; padding: 0.5rem 0.75rem; background: var(--background); border-bottom: 1px solid var(--border); transform: none; pointer-events: none;
+  transition: transform var(--motion-slow) var(--motion-ease), background-color var(--motion-base) var(--motion-ease), border-color var(--motion-base) var(--motion-ease); }
+.mk-nav[data-hidden="true"] { transform: translateY(-120%); }
+.mk-nav[data-scrolled="true"] { background: transparent; border-bottom-color: transparent; }
+.mk-nav-bar { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; max-width: 72rem; min-height: 3.5rem; margin-inline: auto; padding: 0.25rem 0.5rem;
+  border: 1px solid transparent; border-radius: 0.5rem; pointer-events: auto; transition: border-color var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease), border-radius var(--motion-base) var(--motion-ease); }
+.mk-nav-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: transparent; transition: background-color var(--motion-base) var(--motion-ease); }
+.mk-nav[data-scrolled="true"] .mk-nav-bar { border-color: color-mix(in oklch, var(--foreground) 14%, transparent); box-shadow: 0 10px 30px -14px color-mix(in oklch, var(--foreground) 35%, transparent); }
+.mk-nav[data-scrolled="true"] .mk-nav-bar::before { background: color-mix(in oklch, var(--background) 92%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+
+.mk-nav-logo { position: relative; z-index: 1; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; }
+.mk-nav-links { display: none; align-items: center; gap: 0.25rem; margin-inline: auto; }
+.mk-nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1rem; border-radius: 9999px; font-size: 1rem; font-weight: 500; color: var(--foreground);
+  transition: background-color var(--motion-fast) var(--motion-ease); }
+.mk-nav-link:hover { background: color-mix(in oklch, var(--foreground) 8%, transparent); }
+.mk-nav-link[aria-current="page"] { background: color-mix(in oklch, var(--primary) 12%, var(--background)); color: var(--primary-ink); }
+.mk-nav-actions { position: relative; display: flex; align-items: center; gap: 0.25rem; }
+.mk-nav-cta, .mk-nav-login, .mk-menu-button { position: relative; z-index: 1; }
+.mk-nav :is(a, summary, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* The menu of a phone and a tablet: a native <details>; the panel fills the screen. */
+.mk-menu { display: block; }
+.mk-menu > summary { list-style: none; }
+.mk-menu > summary::-webkit-details-marker { display: none; }
+.mk-menu-button { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 9999px; color: var(--foreground); cursor: pointer; }
+.mk-menu-button:hover { background: color-mix(in oklch, var(--foreground) 8%, transparent); }
+.mk-menu-icon-close { display: none; }
+.mk-menu[open] .mk-menu-icon-close { display: block; }
+.mk-menu[open] .mk-menu-icon-open { display: none; }
+.mk-menu-panel { position: fixed; inset: 0; z-index: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 5.5rem 1.5rem 2rem; background: var(--background); color: var(--foreground); }
+.mk-menu[open] .mk-menu-panel { animation: mk-menu-in var(--motion-base) var(--motion-ease-enter) backwards; }
+@keyframes mk-menu-in { from { opacity: 0; transform: translateY(-0.5rem); } }
+.mk-menu-links { display: flex; flex-direction: column; }
+.mk-menu-link { display: flex; align-items: center; min-height: 3.5rem; border-bottom: 1px solid var(--border); font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; color: var(--foreground); }
+.mk-menu-link[aria-current="page"] { color: var(--primary-ink); }
+.mk-menu-actions { display: grid; gap: 0.75rem; margin-top: 2rem; }
+.mk-menu-primary, .mk-menu-secondary { display: flex; align-items: center; justify-content: center; min-height: 3rem; border-radius: 9999px; font-size: 1rem; font-weight: 600; }
+.mk-menu-primary { background: var(--primary); color: var(--primary-foreground); }
+.mk-menu-secondary { border: 1px solid var(--input); color: var(--foreground); }
+.mk-menu-panel :is(a):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+  .mk-nav-links { display: flex; }
+  .mk-menu { display: none; }
+}
+
+/* Dusk: a soft round pill. */
+[data-site="dusk"] .mk-nav-bar { border-radius: 9999px; padding-inline: 0.5rem 0.5rem; }
+
+/* Editorial: paper and rules, no pill: a square bar with a rule under it. */
+[data-site="editorial"] .mk-nav { border-bottom-color: color-mix(in oklch, var(--foreground) 22%, transparent); }
+[data-site="editorial"] .mk-nav[data-scrolled="true"] { border-bottom-color: transparent; }
+[data-site="editorial"] .mk-nav-bar { border-radius: 0; max-width: 80rem; }
+[data-site="editorial"] .mk-nav[data-scrolled="true"] .mk-nav-bar { box-shadow: none; border-color: transparent; border-block: 2px solid var(--foreground); }
+[data-site="editorial"] .mk-nav-link, [data-site="editorial"] .mk-nav-logo, [data-site="editorial"] .mk-menu-button { border-radius: 0; }
+[data-site="editorial"] .mk-nav-link { font-family: var(--font-heading); font-size: 1.0625rem; }
+[data-site="editorial"] .mk-nav-link[aria-current="page"] { background: transparent; box-shadow: inset 0 -2px 0 var(--primary-ink); }
+
+/* Playful 3D: a chunky box with a hard edge. */
+[data-site="playful"] .mk-nav { border-bottom: 3px solid var(--foreground); }
+[data-site="playful"] .mk-nav[data-scrolled="true"] { border-bottom-color: transparent; }
+[data-site="playful"] .mk-nav-bar { border-radius: 1.25rem; border-width: 3px; }
+[data-site="playful"] .mk-nav[data-scrolled="true"] .mk-nav-bar { border: 3px solid var(--foreground); box-shadow: 4px 4px 0 0 var(--foreground); }
+[data-site="playful"] .mk-nav[data-scrolled="true"] .mk-nav-bar::before { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-site="playful"] .mk-nav-link { font-weight: 700; }
+[data-site="playful"] .mk-nav-link:hover { background: color-mix(in oklch, var(--primary) 18%, var(--background)); }
+
+/* The footer's own text classes carry their own colour; on a coloured footer they take the footer's. */
+:is([data-site="dusk"], [data-site="playful"]) .mk-footer :is(a, p, span, button) { color: inherit; }
+:is([data-site="dusk"], [data-site="playful"]) .mk-footer :is(a, p:not(:first-child)) { opacity: 0.9; }

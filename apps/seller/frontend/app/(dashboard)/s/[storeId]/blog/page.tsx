@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
@@ -25,6 +25,7 @@ export default function DashboardBlogPage() {
   const [status, setStatus] = useState<"" | "draft" | "published">("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   // The search waits for a pause in typing before it asks the backend.
   useEffect(() => {
@@ -50,26 +51,26 @@ export default function DashboardBlogPage() {
     return () => {
       cancelled = true;
     };
-  }, [storeFetch, status, query]);
+  }, [storeFetch, status, query, attempt]);
 
   const filtered = status !== "" || query.trim() !== "";
 
   return (
-    <div className="p-4 sm:p-8">
-      <PageHeader title="Blog">
-        <Button variant="clay" className="min-h-11" render={<Link href={href("/blog/new")} />}>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Blog" description="Articles that bring shoppers to your store. Drafts stay private until you publish them.">
+        <Button className="h-11 md:h-9" render={<Link href={href("/blog/new")} />}>
           New article
         </Button>
       </PageHeader>
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
           {ARTICLE_STATUS_FILTERS.map((filter) => (
             <Button
               key={filter.value}
               type="button"
               variant={status === filter.value ? "default" : "outline"}
-              className={cn("min-h-11")}
+              className={cn("min-h-11 min-w-11")}
               aria-pressed={status === filter.value}
               onClick={() => setStatus(filter.value)}
             >
@@ -84,9 +85,9 @@ export default function DashboardBlogPage() {
       </div>
 
       {isLoading ? (
-        <LoadingState />
+        <TableSkeleton rows={4} withToolbar={false} label="Loading your articles" />
       ) : error ? (
-        <ErrorState message={error} />
+        <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />
       ) : articles.length === 0 ? (
         <EmptyState
           title={filtered ? "No article matches" : "No articles yet"}

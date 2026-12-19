@@ -62,11 +62,11 @@ describe('offline reading', () => {
   it('shows a screen opened before from the cache, with the offline banner and the time', async () => {
     const app = await setup({ handler: server });
     const view = await app.show(<OrdersScreen onOpenOrder={() => undefined} />);
-    expect(await screen.findByLabelText('Order ORD-1001, Pending, Rs 2,500')).toBeTruthy();
+    expect(await screen.findByLabelText('Order ORD-1001, Pending, Rs. 2,500')).toBeTruthy();
     await view.unmount();
     onlineManager.setOnline(false);
     await app.show(<OrdersScreen onOpenOrder={() => undefined} />);
-    expect(await screen.findByLabelText('Order ORD-1001, Pending, Rs 2,500')).toBeTruthy();
+    expect(await screen.findByLabelText('Order ORD-1001, Pending, Rs. 2,500')).toBeTruthy();
     expect(screen.getByText(/^Offline\. Last refreshed .+\.$/)).toBeTruthy();
   });
 });

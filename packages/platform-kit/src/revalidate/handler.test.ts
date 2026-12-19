@@ -73,3 +73,10 @@ describe("the tag map", () => {
     }
   });
 });
+
+describe("phase 7: the platform look tag", () => {
+  it("accepts exactly platform-theme (the website theme save purges it) and no variation of it", () => {
+    assert.equal(isAllowedRevalidateTag("platform-theme"), true);
+    for (const tag of ["platform-theme:x", "platform", "Platform-theme", "platform-theme ", "platform_theme", "../platform-theme"]) assert.equal(isAllowedRevalidateTag(tag), false, tag);
+  });
+});

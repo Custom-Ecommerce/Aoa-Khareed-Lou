@@ -3,11 +3,10 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Loader2, Lock } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { PasswordField } from "@/components/auth/PasswordField";
 import { AccountCard, FormAlert, readApiError } from "@/components/auth/AccountCard";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 // The shared rule (@markaz/contracts passwordSchema): 8 to 128 characters.
 const PASSWORD_MIN = 8;
@@ -59,7 +58,7 @@ function ResetForm() {
   if (state.kind === "done") {
     return (
       <AccountCard title="Password changed" intro="Your new password works now. Every other device was signed out.">
-        <Button render={<Link href="/login" />} variant="clay" size="lg" className="w-full">
+        <Button render={<Link href="/login" />} size="lg" className="w-full">
           Sign in
         </Button>
       </AccountCard>
@@ -69,7 +68,7 @@ function ResetForm() {
   if (state.kind === "expired") {
     return (
       <AccountCard title="This link has expired" intro="Reset links work once and for 30 minutes. Ask for a new one.">
-        <Button render={<Link href="/forgot-password" />} variant="clay" size="lg" className="w-full">
+        <Button render={<Link href="/forgot-password" />} size="lg" className="w-full">
           Send a new link
         </Button>
       </AccountCard>
@@ -81,22 +80,16 @@ function ResetForm() {
       <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
         {(["password", "confirm"] as const).map((name) => (
           <div key={name} className="grid gap-1.5">
-            <Label htmlFor={name}>{name === "password" ? "New password" : "Repeat the new password"}</Label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
-                id={name}
-                type="password"
-                autoComplete="new-password"
-                value={name === "password" ? password : confirm}
-                onChange={(e) => (name === "password" ? setPassword(e.target.value) : setConfirm(e.target.value))}
-                className="h-11 pl-10"
-                maxLength={PASSWORD_MAX}
-                aria-invalid={fieldErrors[name] !== undefined}
-                aria-describedby={fieldErrors[name] ? name + "-error" : undefined}
-                required
-              />
-            </div>
+            <PasswordField
+              id={name}
+              label={name === "password" ? "New password" : "Repeat the new password"}
+              autoComplete="new-password"
+              value={name === "password" ? password : confirm}
+              onChange={(value) => (name === "password" ? setPassword(value) : setConfirm(value))}
+              maxLength={PASSWORD_MAX}
+              invalid={fieldErrors[name] !== undefined}
+              describedBy={fieldErrors[name] ? name + "-error" : undefined}
+            />
             {fieldErrors[name] ? (
               <p id={name + "-error"} className="text-sm text-destructive">
                 {fieldErrors[name]}
@@ -105,7 +98,7 @@ function ResetForm() {
           </div>
         ))}
         {error ? <FormAlert tone="error">{error}</FormAlert> : null}
-        <Button type="submit" variant="clay" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
+        <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           {busy ? "Saving…" : "Save the new password"}
         </Button>

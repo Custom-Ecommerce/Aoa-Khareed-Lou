@@ -43,7 +43,7 @@ export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; t
       {result?.ok ? (
         <div role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
           <p>{result.message}</p>
-          <Link href="/login" className="mt-2 inline-block text-primary underline-offset-4 hover:underline">
+          <Link href="/login" className="mt-2 inline-block text-primary-ink underline-offset-4 hover:underline">
             Go to sign in
           </Link>
         </div>
@@ -75,7 +75,7 @@ export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; t
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {copy.button}
           </Button>
-          <Link href="/login" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center justify-center text-sm text-muted-foreground underline-offset-4 hover:underline">
             Back to sign in
           </Link>
         </form>

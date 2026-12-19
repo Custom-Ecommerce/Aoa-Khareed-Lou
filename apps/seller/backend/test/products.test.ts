@@ -1234,6 +1234,32 @@ test('the inventory list searches by title and says how many pages there are, so
   assert.deepEqual([paged.page, paged.totalDocs, paged.totalPages], [2, 3, 3]);
 });
 
+type InventoryDoc = { id: string; imageUrl?: string | null; variants: Array<Record<string, unknown>> };
+const inventoryDocs = async (): Promise<InventoryDoc[]> => ((await (await inventoryGET(request('GET', '/api/inventory'))).json()) as { docs: InventoryDoc[] }).docs;
+
+test('the inventory list carries the main picture of a product that has pictures, the first of its gallery (Sprint 15 phase 8)', async () => {
+  row(SIZED_A).media = [MEDIA_B, MEDIA_A];
+  const sized = (await inventoryDocs()).find((doc) => doc.id === SIZED_A);
+  assert.equal(sized?.imageUrl, 'https://cdn.test/' + MEDIA_B + '.jpg');
+});
+
+test('the inventory list says null for a product with no picture, and every other field is where it was', async () => {
+  const docs = await inventoryDocs();
+  const sized = docs.find((doc) => doc.id === SIZED_A);
+  assert.equal(sized?.imageUrl, null);
+  assert.deepEqual(Object.keys(sized ?? {}).sort(), ['id', 'imageUrl', 'isDemo', 'status', 'stockStatus', 'title', 'variants']);
+  assert.deepEqual(Object.keys(sized?.variants[0] ?? {}).sort(), ['availability', 'id', 'lowStockThreshold', 'sku', 'stockQuantity', 'title', 'trackQuantity']);
+});
+
+test('a variant with a picture of its own does not change the product picture, and the variants carry no picture field', async () => {
+  const target = row(SIZED_A);
+  target.media = [MEDIA_A, MEDIA_B];
+  target.variants[1].imageId = MEDIA_B;
+  const sized = (await inventoryDocs()).find((doc) => doc.id === SIZED_A);
+  assert.equal(sized?.imageUrl, 'https://cdn.test/' + MEDIA_A + '.jpg');
+  assert.ok(sized?.variants.every((variant) => !('imageUrl' in variant) && !('imageId' in variant)));
+});
+
 const movement = (id: string, store: string, product: string, variantId: string, overrides: Doc = {}): Doc => ({
   _id: id,
   store,

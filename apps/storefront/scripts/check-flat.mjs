@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
-const targets = ["app/(marketing)", "components/marketing", "components/shared"];
+const targets = ["app/(marketing)", "components/marketing", "components/website", "components/shared"];
 const TARGET = 10;
 const re = /(?<![\w-])(?:[\w-]+:)*shadow-(?:2xs|xs|sm|md|lg|xl|2xl|inner)(?![\w-])/g;
 

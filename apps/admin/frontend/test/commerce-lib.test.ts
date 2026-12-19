@@ -47,6 +47,8 @@ test("the subscription state keeps a valid tier only, and the default stays out 
 });
 
 test("money is minor units shown as major units, and a refund shows its sign", () => {
+  assert.equal(formatMoney(123450), "Rs. 1,234.50");
+  assert.equal(formatMoney(-5000), "-Rs. 50.00");
   assert.match(formatMoney(123450), /1,234\.50/);
   assert.match(formatMoney(0), /0\.00/);
   assert.match(formatMoney(-5000), /-.*50\.00|50\.00.*-/);

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import type * as React from "react";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { refusalMessage } from "@/lib/product-actions";
 import { useState } from "react";
@@ -40,18 +41,24 @@ const COPY: Record<DeleteMode, { label: string; title: string; action: string; a
   },
 };
 
-export function DeleteProductButton({
+/** The confirmation itself. It names the product, and can be opened from a row menu (controlled) or by its own button (DeleteProductButton). */
+export function DeleteProductDialog({
   productId,
   productTitle,
   mode,
+  open,
+  onOpenChange,
+  trigger,
 }: {
   productId: string;
   productTitle: string;
   mode: DeleteMode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger?: React.ReactNode;
 }) {
   const storeFetch = useStoreFetch();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const copy = COPY[mode];
@@ -66,7 +73,7 @@ export function DeleteProductButton({
         setError(refusalMessage(await res.json().catch(() => null), "Could not delete this product."));
         return;
       }
-      setOpen(false);
+      onOpenChange(false);
       router.refresh();
     } catch {
       setError("Could not reach the backend. Please try again.");
@@ -76,15 +83,8 @@ export function DeleteProductButton({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <Button
-        variant="link"
-        size="sm"
-        className="h-auto p-0 text-xs text-destructive"
-        onClick={() => setOpen(true)}
-      >
-        {copy.label}
-      </Button>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {trigger}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
@@ -94,7 +94,7 @@ export function DeleteProductButton({
             {copy.after}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="px-1 text-xs text-destructive">{error}</p>}
+        {error && <p role="alert" className="px-1 text-xs font-medium text-destructive">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
@@ -107,5 +107,31 @@ export function DeleteProductButton({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+export function DeleteProductButton({
+  productId,
+  productTitle,
+  mode,
+}: {
+  productId: string;
+  productTitle: string;
+  mode: DeleteMode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <DeleteProductDialog
+      productId={productId}
+      productTitle={productTitle}
+      mode={mode}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button variant="link" size="sm" className="h-11 px-2 text-xs text-destructive md:h-auto md:p-0" onClick={() => setOpen(true)}>
+          {COPY[mode].label}
+        </Button>
+      }
+    />
   );
 }

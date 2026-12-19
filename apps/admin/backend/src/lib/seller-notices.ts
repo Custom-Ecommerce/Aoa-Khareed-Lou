@@ -13,7 +13,8 @@ import { User } from '@/lib/workspace';
  * (the change is already audited). Each email has its own dedupe key, so a repeated call for the same change writes nothing.
  */
 
-export const NOTICE_APP_NAME = 'Markazify';
+/** The built-in name; enqueueEmail (admin-account.ts) puts the live platform name in its place (applyPlatformName), so a renamed platform is named in the notice. */
+export const NOTICE_APP_NAME = 'AoaKhareedLou';
 
 export const noticeSteps = {
   run: runAfterResponse as (label: string, job: () => Promise<unknown>) => void,

@@ -1,42 +1,46 @@
-import { Container } from "@/components/shared/container";
 import { BrandMark } from "@/components/shared/brand-mark";
-import { MobileNav } from "./mobile-nav";
 import { Button } from "@/components/ui/button";
 import { navLinks } from "@/content/marketing/nav";
+import { BRAND } from "@/lib/brand";
+import type { SiteView } from "@/lib/site-content-chain";
+import { isLinkLive, settingsModel } from "@/lib/site-view";
 import { getSellerPortalUrl } from "@/lib/urls";
-import { HeaderWrapper } from "./header-wrapper";
 import { ActiveLink } from "./active-link";
+import { MobileNav } from "./mobile-nav";
+import { NavShell } from "./nav-shell";
 
-export function SiteHeader() {
+/**
+ * Sprint 15 phase 7B: the one header of every website theme. The logo MARK only on the left (the name is its accessible name; the name as text is in the footer),
+ * the links in the middle, "Log in" and the one primary "Start free" on the right. It sticks to the top, turns into a floating bar after a little scroll and slips away
+ * while the visitor reads on (nav-shell.tsx). On a phone the links go into a full-screen menu (mobile-nav.tsx); both lists are in the HTML, so without a script every link is
+ * still reachable. The themes only restyle it (the shared website stylesheet, classes mk-nav-*); the logic is the same for all three.
+ */
+export function SiteHeader({ site }: { site: SiteView }) {
+  const settings = settingsModel(site, BRAND.name);
+  const brand = { name: settings.brandName, logo: settings.logo };
+  // A link to a part that is hidden is not offered (no link to nothing).
+  const links = navLinks.filter((link) => isLinkLive(site, link.href));
   return (
-    <HeaderWrapper>
-      <Container className="flex h-14 items-center justify-between">
-        <div className="flex items-center gap-6">
-          <BrandMark />
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
-            {navLinks.map((link) => (
-              <ActiveLink
-                key={link.href}
-                href={link.href}
-                className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {link.label}
-              </ActiveLink>
-            ))}
-          </nav>
+    <NavShell>
+      <div className="mk-nav-bar">
+        <BrandMark form="mark" brand={brand} className="mk-nav-logo" />
+        <nav aria-label="Main navigation" className="mk-nav-links">
+          {links.map((link) => (
+            <ActiveLink key={link.href} href={link.href} className="mk-nav-link">
+              {link.label}
+            </ActiveLink>
+          ))}
+        </nav>
+        <div className="mk-nav-actions">
+          <Button asChild variant="ghost" className="mk-nav-login hidden min-h-11 rounded-full px-4 text-base font-medium lg:inline-flex">
+            <a href={getSellerPortalUrl("login")}>Log in</a>
+          </Button>
+          <Button asChild className="mk-nav-cta min-h-11 rounded-full px-5 text-base font-semibold shadow-none">
+            <a href={getSellerPortalUrl("signup")}>Start free</a>
+          </Button>
+          <MobileNav brandName={settings.brandName} links={links} />
         </div>
-        <div className="flex items-center gap-1">
-          <div className="hidden items-center gap-2 lg:flex">
-            <Button asChild variant="ghost" className="h-9 px-3 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground">
-              <a href={getSellerPortalUrl("login")}>Log in</a>
-            </Button>
-            <Button asChild className="h-9 rounded-full px-4 text-sm font-medium shadow-none">
-              <a href={getSellerPortalUrl("signup")}>Start free</a>
-            </Button>
-          </div>
-          <MobileNav />
-        </div>
-      </Container>
-    </HeaderWrapper>
+      </div>
+    </NavShell>
   );
 }

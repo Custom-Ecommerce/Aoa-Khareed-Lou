@@ -23,6 +23,40 @@ import {
   STATUS_LABELS,
   type DomainState,
 } from "@/lib/domain-view";
+import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
+import { CopyButton } from "@/components/dashboard/shared/CopyButton";
+import { FormAlert } from "@/components/auth/AccountCard";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** The three stages of connecting a domain, as the seller sees them. `at` is the stage in progress (3 = all done). */
+function stageOf(state: DomainState): 1 | 2 | 3 {
+  if (state.domain === null) return 1;
+  return state.status === "verified" ? 3 : 2;
+}
+
+function Stages({ state }: { state: DomainState }) {
+  const at = stageOf(state);
+  const labels = ["Choose your domain", "Add the records", "Connected"];
+  return (
+    <ol className="grid grid-cols-3 gap-2" aria-label="Steps to connect a domain">
+      {labels.map((label, index) => {
+        const n = index + 1;
+        const done = n < at || (n === 3 && at === 3);
+        const current = n === at && !done;
+        return (
+          <li key={label} aria-current={current ? "step" : undefined} className={cn("flex flex-col gap-1.5 rounded-xl border p-3 text-sm", done && "border-success/40 bg-success/10", current && "border-primary-ink bg-primary/10")}>
+            <span className={cn("flex size-6 items-center justify-center rounded-full text-xs font-semibold", done ? "bg-success text-white" : current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} aria-hidden="true">
+              {done ? <Check className="size-3.5" /> : n}
+            </span>
+            <span className={cn("font-medium", !done && !current && "text-muted-foreground")}>{label}</span>
+            <span className="sr-only">{done ? " (done)" : current ? " (now)" : " (later)"}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 const TONE: Record<DomainState["status"], string> = {
   unset: "bg-muted text-muted-foreground",
@@ -78,8 +112,8 @@ export default function DashboardDomainPage() {
 
   if (!store) {
     return (
-      <div className="p-6 sm:p-8">
-        <h1 className="font-heading text-2xl font-semibold mb-2">Domain</h1>
+      <div className="flex min-w-0 flex-col gap-6">
+        <PageHeader title="Domain" />
         <p className="text-sm text-muted-foreground">Store details could not be loaded. Try refreshing the page.</p>
       </div>
     );
@@ -138,10 +172,26 @@ export default function DashboardDomainPage() {
   const steps = state ? dnsSteps(state) : [];
 
   return (
-    <main className="p-4 sm:p-8 max-w-lg flex flex-col gap-6">
-      <PageHeader title="Your own domain" className="mb-0" description={`Show ${store.name} on your own web address, like shop.yourbrand.pk.`} />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Your own domain" description={`Show ${store.name} on your own web address, like shop.yourbrand.pk.`} />
 
-      {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {error && (
+        <FormAlert tone="error">
+          {error.message}
+          {error.upgrade ? (
+            <>
+              {" "}
+              <Link href={href("/billing")} className="inline-flex min-h-11 items-center font-medium underline md:min-h-0">
+                See plans
+              </Link>
+            </>
+          ) : null}
+        </FormAlert>
+      )}
+
+      {!loaded && <LoadingRows label="Loading the domain" rows={3} />}
+
+      {state && state.planAllowsCustomDomain ? <Stages state={state} /> : null}
 
       {loaded && state === null && !error && <p className="text-sm text-destructive">We could not load your domain. Please refresh the page.</p>}
 
@@ -149,7 +199,7 @@ export default function DashboardDomainPage() {
         <SectionCard>
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium">A custom domain is part of the Growth plan.</p>
-            <p className="text-sm text-muted-foreground">Upgrade your plan to use your own domain. Your store keeps working on its Markazify address.</p>
+            <p className="text-sm text-muted-foreground">Upgrade your plan to use your own domain. Your store keeps working on its AoaKhareedLou address.</p>
             <Link href={href("/billing")} className="text-sm underline">
               See plans
             </Link>
@@ -185,19 +235,22 @@ export default function DashboardDomainPage() {
               <div className="flex flex-col gap-3">
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Records to add</p>
                 {state.dnsRecords.map((r) => (
-                  <div key={r.type + r.name} className="rounded-xl border p-3 flex flex-col gap-2 text-sm">
-                    <div className="flex gap-2">
-                      <span className="w-14 shrink-0 text-xs text-muted-foreground">Type</span>
-                      <span className="font-mono">{r.type}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="w-14 shrink-0 text-xs text-muted-foreground">Name</span>
-                      <span className="font-mono break-all">{r.name}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="w-14 shrink-0 text-xs text-muted-foreground">Value</span>
-                      <span className="font-mono break-all">{r.value}</span>
-                    </div>
+                  <div key={r.type + r.name} className="rounded-xl border p-3 text-sm">
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">
+                      Record type <span className="font-mono text-foreground">{r.type}</span>
+                    </p>
+                    <dl className="flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <dt className="w-14 shrink-0 text-xs text-muted-foreground">Name</dt>
+                        <dd className="min-w-0 flex-1 break-all font-mono">{r.name}</dd>
+                        <CopyButton value={r.name} what={`the ${r.type} record name`} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <dt className="w-14 shrink-0 text-xs text-muted-foreground">Value</dt>
+                        <dd className="min-w-0 flex-1 break-all font-mono">{r.value}</dd>
+                        <CopyButton value={r.value} what={`the ${r.type} record value`} />
+                      </div>
+                    </dl>
                   </div>
                 ))}
               </div>
@@ -207,7 +260,7 @@ export default function DashboardDomainPage() {
               <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
                 <input
                   type="checkbox"
-                  className="mt-1 size-4"
+                  className="mt-1 size-5"
                   checked={state.redirectToCustomDomain}
                   disabled={busy !== null}
                   onChange={(e) => void setRedirect(e.target.checked)}
@@ -221,21 +274,21 @@ export default function DashboardDomainPage() {
 
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               {canVerify(state) && (
-                <Button variant="clay" onClick={verify} disabled={busy !== null} className="flex-1">
+                <Button onClick={verify} disabled={busy !== null} className="h-11 flex-1 md:h-9">
                   {busy === "verify" ? "Checking…" : "Check now"}
                 </Button>
               )}
               {!confirmOff ? (
-                <Button variant="clay-soft" onClick={() => setConfirmOff(true)} disabled={busy !== null}>
+                <Button variant="outline" className="h-11 text-destructive md:h-9" onClick={() => setConfirmOff(true)} disabled={busy !== null}>
                   Disconnect
                 </Button>
               ) : (
-                <Button variant="clay-soft" onClick={disconnect} disabled={busy !== null}>
-                  {busy === "disconnect" ? "Disconnecting…" : "Yes, disconnect"}
+                <Button variant="destructive" className="h-11 md:h-9" onClick={disconnect} disabled={busy !== null}>
+                  {busy === "disconnect" ? "Disconnecting…" : `Yes, disconnect ${state.domain}`}
                 </Button>
               )}
             </div>
-            {confirmOff && <p className="text-xs text-muted-foreground">Your store will go back to its Markazify address only.</p>}
+            {confirmOff && <p className="text-xs text-muted-foreground">Your store will go back to its AoaKhareedLou address only.</p>}
           </div>
         </SectionCard>
       )}
@@ -244,8 +297,9 @@ export default function DashboardDomainPage() {
         <SectionCard>
           <div className="flex flex-col gap-4">
             <div>
-              <Label className="block text-xs font-medium text-muted-foreground mb-1">{hasDomain ? "Use a different domain" : "Your domain (no https://)"}</Label>
+              <Label htmlFor="domain-input" className="mb-1 block text-sm font-medium">{hasDomain ? "Use a different domain" : "Your domain (no https://)"}</Label>
               <Input
+                id="domain-input"
                 type="text"
                 inputMode="url"
                 autoCapitalize="none"
@@ -253,26 +307,17 @@ export default function DashboardDomainPage() {
                 value={domain}
                 onChange={(e) => setDomain(e.target.value)}
                 placeholder="shop.yourbrand.pk"
-                className="font-mono"
+                className="h-11 font-mono md:h-9"
               />
+              <p className="mt-1 text-xs text-muted-foreground">Only the address you own, for example shop.yourbrand.pk. You add the records where you bought it.</p>
             </div>
-            <Button variant="clay" onClick={connect} disabled={busy !== null || !domain.trim()}>
+            <Button className="h-11 md:h-9" onClick={connect} disabled={busy !== null || !domain.trim()}>
               {busy === "connect" ? "Saving…" : hasDomain ? "Change domain" : "Connect domain"}
             </Button>
           </div>
         </SectionCard>
       )}
 
-      {error && (
-        <SectionCard>
-          <p className="text-sm text-destructive">{error.message}</p>
-          {error.upgrade && (
-            <Link href={href("/billing")} className="text-sm underline">
-              See plans
-            </Link>
-          )}
-        </SectionCard>
-      )}
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-# Markazify mobile API v1
+# AoaKhareedLou mobile API v1
 
 For the developer of the two Android apps. The seller app talks to the seller backend under `/api/mobile/v1`; the admin app talks to the admin backend under
 `/api/admin/mobile/v1` and, with the same access token, to the existing `/api/admin/...` routes.

@@ -3,10 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TablePagination } from "@/components/shared/data-table";
+import { FilterChips } from "@/components/shared/filter-chips";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -38,20 +39,18 @@ export function ContactView() {
   const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessages(state)), [state.page, state.status]);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Contact messages</h2>
-        <p className="text-sm text-muted-foreground">Messages from the platform's contact form, read only.</p>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Contact messages</h1>
+        <p className="text-sm text-muted-foreground">Messages from the website's contact form. They are answered by email from the support mailbox, not from here.</p>
       </div>
 
-      <Select aria-label="Filter by status" className="sm:w-48" value={state.status} onChange={(event) => go({ status: event.target.value, page: 1 })}>
-        <option value="">All statuses</option>
-        {CONTACT_STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {CONTACT_STATUS_LABELS[status]}
-          </option>
-        ))}
-      </Select>
+      <FilterChips
+        label="Filter by status"
+        items={[{ value: "", label: "All" }, ...CONTACT_STATUSES.map((status) => ({ value: status as string, label: CONTACT_STATUS_LABELS[status] }))]}
+        value={state.status}
+        onSelect={(status) => go({ status, page: 1 })}
+      />
 
       {error !== null && (data?.docs.length ?? 0) === 0 ? (
         <Card role="alert" className="flex flex-col items-center gap-3 border-destructive/20 bg-destructive/8 px-6 py-10 text-center">
@@ -68,8 +67,10 @@ export function ContactView() {
         </div>
       ) : (data?.docs.length ?? 0) === 0 ? (
         <Card className="bg-muted/30 px-4 py-12 text-center">
-          <p className="font-heading text-lg font-semibold text-foreground">No messages</p>
-          <p className="mt-1 text-sm text-muted-foreground">Nothing matches this filter.</p>
+          <p className="font-heading text-lg font-semibold text-foreground">{state.status === "" ? "No messages yet" : "No " + (CONTACT_STATUS_LABELS[state.status] ?? state.status).toLowerCase() + " messages"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {state.status === "" ? "Messages sent through the website's contact form show here." : "Choose All to see every message."}
+          </p>
         </Card>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Contact messages" data-slot="contact-list">
@@ -85,21 +86,32 @@ export function ContactView() {
   );
 }
 
+/** Sprint 15 phase 9: the whole card is one button that opens the message (no separate "Open message" button under each one). */
 function ContactCard({ message, onOpen }: { message: ContactRow; onOpen: () => void }) {
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="break-words text-sm font-semibold">{message.name}</p>
-          <p className="break-all text-xs text-muted-foreground">{message.email}</p>
-        </div>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">{CONTACT_STATUS_LABELS[message.status] ?? message.status}</span>
-      </div>
-      <p className="mt-2 line-clamp-2 break-words text-sm">{message.message}</p>
-      <p className="text-xs text-muted-foreground">{message.createdAt ? formatRelative(message.createdAt) : ""}</p>
-      <Button variant="outline" className="mt-3 min-h-11 w-full sm:w-auto" onClick={onOpen}>
-        Open message
-      </Button>
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full flex-col gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary-ink/30 hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span className="flex w-full flex-wrap items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block break-words text-sm font-semibold">{message.name}</span>
+            <span className="block break-all text-xs text-muted-foreground">{message.email}</span>
+          </span>
+          <StatusBadge status={message.status} label={CONTACT_STATUS_LABELS[message.status] ?? message.status} />
+        </span>
+        <span className="line-clamp-2 break-words text-sm">{message.message}</span>
+        <span className="text-xs text-muted-foreground">
+          {message.createdAt ? (
+            <time dateTime={message.createdAt} title={formatDateTime(message.createdAt)}>
+              {formatRelative(message.createdAt)}
+            </time>
+          ) : null}
+          <span className="sr-only">. Open the message.</span>
+        </span>
+      </button>
     </li>
   );
 }
@@ -107,7 +119,7 @@ function ContactCard({ message, onOpen }: { message: ContactRow; onOpen: () => v
 function ContactDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessage(id)), [id]);
   return (
-    <Dialog open onClose={onClose} title={data ? data.name : "Message"} description={data ? data.email + (data.createdAt ? " · " + formatDateTime(data.createdAt) : "") : undefined} className="sm:ml-auto sm:max-w-md">
+    <Dialog open onClose={onClose} title={data ? data.name : "Message"} description={data ? data.email + (data.createdAt ? ", sent " + formatDateTime(data.createdAt) : "") : undefined} className="sm:ml-auto sm:max-w-md">
       {loading && !data ? <Skeleton className="h-40 w-full" aria-busy /> : null}
       {error !== null && !data ? (
         <div role="alert" className="flex flex-col gap-2 text-sm text-destructive">
@@ -120,11 +132,18 @@ function ContactDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       {data ? (
         <div className="flex flex-col gap-3 text-sm" data-slot="contact-detail">
           <p className="whitespace-pre-wrap break-words">{data.message}</p>
+          {/* Sprint 15 phase 9: answer from your own mail app; the address is the visitor's, the text stays yours. Nothing is sent from the console. */}
+          <a
+            href={"mailto:" + encodeURIComponent(data.email).replace(/%40/g, "@")}
+            className="inline-flex min-h-11 w-fit items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            Reply by email
+          </a>
           {data.replies.length > 0 ? (
             <ul className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Replies">
               {data.replies.map((reply, index) => (
                 <li key={index} className="rounded-lg bg-muted/40 p-3">
-                  <p className="text-xs text-muted-foreground">{reply.by} · {reply.channel}{reply.at ? " · " + formatDateTime(reply.at) : ""}</p>
+                  <p className="text-xs text-muted-foreground">{reply.by}, by {reply.channel}{reply.at ? ", " + formatDateTime(reply.at) : ""}</p>
                   <p className="mt-1 whitespace-pre-wrap break-words">{reply.text}</p>
                 </li>
               ))}

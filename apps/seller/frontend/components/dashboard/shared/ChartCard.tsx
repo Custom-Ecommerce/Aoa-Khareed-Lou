@@ -47,7 +47,7 @@ export function ChartCard({
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-5 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
-          {/* Card title (font-heading = Poppins) */}
+          {/* Card title (font-heading: the pairing's title face) */}
           <h2 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
             {title}
           </h2>

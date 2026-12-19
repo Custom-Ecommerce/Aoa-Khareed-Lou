@@ -1,4 +1,4 @@
-## Working rules for batch tasks (Markazify PM loop)
+## Working rules for batch tasks (AoaKhareedLou PM loop)
 - Never run a git write command (add/commit/push/stash/reset/checkout). Read-only git (status, diff, log) is fine.
 - Never print secret values. Never edit .env files. Never connect to a real database; unit tests use stubbed models only.
 - Do not create _review, verify/, GAPS* files. Do not commit anything.

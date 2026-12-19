@@ -2,11 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, MessageCircle } from "lucide-react";
+import { MessageCircle, Undo2 } from "lucide-react";
 import type { SellerReturn, SellerReturnList } from "@markaz/contracts";
 import { whatsappLink } from "@markaz/notifications/whatsapp";
 import { FormAlert } from "@/components/auth/AccountCard";
+import { ClientPager } from "@/components/dashboard/shared/ClientPager";
+import { EmptyState } from "@/components/dashboard/shared/EmptyState";
+import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { FilterChips } from "@/components/dashboard/shared/FilterChips";
+import { KeyValueList } from "@/components/dashboard/shared/KeyValueList";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
+import { Timeline } from "@/components/dashboard/shared/Timeline";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import {
@@ -24,7 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { displayPhone } from "@/lib/customer-view";
-import { formatRs } from "@/lib/format";
+import { formatDate, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import {
   RETURN_STATUS_LABEL,
@@ -44,7 +51,7 @@ import {
 } from "@/lib/returns-view";
 import { storeHref } from "@/lib/store-routes";
 
-const dateOf = (iso: string | null): string => (iso === null ? "-" : new Date(iso).toLocaleDateString("en-GB"));
+const dateOf = (iso: string | null): string => (iso === null ? "-" : formatDate(iso));
 
 type Notice = { tone: "error" | "success" | "info"; text: string } | null;
 type Dialog = { kind: "reject" | "receive" | "refund"; ret: SellerReturn } | null;
@@ -123,49 +130,33 @@ export default function DashboardReturnsPage() {
   const docs = list?.docs ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <PageHeader title="Returns" description="Customers ask for a return from their order page. Approve it, record what came back, and record the refund you paid." className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Returns" description="Customers ask for a return from their order page. Approve it, record what came back, and record the refund you paid." />
 
-      <nav aria-label="Return status" className="flex flex-wrap gap-2">
-        {RETURN_TABS.map((item) => {
-          const active = tab === item.value;
-          const count = item.value === "all" ? counts.all : counts[item.value];
-          return (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => {
-                setTab(item.value);
-                setPage(1);
-              }}
-              aria-pressed={active}
-              className={
-                "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium " +
-                (active ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted")
-              }
-            >
-              {item.label}
-              {typeof count === "number" ? <span className="tabular-nums opacity-70">{count}</span> : null}
-            </button>
-          );
-        })}
-      </nav>
+      <FilterChips
+        label="Return status"
+        items={RETURN_TABS.map((item) => ({ value: item.value, label: item.label, count: (item.value === "all" ? counts.all : counts[item.value]) ?? null }))}
+        reserveCount
+        isSelected={(value) => value === tab}
+        onSelect={(value) => {
+          setTab(value);
+          setPage(1);
+        }}
+      />
 
       {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
 
       {error ? (
-        <FormAlert tone="error">
-          {error}{" "}
-          <button type="button" className="font-medium underline" onClick={() => void load()}>
-            Try again
-          </button>
-        </FormAlert>
+        <ErrorState headingLevel={2} message={error} onRetry={() => void load()} />
       ) : list === null ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading returns…
-        </p>
+        <TableSkeleton label="Loading returns" withToolbar={false} rows={3} />
       ) : docs.length === 0 ? (
-        <p className="rounded-2xl border p-6 text-center text-sm text-muted-foreground">No returns in this tab.</p>
+        <EmptyState
+          headingLevel={2}
+          icon={<Undo2 className="size-7" strokeWidth={1.5} aria-hidden="true" />}
+          title={tab === "all" ? "No returns yet" : `No ${(RETURN_TABS.find((item) => item.value === tab)?.label ?? "").toLowerCase()} returns`}
+          description={tab === "requested" ? "When a customer asks for a return from their order page, it waits here for your decision." : "Returns move here as you approve, receive and refund them."}
+        />
       ) : (
         <ul className="flex flex-col gap-4">
           {docs.map((ret) => (
@@ -182,21 +173,7 @@ export default function DashboardReturnsPage() {
         </ul>
       )}
 
-      {list && list.totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">
-            Page {list.page} of {list.totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" className="min-h-11" disabled={!list.hasPrevPage} onClick={() => setPage((current) => Math.max(1, current - 1))}>
-              Previous
-            </Button>
-            <Button variant="outline" className="min-h-11" disabled={!list.hasNextPage} onClick={() => setPage((current) => current + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      {list ? <ClientPager page={list.page} totalPages={list.totalPages} onPage={setPage} /> : null}
 
       <ReturnDialogs
         dialog={dialog}
@@ -247,9 +224,9 @@ function ReturnCard({
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="break-all font-mono text-sm font-medium">{ret.returnNumber ?? "Return"}</p>
-            <p className="text-xs text-muted-foreground">
-              Order {ret.orderNumber ?? "-"} · {dateOf(ret.createdAt)}
+            <h2 className="break-all font-heading text-base font-semibold">{ret.returnNumber ?? "Return"}</h2>
+            <p className="text-sm text-muted-foreground">
+              Order {ret.orderNumber ?? "-"}, asked {dateOf(ret.createdAt)}
             </p>
           </div>
           <StatusBadge status={ret.status} label={RETURN_STATUS_LABEL[ret.status] ?? ret.status} />
@@ -257,10 +234,10 @@ function ReturnCard({
 
         <p className="break-words text-sm">
           {ret.customerName ?? "Customer"}
-          {ret.contactPhone ? <span className="text-muted-foreground"> · {displayPhone(ret.contactPhone)}</span> : null}
+          {ret.contactPhone ? <span className="text-muted-foreground">, {displayPhone(ret.contactPhone)}</span> : null}
         </p>
 
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-1 rounded-xl border border-border p-3 text-sm" aria-label="Items asked back">
           {ret.items.map((item) => (
             <li key={item.productId + "|" + item.variantId} className="flex min-w-0 justify-between gap-3">
               <span className="min-w-0 break-words">
@@ -285,22 +262,28 @@ function ReturnCard({
         ) : null}
 
         {ret.status === "received" || ret.status === "refunded" ? (
-          <div className="rounded-xl bg-muted/40 p-3 text-sm">
-            <p>
-              Refunded <span className="font-medium tabular-nums">{formatRs(ret.refundAmount)}</span>
-              {ret.refundCap !== null ? <span className="text-muted-foreground"> of {formatRs(ret.refundCap)} (the price of what came back, less any discount share, without delivery)</span> : null}
-            </p>
+          <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-3 text-sm">
+            <KeyValueList
+              layout="rows"
+              items={[
+                { label: "Refunded", value: formatRs(ret.refundAmount) },
+                ...(ret.refundCap !== null ? [{ label: "Most you can refund", value: formatRs(ret.refundCap) }] : []),
+              ]}
+            />
+            {ret.refundCap !== null ? <p className="text-xs text-muted-foreground">The most is the price of what came back, less its share of any discount, without delivery.</p> : null}
             {ret.refunds.length > 0 ? (
-              <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
-                {ret.refunds.map((refund, index) => (
-                  <li key={refund.at + index}>
-                    {formatRs(refund.amount)} by {REFUND_METHOD_LABEL[refund.method] ?? refund.method}
-                    {refund.reference ? ` (${refund.reference})` : ""} · {dateOf(refund.at)}
-                  </li>
-                ))}
-              </ul>
+              <Timeline
+                label="Refunds recorded"
+                entries={ret.refunds.map((refund, index) => ({
+                  id: refund.at + index,
+                  title: `${formatRs(refund.amount)} by ${REFUND_METHOD_LABEL[refund.method] ?? refund.method}`,
+                  when: dateOf(refund.at),
+                  side: "self" as const,
+                  children: refund.reference ? <span className="text-muted-foreground">Reference {refund.reference}</span> : undefined,
+                }))}
+              />
             ) : null}
-            {ret.paymentMethod === "card" ? <p className="mt-1 text-xs text-muted-foreground">Refunds of card orders are not supported yet.</p> : null}
+            {ret.paymentMethod === "card" ? <p className="text-xs text-muted-foreground">Refunds of card orders are not supported yet.</p> : null}
           </div>
         ) : null}
 
@@ -309,36 +292,36 @@ function ReturnCard({
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto sm:self-start"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted sm:w-auto sm:self-start md:min-h-9"
           >
             <MessageCircle className="size-4" aria-hidden="true" />
             Tell the customer on WhatsApp
           </a>
         ) : null}
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:items-center">
           {ret.status === "requested" ? (
             <>
-              <Button className="min-h-11 w-full sm:w-auto" onClick={onApprove}>
+              <Button className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={onApprove}>
                 Approve
               </Button>
-              <Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={() => onOpen("reject")}>
+              <Button variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => onOpen("reject")}>
                 Reject
               </Button>
             </>
           ) : null}
           {ret.status === "approved" ? (
-            <Button className="min-h-11 w-full sm:w-auto" onClick={() => onOpen("receive")}>
+            <Button className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => onOpen("receive")}>
               Mark received
             </Button>
           ) : null}
           {ret.status === "received" && ret.paymentMethod !== "card" && left > 0 ? (
-            <Button className="min-h-11 w-full sm:w-auto" onClick={() => onOpen("refund")}>
+            <Button className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => onOpen("refund")}>
               Record a refund
             </Button>
           ) : null}
-          <Link href={storeHref(storeId, "/orders")} className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline">
-            Orders
+          <Link href={storeHref(storeId, `/orders/${encodeURIComponent(ret.orderId)}`)} className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-primary-ink underline-offset-4 hover:underline sm:ml-auto md:min-h-9">
+            Open order {ret.orderNumber ?? ""}
           </Link>
         </div>
       </div>

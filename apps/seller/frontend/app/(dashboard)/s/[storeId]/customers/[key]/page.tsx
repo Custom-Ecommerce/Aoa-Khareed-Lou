@@ -3,35 +3,32 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Ban, Loader2, MessageCircle } from "lucide-react";
+import { Ban, Loader2, MessageCircle, ShoppingBag, UserX } from "lucide-react";
 import type { CustomerDetail, CustomerNoteResult } from "@markaz/contracts";
 import { whatsappLink } from "@markaz/notifications/whatsapp";
 import { FormAlert } from "@/components/auth/AccountCard";
+import { BackLink } from "@/components/dashboard/shared/BackLink";
+import { ConfirmDialog } from "@/components/dashboard/shared/ConfirmDialog";
+import { DetailLayout } from "@/components/dashboard/shared/DetailLayout";
+import { EmptyState } from "@/components/dashboard/shared/EmptyState";
+import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { KeyValueList } from "@/components/dashboard/shared/KeyValueList";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, StatusBadge } from "@/components/dashboard/shared/StatusBadge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { NOTE_MAX, displayName, displayPhone, noteProblem, parseTags, type AddressEntryView } from "@/lib/customer-view";
-import { formatRs } from "@/lib/format";
+import { formatDate, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { BLOCK_REASON_MAX } from "@/lib/fraud-view";
 import { storeHref } from "@/lib/store-routes";
 
-const dateOf = (iso: string | null): string => (iso === null ? "-" : new Date(iso).toLocaleDateString("en-GB"));
+const dateOf = (iso: string | null): string => (iso === null ? "-" : formatDate(iso));
 
 async function problemOf(res: Response, fallback: string): Promise<string> {
   const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
@@ -75,7 +72,8 @@ export default function DashboardCustomerPage() {
     setError(null);
     try {
       const res = await storeFetch(url, { cache: "no-store" });
-      if (res.status === 404) {
+      // 404: no such customer in this store. 400: the key in the address is not a customer key at all (a cut-off link). Both mean "not found".
+      if (res.status === 404 || res.status === 400) {
         setNotFound(true);
         return;
       }
@@ -100,28 +98,29 @@ export default function DashboardCustomerPage() {
 
   if (notFound) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
-        <BackLink to={listHref} />
-        <FormAlert tone="info">This customer was not found in your store.</FormAlert>
+      <div className="flex min-w-0 flex-col gap-6">
+        <BackLink href={listHref}>All customers</BackLink>
+        <PageHeader title="Customer not found" />
+        <EmptyState
+          headingLevel={2}
+          icon={<UserX className="size-7" strokeWidth={1.5} aria-hidden="true" />}
+          title="No customer at this address"
+          description="This customer is not in your store. They may have no orders here, or the link is incomplete."
+          action={
+            <Button variant="outline" className="min-h-11 md:min-h-9" render={<Link href={listHref} />}>
+              Back to customers
+            </Button>
+          }
+        />
       </div>
     );
   }
   if (detail === null) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
-        <BackLink to={listHref} />
-        {error ? (
-          <FormAlert tone="error">
-            {error}{" "}
-            <button type="button" className="font-medium underline" onClick={() => void load()}>
-              Try again
-            </button>
-          </FormAlert>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading customer…
-          </p>
-        )}
+      <div className="flex min-w-0 flex-col gap-6">
+        <BackLink href={listHref}>All customers</BackLink>
+        {error ? <PageHeader title="Customer" /> : null}
+        {error ? <ErrorState headingLevel={2} message={error} onRetry={() => void load()} /> : <DetailSkeleton />}
       </div>
     );
   }
@@ -173,16 +172,16 @@ export default function DashboardCustomerPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <BackLink to={listHref} />
+    <div className="flex min-w-0 flex-col gap-6">
+      <BackLink href={listHref}>All customers</BackLink>
 
-      <PageHeader title={displayName(detail.name, detail.phone, detail.email)} description={[displayPhone(detail.phone), detail.email].filter(Boolean).join(" · ")} className="mb-0">
+      <PageHeader title={displayName(detail.name, detail.phone, detail.email)} description={[displayPhone(detail.phone), detail.email].filter(Boolean).join(", ") || undefined}>
         {wa !== null ? (
           <a
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto md:min-h-9"
           >
             <MessageCircle className="size-4" aria-hidden="true" />
             WhatsApp
@@ -192,76 +191,83 @@ export default function DashboardCustomerPage() {
 
       {detail.unsubscribed ? <FormAlert tone="info">This customer unsubscribed from your email broadcasts.</FormAlert> : null}
 
-      <SectionCard title="Summary" description="Delivered orders count towards the total spent: the items after the discount, without delivery.">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {statItems.map(([label, value]) => (
-            <div key={label} className="min-w-0 rounded-xl bg-muted/40 p-3">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="truncate text-base font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </SectionCard>
-
-      <SectionCard title="Private note and tags" description="Only you see this. It is never shown to the customer.">
-        <div className="flex flex-col gap-4">
-          <div className="grid gap-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="customer-note">Note</Label>
-              <span className={"text-xs " + (note.length > NOTE_MAX ? "font-medium text-destructive" : "text-muted-foreground")}>
-                {note.length}/{NOTE_MAX}
-              </span>
-            </div>
-            <Textarea id="customer-note" rows={4} value={note} maxLength={NOTE_MAX} onChange={(event) => setNote(event.target.value)} placeholder="For example: prefers a call after 6 pm." />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="customer-tags">Tags</Label>
-            <Input id="customer-tags" className="h-11" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="VIP, wholesale" autoComplete="off" />
-            <p className="text-xs text-muted-foreground">Separate with commas. Up to 5 tags of 20 characters.</p>
-          </div>
-          {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-          {problem !== null && dirty ? <p className="text-sm text-destructive">{problem}</p> : null}
-          <Button className="min-h-11 w-full sm:w-auto sm:self-start" onClick={() => void saveNote()} disabled={!dirty || saving || problem !== null} aria-busy={saving}>
-            {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-            Save note
-          </Button>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Orders" description={stats.orderCount > detail.orders.length ? `The newest ${detail.orders.length} of ${stats.orderCount}.` : undefined}>
-        {detail.orders.length === 0 ? <p className="text-sm text-muted-foreground">No orders.</p> : null}
-        <ul className="flex flex-col divide-y">
-          {detail.orders.map((order) => (
-            <li key={order.id}>
-              <Link href={storeHref(storeId, `/orders/${encodeURIComponent(order.id)}`)} className="flex min-h-11 min-w-0 flex-col gap-1 py-3">
-                <span className="flex min-w-0 items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate font-medium">{order.orderId}</span>
-                  <span className="shrink-0 font-medium tabular-nums">{formatRs(order.total)}</span>
-                </span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                  <span>{dateOf(order.createdAt)}</span>
-                  <StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status] ?? order.status} />
-                  <span>{order.paymentMethod ? PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod : "Payment not set"}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
-
-      <AddressBook storeId={storeId} customerKey={key} fallback={detail.addresses} />
-
-      <BlockCustomer storeId={storeId} phone={detail.phone} email={detail.email} />
+      <DetailLayout
+        main={
+          <>
+              <SectionCard title="Summary" description="Delivered orders count towards the total spent: the items after the discount, without delivery.">
+                <KeyValueList className="sm:grid-cols-4" items={statItems.map(([label, value]) => ({ label, value }))} />
+              </SectionCard>
+              <SectionCard title="Orders" description={stats.orderCount > detail.orders.length ? `The newest ${detail.orders.length} of ${stats.orderCount}.` : undefined}>
+                {detail.orders.length === 0 ? <EmptyState className="py-8" icon={<ShoppingBag className="size-7" strokeWidth={1.5} aria-hidden="true" />} title="No orders" /> : null}
+                <ul className="flex flex-col divide-y">
+                  {detail.orders.map((order) => (
+                    <li key={order.id}>
+                      <Link href={storeHref(storeId, `/orders/${encodeURIComponent(order.id)}`)} className="-mx-2 flex min-h-11 min-w-0 flex-col gap-1 rounded-lg px-2 py-3 transition-colors hover:bg-muted/40">
+                        <span className="flex min-w-0 items-baseline justify-between gap-3">
+                          <span className="min-w-0 truncate font-medium">{order.orderId}</span>
+                          <span className="shrink-0 font-medium tabular-nums">{formatRs(order.total)}</span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                          <span>{dateOf(order.createdAt)}</span>
+                          <StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status] ?? order.status} />
+                          <span>{order.paymentMethod ? PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod : "Payment not set"}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </SectionCard>
+              <AddressBook storeId={storeId} customerKey={key} fallback={detail.addresses} />
+          </>
+        }
+        aside={
+          <>
+              <SectionCard title="Private note and tags" description="Only you see this. It is never shown to the customer.">
+                <div className="flex flex-col gap-4">
+                  <div className="grid gap-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <Label htmlFor="customer-note">Note</Label>
+                      <span className={"text-xs " + (note.length > NOTE_MAX ? "font-medium text-destructive" : "text-muted-foreground")}>
+                        {note.length}/{NOTE_MAX}
+                      </span>
+                    </div>
+                    <Textarea id="customer-note" rows={4} value={note} maxLength={NOTE_MAX} onChange={(event) => setNote(event.target.value)} placeholder="For example: prefers a call after 6 pm." />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="customer-tags">Tags</Label>
+                    <Input id="customer-tags" className="h-11" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="VIP, wholesale" autoComplete="off" />
+                    <p className="text-xs text-muted-foreground">Separate with commas. Up to 5 tags of 20 characters.</p>
+                  </div>
+                  {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+                  {problem !== null && dirty ? <p className="text-sm text-destructive">{problem}</p> : null}
+                  <Button className="min-h-11 w-full sm:w-auto sm:self-start" onClick={() => void saveNote()} disabled={!dirty || saving || problem !== null} aria-busy={saving}>
+                    {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                    Save note
+                  </Button>
+                </div>
+              </SectionCard>
+            <BlockCustomer storeId={storeId} phone={detail.phone} email={detail.email} />
+          </>
+        }
+      />
     </div>
   );
 }
 
-function BackLink({ to }: { to: string }) {
+/** The shape of the page while the customer loads: header, figures, a list and a side panel, so nothing jumps when it arrives. */
+function DetailSkeleton() {
   return (
-    <Link href={to} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:underline">
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      All customers
-    </Link>
+    <div role="status" aria-busy="true" className="flex flex-col gap-6">
+      <span className="sr-only">Loading customer…</span>
+      <Skeleton className="h-9 w-64 max-w-full rounded-lg" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+        <Skeleton className="h-72 w-full rounded-2xl" />
+      </div>
+    </div>
   );
 }
 
@@ -326,6 +332,7 @@ function BlockCustomer({ storeId, phone, email }: { storeId: string; phone: stri
     (entry): entry is { kind: string; value: string } => entry !== null,
   );
   if (contacts.length === 0) return null;
+  const who = contacts.map((contact) => (contact.kind === "phone" ? displayPhone(contact.value) : contact.value)).join(" and ");
   const reasonProblem = reason.length > BLOCK_REASON_MAX ? `The reason can be at most ${BLOCK_REASON_MAX} characters.` : /[<>]/.test(reason) ? "The reason cannot contain < or >." : null;
 
   async function block() {
@@ -362,35 +369,34 @@ function BlockCustomer({ storeId, phone, email }: { storeId: string; phone: stri
     <SectionCard title="Block this customer" description="Stops new orders from this customer's phone and email. Their earlier orders stay as they are.">
       <div className="flex flex-col gap-3">
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-        <Button variant="outline" className="min-h-11 w-full sm:w-auto sm:self-start" onClick={() => setOpen(true)}>
+        <Button variant="destructive" className="min-h-11 w-full sm:w-auto sm:self-start md:min-h-9" onClick={() => setOpen(true)}>
           <Ban className="size-4" aria-hidden="true" />
           Block this customer
         </Button>
       </div>
-      <AlertDialog open={open} onOpenChange={(next) => (!next && !busy ? setOpen(false) : undefined)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Block this customer?</AlertDialogTitle>
-            <AlertDialogDescription>
-              New orders from {contacts.map((contact) => (contact.kind === "phone" ? displayPhone(contact.value) : contact.value)).join(" and ")} will be refused at checkout. The
-              customer is only told to contact the store. You can remove the block on the Blocklist page.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="grid gap-1.5">
-            <Label htmlFor="block-reason">Reason (optional, only you see it)</Label>
-            <Input id="block-reason" className="h-11" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={BLOCK_REASON_MAX + 20} autoComplete="off" disabled={busy} />
-            {reasonProblem ? <p className="text-sm text-destructive">{reasonProblem}</p> : null}
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 w-full sm:h-9 sm:w-auto" disabled={busy}>
-              Keep customer
-            </AlertDialogCancel>
-            <AlertDialogAction className="h-11 w-full sm:h-9 sm:w-auto" disabled={busy || reasonProblem !== null} onClick={() => void block()}>
-              {busy ? "Blocking…" : "Block"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Block ${who}?`}
+        description={
+          <>
+            New orders from {who} will be refused at checkout. The customer is only told to contact the store. You can remove the block on the Blocklist page.
+          </>
+        }
+        confirmLabel="Block customer"
+        busyLabel="Blocking…"
+        cancelLabel="Keep customer"
+        busy={busy}
+        destructive
+        confirmDisabled={reasonProblem !== null}
+        onConfirm={() => void block()}
+      >
+        <div className="grid gap-1.5">
+          <Label htmlFor="block-reason">Reason (optional, only you see it)</Label>
+          <Input id="block-reason" className="h-11" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={BLOCK_REASON_MAX + 20} autoComplete="off" disabled={busy} />
+          {reasonProblem ? <p className="text-sm text-destructive">{reasonProblem}</p> : null}
+        </div>
+      </ConfirmDialog>
     </SectionCard>
   );
 }

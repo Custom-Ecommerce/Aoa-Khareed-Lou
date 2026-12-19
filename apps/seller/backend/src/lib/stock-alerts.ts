@@ -117,7 +117,7 @@ export async function handleStockLevel(storeId: string, productId: string, varia
       storeName: store.name,
       productName: name,
       stockLeft: String(quantity),
-      dashboardLink: sellerDashboardLink(storeId, '/inventory') ?? 'your Markazify dashboard',
+      dashboardLink: sellerDashboardLink(storeId, '/inventory') ?? 'your AoaKhareedLou dashboard',
     },
     store: storeId,
     // One email per alert: a new alert after a restock and a new drop gets its own email.

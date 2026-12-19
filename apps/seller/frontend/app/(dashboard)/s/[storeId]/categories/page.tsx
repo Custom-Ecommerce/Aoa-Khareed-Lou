@@ -3,7 +3,7 @@
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import type { Category as CategoryDoc } from "@markaz/contracts";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, FolderTree } from "lucide-react";
+import { ArrowDown, ArrowUp, FolderTree, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useDashboardFetch } from "@/lib/hooks/use-dashboard-fetch";
@@ -19,7 +19,11 @@ import { PictureField } from "@/components/dashboard/online-store/PictureField";
 import { DataTable } from "@/components/dashboard/shared/DataTable";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
+import { FormField } from "@/components/dashboard/shared/FormField";
+import { ROW_MENU_ITEM, RowMenu } from "@/components/dashboard/shared/RowMenu";
+import { Thumb } from "@/components/dashboard/shared/Thumb";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
@@ -36,7 +40,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -129,7 +132,7 @@ export default function DashboardCategoriesPage() {
       toast.success(editing ? "Category updated." : "Category created.");
       refetch();
     } catch {
-      setFormError("Could not reach the backend. Please try again.");
+      setFormError("Could not reach the server. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -152,7 +155,7 @@ export default function DashboardCategoriesPage() {
       );
       if (results.some((res) => !res.ok)) toast.error("Some categories could not be moved. Showing the saved order.");
     } catch {
-      toast.error("Could not reach the backend. Showing the saved order.");
+      toast.error("Could not reach the server. Showing the saved order.");
     } finally {
       setMoving(false);
       refetch();
@@ -173,151 +176,134 @@ export default function DashboardCategoriesPage() {
       toast.success("Category deleted.");
       refetch();
     } catch {
-      setDeleteError("Could not reach the backend. Please try again.");
+      setDeleteError("Could not reach the server. Please try again.");
     } finally {
       setDeleteBusy(false);
     }
   }
 
-  const columns = [
-    {
-      header: "Order",
-      className: "w-24",
-      render: (c: CategoryDoc) => {
-        const index = categories.findIndex((row) => row.id === c.id);
-        return (
-          <div className="flex items-center gap-1">
-            <Button
-              variant="clay-soft"
-              size="sm"
-              className="h-7 w-7 p-0"
-              aria-label={`Move ${c.name} up`}
-              disabled={moving || index === 0}
-              onClick={() => handleMove(index, -1)}
-            >
-              <ArrowUp className="size-3.5" aria-hidden="true" />
-            </Button>
-            <Button
-              variant="clay-soft"
-              size="sm"
-              className="h-7 w-7 p-0"
-              aria-label={`Move ${c.name} down`}
-              disabled={moving || index === categories.length - 1}
-              onClick={() => handleMove(index, 1)}
-            >
-              <ArrowDown className="size-3.5" aria-hidden="true" />
-            </Button>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Name",
-      className: "font-medium",
-      render: (c: CategoryDoc) => (
-        <span className="inline-flex items-center gap-2">
-          {bannerOf(c)?.url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerOf(c)!.url!} alt="" className="size-10 rounded-md border object-cover" />
-          ) : null}
-          <span dir="auto">{c.name}</span>
-          {c.isDemo ? <Badge variant="secondary">Demo</Badge> : null}
-        </span>
-      ),
-    },
-    { header: "Slug", accessorKey: "slug" as keyof CategoryDoc, className: "font-mono text-xs" },
-    {
-      header: "Description",
-      render: (c: CategoryDoc) => <span className="line-clamp-1 text-muted-foreground">{c.description || "—"}</span>,
-    },
-    {
-      header: "",
-      className: "w-32 text-right",
-      render: (c: CategoryDoc) => (
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openEdit(c)}>
-            Edit
-          </Button>
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0 text-xs text-destructive"
+  /** The move buttons of a row: 44 px on a phone. The row's own name is in the label, so a screen reader hears which one moves. */
+  function moveButtons(c: CategoryDoc) {
+    const index = categories.findIndex((row) => row.id === c.id);
+    return (
+      <div className="flex items-center gap-1">
+        <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={`Move ${c.name} up`} disabled={moving || index === 0} onClick={() => handleMove(index, -1)}>
+          <ArrowUp aria-hidden="true" />
+        </Button>
+        <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={`Move ${c.name} down`} disabled={moving || index === categories.length - 1} onClick={() => handleMove(index, 1)}>
+          <ArrowDown aria-hidden="true" />
+        </Button>
+      </div>
+    );
+  }
+
+  function actions(c: CategoryDoc) {
+    return (
+      <div className="flex items-center justify-end gap-1">
+        <Button variant="outline" className="h-11 md:h-9" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`}>
+          <Pencil aria-hidden="true" /> Edit
+        </Button>
+        <RowMenu label={`More actions for ${c.name}`}>
+          <DropdownMenuItem
+            variant="destructive"
+            className={ROW_MENU_ITEM}
             onClick={() => {
               setDeleteError(null);
               setDeleting(c);
             }}
           >
-            Delete
-          </Button>
-        </div>
-      ),
+            <Trash2 aria-hidden="true" /> Delete
+          </DropdownMenuItem>
+        </RowMenu>
+      </div>
+    );
+  }
+
+  const nameBlock = (c: CategoryDoc) => (
+    <span className="flex min-w-0 items-center gap-3">
+      <Thumb src={bannerOf(c)?.url} className="size-12" />
+      <span className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-2 font-medium">
+          <span dir="auto" className="truncate">{c.name}</span>
+          {c.isDemo ? <Badge variant="secondary">Demo</Badge> : null}
+        </span>
+        <span className="truncate font-mono text-xs text-muted-foreground">/{c.slug}</span>
+      </span>
+    </span>
+  );
+
+  const columns = [
+    { header: "Order", className: "w-28", render: (c: CategoryDoc) => moveButtons(c) },
+    { header: "Category", render: nameBlock },
+    {
+      header: "Description",
+      render: (c: CategoryDoc) => <span dir="auto" className="line-clamp-2 max-w-sm whitespace-normal text-muted-foreground">{c.description || "No description"}</span>,
     },
+    { header: <span className="sr-only">Actions</span>, className: "text-right", render: actions },
   ];
 
   return (
-    <div className="p-6 sm:p-8">
-      <PageHeader title="Categories" description="Group your products. Shoppers only see categories that hold a published product.">
-        <div className="flex gap-2">
-          <Button variant="clay" onClick={openCreate}>New Category</Button>
-          <RefreshButton />
-        </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Categories" description="Group your products so shoppers can find them. Shoppers only see categories that hold a published product.">
+        <RefreshButton />
+        <Button className="h-11 md:h-9" onClick={openCreate}>
+          <Plus aria-hidden="true" /> New category
+        </Button>
       </PageHeader>
 
       {loading ? (
-        <LoadingState />
+        <TableSkeleton label="Loading categories" withToolbar={false} rows={5} />
       ) : fetchError ? (
         <ErrorState message={fetchError} onRetry={refetch} />
       ) : categories.length === 0 ? (
         <EmptyState
+          headingLevel={2}
           title="No categories yet"
-          description="Every product needs a category, so create one first."
+          description="Every product needs a category, so create one first. For example: Shirts, Shoes or Accessories."
           icon={<FolderTree className="size-7" strokeWidth={1.5} />}
-          action={<Button variant="clay" onClick={openCreate}>Create a category</Button>}
+          action={<Button className="h-11 md:h-9" onClick={openCreate}><Plus aria-hidden="true" /> Create a category</Button>}
         />
       ) : (
-        <SectionCard noPadding>
-          <DataTable data={categories} columns={columns} keyExtractor={(c) => c.id} />
-        </SectionCard>
+        <>
+          <ul className="flex flex-col gap-3 lg:hidden" aria-label="Categories">
+            {categories.map((c) => (
+              <li key={c.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-3">
+                {nameBlock(c)}
+                {c.description ? <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">{c.description}</p> : null}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {moveButtons(c)}
+                  {actions(c)}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden lg:block">
+            <DataTable data={categories} columns={columns} keyExtractor={(c) => c.id} stickyHeader caption="Categories" />
+          </div>
+        </>
       )}
 
       <Sheet open={showForm} onOpenChange={setShowForm}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>{editing ? "Edit Category" : "New Category"}</SheetTitle>
+            <SheetTitle>{editing ? "Edit category" : "New category"}</SheetTitle>
           </SheetHeader>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4 overflow-y-auto px-6 pb-6">
-            <div>
-              <Label htmlFor="category-name" className="mb-1">Name</Label>
-              <Input
-                id="category-name"
-                value={form.name}
-                maxLength={CATEGORY_NAME_MAX}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="category-slug" className="mb-1">Slug</Label>
-              <Input
-                id="category-slug"
-                value={form.slug}
-                maxLength={CATEGORY_SLUG_MAX}
-                onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                placeholder={editing ? undefined : "Made from the name if left empty"}
-                className="font-mono"
-              />
-            </div>
-            <div>
-              <Label htmlFor="category-description" className="mb-1">Description</Label>
-              <Textarea
-                dir="auto"
-                id="category-description"
-                value={form.description}
-                maxLength={CATEGORY_DESCRIPTION_MAX}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                rows={4}
-              />
-            </div>
+          <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6" noValidate>
+            <FormField id="category-name" label="Name" required>
+              {(aria) => (
+                <Input {...aria} dir="auto" value={form.name} maxLength={CATEGORY_NAME_MAX} className="h-11 md:h-9" onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
+              )}
+            </FormField>
+            <FormField id="category-slug" label="Web address" optional hint={editing ? "Changing it changes the category's link." : "Made from the name if left empty."}>
+              {(aria) => (
+                <Input {...aria} value={form.slug} maxLength={CATEGORY_SLUG_MAX} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))} className="h-11 font-mono md:h-9" autoCapitalize="none" spellCheck={false} />
+              )}
+            </FormField>
+            <FormField id="category-description" label="Description" optional>
+              {(aria) => (
+                <Textarea {...aria} dir="auto" value={form.description} maxLength={CATEGORY_DESCRIPTION_MAX} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
+              )}
+            </FormField>
             <PictureField
               label="Category picture"
               shape="tall"
@@ -326,11 +312,12 @@ export default function DashboardCategoriesPage() {
               onChange={(banner) => setForm((f) => ({ ...f, banner }))}
               empty="When empty: the picture of one of its products is shown."
             />
-            {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
-            <SheetFooter className="px-0">
-              <Button type="submit" variant="clay" disabled={saving}>
+            {formError && <p role="alert" className="text-sm font-medium text-destructive">{formError}</p>}
+            <SheetFooter className="mt-auto px-0">
+              <Button type="submit" className="h-11 md:h-9" disabled={saving || !form.name.trim()}>
                 {saving ? "Saving…" : editing ? "Save changes" : "Create category"}
               </Button>
+              {!form.name.trim() ? <p className="text-xs text-muted-foreground">Add a name to save.</p> : null}
             </SheetFooter>
           </form>
         </SheetContent>
@@ -339,18 +326,18 @@ export default function DashboardCategoriesPage() {
       <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete category?</AlertDialogTitle>
+            <AlertDialogTitle>Delete the category “{deleting?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete{" "}
+              This permanently deletes{" "}
               <span className="font-medium text-foreground">{deleting?.name}</span>. A category that still holds products
-              cannot be deleted.
+              cannot be deleted: move those products to another category first.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {deleteError && <p className="px-1 text-xs text-destructive">{deleteError}</p>}
+          {deleteError && <p role="alert" className="px-1 text-xs font-medium text-destructive">{deleteError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleteBusy}>Cancel</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={handleDelete} disabled={deleteBusy}>
-              {deleteBusy ? "Deleting…" : "Delete"}
+              {deleteBusy ? "Deleting…" : "Delete category"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

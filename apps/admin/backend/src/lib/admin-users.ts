@@ -84,7 +84,7 @@ export async function inviteAdminUser(actorId: string, input: { name: string; em
   await enqueueEmail({
     template: 'admin_invite' as never,
     to: input.email,
-    vars: { appName: 'Markazify admin', customerName: input.name, actionLink: adminConsoleLink('/accept-invite?token=' + raw) ?? 'your admin console (ask the owner for the link)', validFor: '7 days' },
+    vars: { appName: 'AoaKhareedLou admin', customerName: input.name, actionLink: adminConsoleLink('/accept-invite?token=' + raw) ?? 'your admin console (ask the owner for the link)', validFor: '7 days' },
     dedupeKey: 'admin_invite:' + id,
   } as never).catch((err: unknown) => console.error('[admin-backend] could not queue an invitation', err instanceof Error ? err.message : 'unknown'));
   await audit('admin_user.invited', id, actorId, { email: input.email, adminLevel: input.adminLevel });

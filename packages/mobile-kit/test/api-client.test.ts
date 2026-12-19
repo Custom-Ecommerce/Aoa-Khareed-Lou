@@ -130,12 +130,12 @@ describe('small helpers', () => {
 
   it('writes whole rupees one way', () => {
     expect([formatRupees(0), formatRupees(999), formatRupees(1234567), formatRupees(1499.6), formatRupees(-2500), formatRupees(null)]).toEqual([
-      'Rs 0',
-      'Rs 999',
-      'Rs 1,234,567',
-      'Rs 1,500',
-      '-Rs 2,500',
-      'Rs -',
+      'Rs. 0',
+      'Rs. 999',
+      'Rs. 1,234,567',
+      'Rs. 1,500',
+      '-Rs. 2,500',
+      'Rs. -',
     ]);
   });
 

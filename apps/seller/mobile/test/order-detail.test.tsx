@@ -10,8 +10,8 @@ describe('order detail', () => {
     await app.show(<OrderDetailScreen orderId={ORDER} />);
     expect(await screen.findByText('2 x Shawl')).toBeTruthy();
     expect(screen.getByText('GST 17%')).toBeTruthy();
-    expect(screen.getByText('Rs 400')).toBeTruthy();
-    expect(screen.getByText('Rs 3,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 400')).toBeTruthy();
+    expect(screen.getByText('Rs. 3,000')).toBeTruthy();
     expect(screen.getByText('Ayesha')).toBeTruthy();
     expect(screen.getByText('Order placed')).toBeTruthy();
   });

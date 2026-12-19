@@ -35,9 +35,9 @@ export function RetentionView() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Retention</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Retention</h1>
         <p className="text-sm text-muted-foreground">Remove old technical records. The commission ledger, the audit log and subscription payments are never removed.</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">

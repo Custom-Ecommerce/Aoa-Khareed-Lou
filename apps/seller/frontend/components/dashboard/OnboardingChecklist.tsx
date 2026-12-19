@@ -41,13 +41,14 @@ const CHIP_TONE: Record<Chip["tone"], string> = {
  * links to the tab or page that fixes it, and "Go live" asks the server (which refuses a store that is not ready). The card
  * is not shown once the store is live.
  */
-export function OnboardingChecklist() {
+export function OnboardingChecklist({ initial = null }: { initial?: StoreReadiness | null }) {
   const storeId = useActiveStoreId();
   const href = useStoreHref();
   const storeFetch = useStoreFetch();
   // S8-B4: the checklist is for the owner and a manager (readiness is a settings read); Go live and the owner-only steps are the owner's.
   const role = useDashboard().activeStore.role;
-  const [readiness, setReadiness] = useState<StoreReadiness | null>(null);
+  // The home page reads this on the server, so the card does not push the page down after it has loaded.
+  const [readiness, setReadiness] = useState<StoreReadiness | null>(initial);
   const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -64,8 +65,8 @@ export function OnboardingChecklist() {
   }, [storeFetch, storeId]);
 
   useEffect(() => {
-    if (roleCan(role, "settings.read")) void load();
-  }, [load, role]);
+    if (initial === null && roleCan(role, "settings.read")) void load();
+  }, [load, role, initial]);
 
   if (!roleCan(role, "settings.read") || readiness === null || readiness.status === "active") return null;
 
@@ -74,6 +75,8 @@ export function OnboardingChecklist() {
   const required = items.filter((item) => !(item as { optional?: boolean }).optional);
   const done = required.filter((item) => item.ok).length;
   const chip = statusChip(readiness.status, waiting);
+  // Sprint 15 phase 9: the next step to do is the one filled button; done steps are ticked, not struck through.
+  const nextKey = items.find((item) => !item.ok && canFixReadiness(role, item.tab))?.key ?? null;
 
   async function goLive() {
     setBusy(true);
@@ -90,7 +93,7 @@ export function OnboardingChecklist() {
       setNotice({ error: false, text: data?.message ?? "Done." });
       await load();
     } catch {
-      setNotice({ error: true, text: "Could not reach the server. Please try again." });
+      setNotice({ error: true, text: "Could not reach the server. Check your connection and try again." });
     } finally {
       setBusy(false);
     }
@@ -118,11 +121,15 @@ export function OnboardingChecklist() {
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", CHIP_TONE[chip.tone])}>{chip.label}</span>
       </div>
 
-      <Progress value={required.length === 0 ? 0 : (done / required.length) * 100} className="mb-5 h-2" />
+      <Progress
+        value={required.length === 0 ? 0 : (done / required.length) * 100}
+        className="mb-5 h-2"
+        aria-label={`${done} of ${required.length} steps done`}
+      />
 
-      <ul className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-3">
         {items.map((item, index) => (
-          <li key={item.key} className="flex items-center gap-3">
+          <li key={item.key} className="flex min-h-11 items-center gap-3">
             <span
               className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium", item.ok ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}
               aria-hidden="true"
@@ -130,23 +137,31 @@ export function OnboardingChecklist() {
               {item.ok ? <Check className="size-3.5" strokeWidth={2.5} /> : index + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className={cn("text-sm", item.ok ? "text-muted-foreground line-through" : "font-medium text-foreground")}>{item.label}</p>
+              <p className={cn("text-sm", item.ok ? "text-muted-foreground" : "font-medium text-foreground")}>
+                {item.label}
+                {item.ok ? <span className="sr-only"> (done)</span> : null}
+              </p>
               {item.key === "email" && !item.ok && resend ? <p className="text-xs text-muted-foreground">{resend}</p> : null}
             </div>
             {!item.ok && canFixReadiness(role, item.tab) ? (
               item.key === "email" ? (
-                <Button size="sm" variant="clay-soft" className="min-h-9 shrink-0" onClick={() => void resendLink()}>
-                  Send link
+                <Button size="sm" variant={item.key === nextKey ? "default" : "outline"} className="min-h-11 shrink-0 md:min-h-9" onClick={() => void resendLink()}>
+                  Send link<span className="sr-only"> to verify your email</span>
                 </Button>
               ) : (
-                <Button size="sm" variant={index === 0 ? "clay" : "clay-soft"} render={<Link href={readinessHref(item.tab, href)} />} className="min-h-9 shrink-0">
-                  Fix this
+                <Button
+                  size="sm"
+                  variant={item.key === nextKey ? "default" : "outline"}
+                  render={<Link href={readinessHref(item.tab, href)} />}
+                  className="min-h-11 shrink-0 md:min-h-9"
+                >
+                  Fix this<span className="sr-only">: {item.label}</span>
                 </Button>
               )
             ) : null}
           </li>
         ))}
-      </ul>
+      </ol>
 
       {readiness.warnings && readiness.warnings.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-1">

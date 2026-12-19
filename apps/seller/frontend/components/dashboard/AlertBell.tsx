@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { storeHref } from "@/lib/store-routes";
+import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 
 /**
  * EP-07.US03.T01: the bell in the dashboard header. It asks the seller backend for the unread count every 60 seconds
@@ -34,14 +35,14 @@ function timeAgo(iso: string): string {
 }
 
 function AlertIcon({ kind }: { kind: SellerAlertWire["kind"] }) {
-  if (kind === "new_order") return <ShoppingBag className="size-4 shrink-0 text-primary" aria-hidden="true" />;
+  if (kind === "new_order") return <ShoppingBag className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />;
   // Sprint 5 EP-11: a COD order waiting for the seller's phone confirmation.
   // Sprint 5 EP-13: a shopper asked for a return.
-  if (kind === "return_requested") return <RotateCcw className="size-4 shrink-0 text-amber-600" aria-hidden="true" />;
+  if (kind === "return_requested") return <RotateCcw className="size-4 shrink-0 text-warning" aria-hidden="true" />;
   // Sprint 5 EP-21: a shopper left a review.
-  if (kind === "review_received") return <Star className="size-4 shrink-0 text-amber-500" aria-hidden="true" />;
-  if (kind === "unconfirmed_order") return <PhoneCall className="size-4 shrink-0 text-amber-600" aria-hidden="true" />;
-  return <Package className={`size-4 shrink-0 ${kind === "out_of_stock" ? "text-destructive" : "text-amber-600"}`} aria-hidden="true" />;
+  if (kind === "review_received") return <Star className="size-4 shrink-0 text-warning" aria-hidden="true" />;
+  if (kind === "unconfirmed_order") return <PhoneCall className="size-4 shrink-0 text-warning" aria-hidden="true" />;
+  return <Package className={`size-4 shrink-0 ${kind === "out_of_stock" ? "text-destructive" : "text-warning"}`} aria-hidden="true" />;
 }
 
 export function AlertBell() {
@@ -131,7 +132,7 @@ export function AlertBell() {
       <PopoverTrigger render={<Button variant="ghost" className="relative min-h-11 min-w-11 shrink-0 p-0" aria-label={label} />}>
         <Bell className="size-5" aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-white">
+          <span className="absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-destructive-foreground">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -147,7 +148,7 @@ export function AlertBell() {
         </div>
 
         <div className="max-h-80 overflow-y-auto" aria-live="polite">
-          {list.kind === "loading" && <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>}
+          {list.kind === "loading" && <LoadingRows label="Loading alerts" className="p-3" />}
           {list.kind === "error" && (
             <div className="px-3 py-6 text-center text-sm">
               <p className="text-muted-foreground">Could not load your notifications.</p>

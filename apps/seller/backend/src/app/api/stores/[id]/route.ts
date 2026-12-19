@@ -121,6 +121,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         fields: write.fields,
         // Never the account number: the method and its last 4 characters only.
         ...(write.payoutChanged ? { payout: write.payoutSummary ?? { removed: true } } : {}),
+        // S15 phase 10: a storefront font change, as pairing ids (what the store draws before and after).
+        ...(write.fontPairing ? { fontPairing: write.fontPairing } : {}),
         at: new Date().toISOString(),
       });
     } catch (err) {

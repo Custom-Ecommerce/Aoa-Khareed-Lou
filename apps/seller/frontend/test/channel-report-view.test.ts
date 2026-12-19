@@ -28,8 +28,8 @@ const channels: AnalyticsChannelSales = {
 
 test("channel cards: label, revenue, orders and tax, and the share of revenue", () => {
   assert.deepEqual(channelCards(channels), [
-    { key: "online", label: "Online store", revenue: "PKR 4,500", detail: "4 orders, tax PKR 150", share: 64 },
-    { key: "pos", label: "Counter (POS)", revenue: "PKR 2,500", detail: "4 orders, tax PKR 200", share: 36 },
+    { key: "online", label: "Online store", revenue: "Rs. 4,500", detail: "4 orders, tax Rs. 150", share: 64 },
+    { key: "pos", label: "Counter (POS)", revenue: "Rs. 2,500", detail: "4 orders, tax Rs. 200", share: 36 },
   ]);
   const none = { ...channels, byChannel: channels.byChannel.map((row) => ({ ...row, orders: 0, revenue: 0, tax: 0 })) };
   assert.deepEqual(channelCards(none).map((card) => card.share), [0, 0]);
@@ -39,11 +39,11 @@ test("channel cards: label, revenue, orders and tax, and the share of revenue", 
 
 test("payment, cashier and shift rows: method names, the channel under them, Pakistan time for a shift", () => {
   assert.deepEqual(paymentRows(channels), [
-    { key: "online:cod", name: "Cash on delivery", sub: "Online store", orders: "3", revenue: "PKR 3,000", tax: "PKR 50" },
-    { key: "pos:jazzcash", name: "JazzCash", sub: "Counter (POS)", orders: "1", revenue: "PKR 500", tax: "PKR 0" },
+    { key: "online:cod", name: "Cash on delivery", sub: "Online store", orders: "3", revenue: "Rs. 3,000", tax: "Rs. 50" },
+    { key: "pos:jazzcash", name: "JazzCash", sub: "Counter (POS)", orders: "1", revenue: "Rs. 500", tax: "Rs. 0" },
   ]);
   assert.deepEqual(cashierRows(channels).map((row) => row.name), ["Ali", "Unnamed cashier"]);
-  assert.deepEqual(shiftRows(channels), [{ key: "s1", name: "Till 2, Sara", sub: "First sale 3 Dec, 09:00", orders: "2", revenue: "PKR 500", tax: "PKR 0" }]);
+  assert.deepEqual(shiftRows(channels), [{ key: "s1", name: "Till 2, Sara", sub: "First sale 3 Dec, 09:00", orders: "2", revenue: "Rs. 500", tax: "Rs. 0" }]);
   assert.equal(shiftTime("not a date"), "");
 });
 

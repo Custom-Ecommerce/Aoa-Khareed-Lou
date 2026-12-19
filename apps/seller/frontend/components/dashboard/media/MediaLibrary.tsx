@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
-import { LoadingState } from "@/components/dashboard/shared/LoadingState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import {
@@ -147,11 +147,11 @@ export function MediaLibrary() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search this page by name" aria-label="Search files by name" className="min-h-11 pl-9" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by file name" aria-label="Search files by name" className="min-h-11 pl-9" />
         </div>
         <div>
           <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="sr-only" id="media-upload" onChange={(e) => void onFiles(e.target.files)} />
-          <Button type="button" variant="clay" className="min-h-11 w-full sm:w-auto" disabled={uploading} onClick={() => fileInput.current?.click()}>
+          <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
             {uploading ? "Uploading…" : "Upload files"}
           </Button>
@@ -159,11 +159,27 @@ export function MediaLibrary() {
       </div>
 
       {loading && items.length === 0 ? (
-        <LoadingState />
+        // The grid's own shape, so the page does not jump when the files arrive.
+        <div role="status" aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <span className="sr-only">Loading files…</span>
+          {Array.from({ length: 12 }, (_, i) => (
+            <Skeleton key={i} className="aspect-[4/5] w-full rounded-xl" />
+          ))}
+        </div>
       ) : error ? (
-        <ErrorState message={error} />
+        <ErrorState message={error} onRetry={() => void load(page)} />
       ) : items.length === 0 ? (
-        <EmptyState title="No files yet" description="Upload pictures here, then use them in your products, store settings and blog." />
+        <EmptyState
+          headingLevel={2}
+          title="No files yet"
+          description="Upload pictures here, then use them in your products, store settings and blog."
+          icon={<Upload className="size-7" strokeWidth={1.5} />}
+          action={
+            <Button type="button" className="min-h-11" onClick={() => fileInput.current?.click()}>
+              <Upload className="size-4" aria-hidden="true" /> Upload files
+            </Button>
+          }
+        />
       ) : shown.length === 0 ? (
         <EmptyState title="No file matches" description="Try another name." />
       ) : (
@@ -184,7 +200,7 @@ export function MediaLibrary() {
                 <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={`Where ${mediaDisplayName(item)} is used`} onClick={() => setDialog({ kind: "usage", item })}>
                   <ListTree className="size-4" aria-hidden="true" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="size-11 text-destructive" aria-label={`Delete ${mediaDisplayName(item)}`} onClick={() => setDialog({ kind: "delete", item })}>
+                <Button type="button" variant="ghost" size="icon" className="ml-auto size-11 text-destructive" aria-label={`Delete ${mediaDisplayName(item)}`} onClick={() => setDialog({ kind: "delete", item })}>
                   <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
               </div>
@@ -302,7 +318,7 @@ function MediaDialogs({
               <Label htmlFor="media-name">Name</Label>
               <Input id="media-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={MEDIA_NAME_MAX} className="min-h-11" autoFocus />
               {problem ? (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="text-xs font-medium text-destructive">
                   {problem}
                 </p>
               ) : null}
@@ -311,7 +327,7 @@ function MediaDialogs({
               <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" variant="clay" className="min-h-11" disabled={busy || name.trim() === ""}>
+              <Button type="submit" className="min-h-11" disabled={busy || name.trim() === ""}>
                 {busy ? "Saving…" : "Save name"}
               </Button>
             </DialogFooter>
@@ -324,7 +340,7 @@ function MediaDialogs({
               <DialogTitle>Where it is used</DialogTitle>
               <DialogDescription className="[overflow-wrap:anywhere]">{mediaDisplayName(item)}</DialogDescription>
             </DialogHeader>
-            {usageLoading ? <p className="text-sm text-muted-foreground">Checking…</p> : null}
+            {usageLoading ? <p role="status" className="text-sm text-muted-foreground">Checking where it is used…</p> : null}
             {problem ? (
               <p role="alert" className="text-sm text-destructive">
                 {problem}
@@ -342,9 +358,9 @@ function MediaDialogs({
         {kind === "delete" && item ? (
           <div className="grid gap-4">
             <DialogHeader>
-              <DialogTitle>Delete this file?</DialogTitle>
+              <DialogTitle>Delete “{mediaDisplayName(item)}”?</DialogTitle>
               <DialogDescription className="[overflow-wrap:anywhere]">
-                {mediaDisplayName(item)} will be removed from your library for good. A file that is still used somewhere cannot be deleted.
+                This removes the file from your library for good. A file that is still used somewhere cannot be deleted.
               </DialogDescription>
             </DialogHeader>
             {problem ? (

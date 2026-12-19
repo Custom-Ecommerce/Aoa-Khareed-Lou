@@ -22,6 +22,8 @@ import {
   isValidTaxRate,
   resolveTaxSettings,
   resolveThemeConfig,
+  isFontPairingOffered,
+  resolveFontPairing,
   cityKey,
   maskAccountNumber,
   matchPakistanCity,
@@ -388,6 +390,8 @@ export interface SettingsWrite {
   groups: string[];
   payoutChanged: boolean;
   payoutSummary: { method: string; last4: string } | null;
+  /** S15 phase 10: the storefront font pairing before and after, when the save changed it (for the audit entry). */
+  fontPairing: { from: string; to: string } | null;
 }
 
 /** The top-level Store fields an update writes, known before the store is read (for the policy check). */
@@ -511,6 +515,13 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
   }
   // Sprint 7 (S7-B7): null resets the theme config to the defaults; an object changes only the fields it names, onto what is stored. Every value
   // was validated and normalised by the schema before it got here, so nothing else can be stored.
+  // S15 phase 10: a font pairing must be one the store's theme offers (the theme this same save chooses, else the one it renders). Anything else is a 400 naming
+  // the field; the schema has already refused an id that no theme has.
+  const pairingBefore = resolveFontPairing(themeBefore, record(record(sf).themeConfig).fontPairing);
+  const pairingSent = update.themeConfig ? (update.themeConfig as Record<string, unknown>).fontPairing : undefined;
+  if (pairingSent !== undefined && !isFontPairingOffered(themeAfter, pairingSent)) {
+    throw invalid('themeConfig.fontPairing', 'Choose one of the font pairings your theme offers.');
+  }
   if (update.themeConfig === null) {
     put('themeConfig', null);
   } else if (update.themeConfig) {
@@ -601,5 +612,8 @@ export function buildSettingsWrite(doc: StoreDoc, update: StoreSettingsUpdate, n
     if (update.payout !== null) payoutSummary = { method: update.payout.method, last4: maskAccountNumber(update.payout.accountNumber).slice(-4) };
   }
 
-  return { fields: [...fields], set, groups, payoutChanged, payoutSummary };
+  const pairingAfter = update.themeConfig === null ? 'default' : resolveFontPairing(themeAfter, record(record(sf).themeConfig).fontPairing);
+  const fontPairing = update.themeConfig !== undefined && pairingBefore !== pairingAfter ? { from: pairingBefore, to: pairingAfter } : null;
+
+  return { fields: [...fields], set, groups, payoutChanged, payoutSummary, fontPairing };
 }

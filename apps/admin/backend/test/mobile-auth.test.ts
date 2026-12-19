@@ -177,7 +177,7 @@ test('a password alone never signs in: first the enrolment, then a code every ti
   const body = await json(res);
   assert.equal(body.code, 'TOTP_ENROLMENT_REQUIRED');
   assert.match(body.enrolment.secret, /^[A-Z2-7]{32}$/);
-  assert.ok(body.enrolment.otpauthUri.startsWith('otpauth://totp/Markazify%20Admin:o%40x.test?secret=' + body.enrolment.secret));
+  assert.ok(body.enrolment.otpauthUri.startsWith('otpauth://totp/AoaKhareedLou%20Admin:o%40x.test?secret=' + body.enrolment.secret));
   assert.equal(devices.rows.length, 0);
   // Asking again offers the same secret, so a scanned QR stays good.
   assert.equal((await json(await login())).enrolment.secret, body.enrolment.secret);

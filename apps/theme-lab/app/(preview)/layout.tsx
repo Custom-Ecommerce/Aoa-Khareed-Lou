@@ -13,6 +13,7 @@ import { PreviewScope } from "@/components/preview-scope";
 import { ThemeStylesheet } from "@/components/theme-stylesheet";
 import { LabFloatingToggle } from "@/components/lab-floating-toggle";
 import { themeAppearanceOf } from "@markaz/contracts/theme-config";
+import { fontPairingOptions, storeFontPairingCss } from "@markaz/contracts/store-fonts";
 import { LAB_THEMES } from "@/lib/themes";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export const dynamic = "force-dynamic";
 function floatingThemes() {
   return Object.entries(LAB_THEMES).map(([slug, entry]) => {
     const appearance = themeAppearanceOf(slug);
-    return { slug, label: entry.label, modes: [...appearance.modes], accents: appearance.accents.filter((accent) => accent !== "default") };
+    return { slug, label: entry.label, modes: [...appearance.modes], accents: appearance.accents.filter((accent) => accent !== "default"), pairings: fontPairingOptions(slug).map((option) => ({ id: option.id, label: option.label })) };
   });
 }
 
@@ -34,7 +35,11 @@ export default async function PreviewLayout({ children }: { children: ReactNode 
   const slug = settings.theme;
   // As in the storefront: the shopper cookie (the theme's own mode switch) wins over the lab's setting; the lab's controls write both.
   const mode = resolveColorMode(slug, settings.mode, (await cookies()).get(THEME_COLOR_MODE_COOKIE)?.value);
-  const css = themeModeStyleSheet(slug, store.themeConfig ?? {}) + (LAB_THEME_FONTS[slug] ? 'html[data-theme="' + slug + '"]{' + LAB_THEME_FONTS[slug] + "}" : "");
+  // S15 phase 10: the font pairing comes last, so it wins over the lab's local Stiletto stacks just as it wins over next/font on a live store.
+  const css =
+    themeModeStyleSheet(slug, store.themeConfig ?? {}) +
+    (LAB_THEME_FONTS[slug] ? 'html[data-theme="' + slug + '"]{' + LAB_THEME_FONTS[slug] + "}" : "") +
+    storeFontPairingCss(slug, store.themeConfig ?? {});
   const classes = [...(LAB_THEME_HTML_CLASSES[slug] ?? []), ...(labThemeFontClasses[slug] ?? [])];
   const code =
     "(function(){var d=document.documentElement;d.setAttribute('data-theme'," +

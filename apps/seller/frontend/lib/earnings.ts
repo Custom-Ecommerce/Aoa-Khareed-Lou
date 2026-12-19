@@ -68,14 +68,14 @@ export interface CommissionRates {
   codRate: number;
 }
 
-/** "PKR 12,500". A negative amount reads "-PKR 500". */
+/** "Rs. 12,500". A negative amount reads "-Rs. 500". */
 export function formatPkr(amount: number): string {
   if (!Number.isFinite(amount)) return "-";
   const whole = Math.round(amount);
-  return (whole < 0 ? "-" : "") + "PKR " + Math.abs(whole).toLocaleString("en-US");
+  return (whole < 0 ? "-" : "") + "Rs. " + Math.abs(whole).toLocaleString("en-US");
 }
 
-/** A signed amount for the entries table: "+PKR 2,000" or "-PKR 80". */
+/** A signed amount for the entries table: "+Rs. 2,000" or "-Rs. 80". */
 export function formatSignedPkr(amount: number): string {
   return (amount > 0 ? "+" : "") + formatPkr(amount);
 }
@@ -164,7 +164,7 @@ export function isNoCommissionEntry(entry: Pick<EarningsEntry, "type" | "amount"
   return entry.type === "cod_commission" && entry.amount === 0 && entry.rate === 0;
 }
 
-/** The type column: a zero COD row says "COD sale, no commission" instead of "COD commission" with PKR 0. */
+/** The type column: a zero COD row says "COD sale, no commission" instead of "COD commission" with Rs. 0. */
 export function entryTypeText(entry: Pick<EarningsEntry, "type" | "reversesType" | "amount" | "rate">): string {
   if (isNoCommissionEntry(entry)) return "COD sale (no commission)";
   if (entry.type === "reversal" && entry.reversesType === "cod_commission" && entry.amount === 0 && entry.rate === 0) return "Reversal of COD sale (no commission)";
@@ -178,7 +178,7 @@ export function entryAmountText(entry: Pick<EarningsEntry, "type" | "reversesTyp
 }
 
 /**
- * The line under the summary about cash on delivery: with a COD percent of 0, "COD sales PKR 2,000 (3 orders): no commission"; with a percent
+ * The line under the summary about cash on delivery: with a COD percent of 0, "COD sales Rs. 2,000 (3 orders): no commission"; with a percent
  * above 0 the commission they paid. Null when there were no COD sales in the period (or the backend does not send them).
  */
 export function codSalesLine(cod: EarningsData["cod"], rates: CommissionRates | null): string | null {

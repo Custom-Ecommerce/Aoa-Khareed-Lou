@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   PAYMENT_METHOD_OPTIONS,
   claimBody,
@@ -52,7 +53,9 @@ async function send(path: string, body: unknown): Promise<{ ok: true } | { ok: f
  * nothing here needs a store. Everything that came from the server or the admin is shown as a React text node (escaped), never as markup. A
  * single column from 375 px up: cards stack, buttons are at least 44 px tall, and the payment history is a list of cards, not a table.
  */
-export function SubscriptionSection() {
+export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = {}) {
+  const settledRef = useRef(onSettled);
+  settledRef.current = onSettled;
   const [billing, setBilling] = useState<BillingData | null>(null);
   const [plans, setPlans] = useState<PlanData[]>([]);
   const [instructions, setInstructions] = useState<InstructionsData | null>(null);
@@ -79,6 +82,7 @@ export function SubscriptionSection() {
       setFailed(true);
     } finally {
       setLoading(false);
+      settledRef.current?.();
     }
   }, []);
 
@@ -114,7 +118,15 @@ export function SubscriptionSection() {
     if (done) setForm({ method: "", reference: "", proofUrl: "" });
   }
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading your plan…</p>;
+  if (loading) {
+    return (
+      <div role="status" aria-busy="true" className="flex flex-col gap-3">
+        <span className="sr-only">Loading your plan…</span>
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    );
+  }
   if (failed || billing === null) {
     return (
       <SectionCard title="Your plan">
@@ -204,15 +216,18 @@ export function SubscriptionSection() {
                   <legend className="text-sm font-medium">How did you pay?</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {PAYMENT_METHOD_OPTIONS.map((option) => (
-                      <label key={option.value} className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 text-sm">
+                      <label key={option.value} className={"flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm focus-within:ring-3 focus-within:ring-ring/50 " + (form.method === option.value ? "border-primary-ink bg-primary/10" : "border-border")}>
                         <input
                           type="radio"
                           name="payment-method"
                           value={option.value}
                           checked={form.method === option.value}
                           onChange={() => setForm((f) => ({ ...f, method: option.value }))}
-                          className="size-4"
+                          className="peer sr-only"
                         />
+                        <span aria-hidden="true" className={"flex size-5 shrink-0 items-center justify-center rounded-full border " + (form.method === option.value ? "border-primary-ink" : "border-input")}>
+                          {form.method === option.value ? <span className="size-2.5 rounded-full bg-primary-ink" /> : null}
+                        </span>
                         {option.label}
                       </label>
                     ))}
@@ -264,7 +279,7 @@ export function SubscriptionSection() {
                   ) : null}
                 </div>
 
-                <Button type="submit" variant="clay" className="min-h-11 w-full sm:w-auto" disabled={busy !== null}>
+                <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy !== null}>
                   {busy === "claim" ? "Sending…" : "I have paid"}
                 </Button>
               </form>

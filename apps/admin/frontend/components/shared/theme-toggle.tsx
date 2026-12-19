@@ -20,7 +20,7 @@ export function ThemeToggle() {
   const Icon = current === "light" ? Sun : current === "dark" ? Moon : Monitor;
 
   return (
-    <Button variant="ghost" size="icon" aria-label={"Theme: " + current + ". Switch to " + next} onClick={() => setTheme(next)}>
+    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={"Theme: " + current + ". Switch to " + next} onClick={() => setTheme(next)}>
       <Icon />
     </Button>
   );

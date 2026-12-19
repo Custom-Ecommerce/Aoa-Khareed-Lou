@@ -7,6 +7,8 @@
  * Pure: no Node or browser API, so the WhatsApp texts can also be built in a browser bundle.
  */
 
+import { PLATFORM_NAME_DEFAULT } from '@markaz/contracts/brand';
+
 export const TEMPLATE_NAMES = [
   'order_placed_customer',
   'order_placed_seller',
@@ -124,6 +126,8 @@ export const TEMPLATE_VARIABLES = [
   'referredName',
   'monthsGained',
   'rewardNote',
+  // Sprint 15 phase 7B: the platform's name. A built-in variable: every template may use it without declaring it, and a render without a value uses the built-in name.
+  'platformName',
 ] as const;
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
 export type TemplateVars = Partial<Record<TemplateVariable, string>>;
@@ -451,14 +455,14 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     variables: ['storeName', 'suspensionReason'],
     subject: '{{storeName}} was paused',
     en: [
-      'Your store {{storeName}} was paused by the Markazify team. Shoppers cannot open it or place orders until it is switched on again.',
+      'Your store {{storeName}} was paused by the {{platformName}} team. Shoppers cannot open it or place orders until it is switched on again.',
       '',
       'Reason: {{suspensionReason}}',
       '',
       'Your products, orders and settings are all kept. Reply to this email if you think this is a mistake.',
     ],
     ur: [
-      'آپ کا اسٹور {{storeName}} Markazify ٹیم نے روک دیا ہے۔ دوبارہ چالو ہونے تک خریدار اسے کھول نہیں سکتے اور آرڈر نہیں دے سکتے۔',
+      'آپ کا اسٹور {{storeName}} {{platformName}} ٹیم نے روک دیا ہے۔ دوبارہ چالو ہونے تک خریدار اسے کھول نہیں سکتے اور آرڈر نہیں دے سکتے۔',
       'وجہ: {{suspensionReason}}',
       'آپ کی مصنوعات، آرڈرز اور سیٹنگز محفوظ ہیں۔ اگر آپ کو لگتا ہے کہ یہ غلطی ہے تو اس ای میل کا جواب دیں۔',
     ],
@@ -495,7 +499,7 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     variables: ['storeName', 'payoutAmount', 'payoutMethod', 'payoutReference', 'dashboardLink'],
     subject: '{{storeName}}: we sent you {{payoutAmount}}',
     en: [
-      'Good news! Markazify has paid out your earnings from {{storeName}}.',
+      'Good news! {{platformName}} has paid out your earnings from {{storeName}}.',
       '',
       'Amount: {{payoutAmount}}',
       'Sent by: {{payoutMethod}}',
@@ -504,26 +508,26 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
       'See your earnings: {{dashboardLink}}',
     ],
     ur: [
-      'خوشخبری! Markazify نے {{storeName}} کی کمائی آپ کو ادا کر دی ہے۔',
+      'خوشخبری! {{platformName}} نے {{storeName}} کی کمائی آپ کو ادا کر دی ہے۔',
       'رقم: {{payoutAmount}}',
       'ذریعہ: {{payoutMethod}}',
       'حوالہ نمبر: {{payoutReference}}',
       'اپنی کمائی دیکھیں: {{dashboardLink}}',
     ],
-    whatsapp: 'Markazify paid {{payoutAmount}} to you for {{storeName}} ({{payoutMethod}}, ref {{payoutReference}}). {{dashboardLink}}\nآپ کو {{payoutAmount}} ادا کر دیے گئے ہیں۔',
+    whatsapp: '{{platformName}} paid {{payoutAmount}} to you for {{storeName}} ({{payoutMethod}}, ref {{payoutReference}}). {{dashboardLink}}\nآپ کو {{payoutAmount}} ادا کر دیے گئے ہیں۔',
   },
   payout_voided: {
     variables: ['storeName', 'payoutAmount', 'voidReason', 'dashboardLink'],
     subject: '{{storeName}}: a payout of {{payoutAmount}} was cancelled',
     en: [
-      'The payout of {{payoutAmount}} for {{storeName}} was cancelled by Markazify.',
+      'The payout of {{payoutAmount}} for {{storeName}} was cancelled by {{platformName}}.',
       '',
       'Reason: {{voidReason}}',
       '',
       'The amount is back in your balance and will be included in your next payout. See your earnings: {{dashboardLink}}',
     ],
     ur: [
-      '{{storeName}} کی {{payoutAmount}} کی ادائیگی Markazify نے منسوخ کر دی ہے۔',
+      '{{storeName}} کی {{payoutAmount}} کی ادائیگی {{platformName}} نے منسوخ کر دی ہے۔',
       'وجہ: {{voidReason}}',
       'یہ رقم آپ کے بیلنس میں واپس آ گئی ہے اور اگلی ادائیگی میں شامل ہو گی۔ اپنی کمائی دیکھیں: {{dashboardLink}}',
     ],
@@ -627,7 +631,7 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     en: [
       'Hi {{customerName}},',
       '',
-      '{{referredName}} created a Markazify account with your referral code. If the referral qualifies when they make their first plan payment, you earn free time.',
+      '{{referredName}} created an account on {{platformName}} with your referral code. If the referral qualifies when they make their first plan payment, you earn free time.',
       '',
       'See your referrals: {{dashboardLink}}',
     ],
@@ -677,11 +681,11 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
   },
   staff_invite: {
     variables: ['storeName', 'memberRole', 'invitedBy', 'actionLink', 'validFor'],
-    subject: '{{invitedBy}} invited you to {{storeName}} on Markazify',
+    subject: '{{invitedBy}} invited you to {{storeName}} on {{platformName}}',
     en: [
       'Hi,',
       '',
-      '{{invitedBy}} invited you to join the team of {{storeName}} on Markazify as {{memberRole}}.',
+      '{{invitedBy}} invited you to join the team of {{storeName}} on {{platformName}} as {{memberRole}}.',
       '',
       'Accept the invitation: {{actionLink}}',
       '',
@@ -718,7 +722,7 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     en: [
       'Hi {{memberName}},',
       '',
-      'The owner of {{storeName}} removed your access to the store on Markazify. You can no longer sign in to it.',
+      'The owner of {{storeName}} removed your access to the store on {{platformName}}. You can no longer sign in to it.',
       '',
       'If you think this is a mistake, ask the store owner.',
     ],
@@ -752,7 +756,7 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
   },
   contact_message_platform: {
     variables: ['contactName', 'contactEmail', 'contactMessage'],
-    subject: 'Markazify contact form: {{contactName}}',
+    subject: '{{platformName}} contact form: {{contactName}}',
     en: [
       '{{contactName}} ({{contactEmail}}) wrote through the contact form.',
       '',
@@ -764,7 +768,7 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
       '{{contactName}} ({{contactEmail}}) نے رابطہ فارم سے پیغام بھیجا ہے۔',
       'پیغام ایڈمن کنسول میں رابطہ پیغامات کے تحت بھی موجود ہے۔',
     ],
-    whatsapp: 'Contact form: {{contactName}} ({{contactEmail}}) wrote to Markazify.\nنیا رابطہ پیغام۔',
+    whatsapp: 'Contact form: {{contactName}} ({{contactEmail}}) wrote to {{platformName}}.\nنیا رابطہ پیغام۔',
   },
   contact_reply: {
     variables: ['storeName', 'contactName', 'replyText'],
@@ -784,11 +788,11 @@ export const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
   },
   ticket_admin_reply: {
     variables: ['customerName', 'ticketSubject', 'replyText', 'dashboardLink'],
-    subject: 'Markazify support answered: {{ticketSubject}}',
+    subject: '{{platformName}} support answered: {{ticketSubject}}',
     en: [
       'Hi {{customerName}},',
       '',
-      'Markazify support answered your ticket "{{ticketSubject}}":',
+      '{{platformName}} support answered your ticket "{{ticketSubject}}":',
       '',
       '{{replyText}}',
       '',
@@ -846,7 +850,7 @@ export function templateProblems(templates: Record<string, TemplateDefinition> =
   const known = new Set<string>(TEMPLATE_VARIABLES);
   const problems: string[] = [];
   for (const [name, template] of Object.entries(templates)) {
-    const declared = new Set<string>([...template.variables, ...(template.optionalVariables ?? [])]);
+    const declared = new Set<string>([...template.variables, ...(template.optionalVariables ?? []), 'platformName']);
     for (const variable of [...template.variables, ...(template.optionalVariables ?? [])]) {
       if (!known.has(variable)) problems.push(name + ': declares unknown variable ' + variable);
     }
@@ -871,6 +875,8 @@ function singleLine(value: string): string {
 
 function requireValues(name: TemplateName, template: TemplateDefinition, vars: TemplateVars): Record<string, string> {
   const values: Record<string, string> = {};
+  // The platform's name is built in: the value given (the owner's name from the admin console) or else the built-in name; one line, never empty.
+  values.platformName = (typeof vars.platformName === 'string' ? singleLine(vars.platformName) : '') || PLATFORM_NAME_DEFAULT;
   for (const variable of template.variables) {
     const value = vars[variable];
     if (typeof value !== 'string' || value.trim() === '') throw new TemplateError(name + ': missing value for ' + variable);

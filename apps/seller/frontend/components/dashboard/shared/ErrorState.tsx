@@ -8,6 +8,8 @@ interface ErrorStateProps {
   message: string;
   onRetry?: () => void;
   className?: string;
+  /** 2 when the error is the first thing under the page's h1, so no heading level is skipped. */
+  headingLevel?: 2 | 3;
 }
 
 /**
@@ -19,7 +21,8 @@ interface ErrorStateProps {
  * Retry button uses the outlined variant (legacy name "clay-soft", renders flat).
  * Props backward-compatible: (message, onRetry, className).
  */
-export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, className, headingLevel = 3 }: ErrorStateProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div
       className={cn(
@@ -37,14 +40,14 @@ export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
       </span>
 
       <div className="max-w-sm">
-        <h3 className="font-heading text-base font-semibold text-foreground">
+        <Heading className="font-heading text-base font-semibold text-foreground">
           Something went wrong
-        </h3>
+        </Heading>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       </div>
 
       {onRetry && (
-        <Button variant="clay-soft" size="sm" onClick={onRetry} className="mt-1">
+        <Button variant="clay-soft" size="sm" onClick={onRetry} className="mt-1 h-11 md:h-8">
           <RefreshCcw className="size-3.5" aria-hidden="true" />
           Try again
         </Button>

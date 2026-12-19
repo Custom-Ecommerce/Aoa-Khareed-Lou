@@ -28,7 +28,8 @@ export interface DataTableProps<T> {
   stackOnPhone?: boolean;
 }
 
-const SKELETON_ROWS = 6;
+// Sprint 15 phase 9 (D2): four rows (about 265 px) is close to the empty state (284 px), so a list that turns out empty does not pull the page up by 100 px.
+const SKELETON_ROWS = 4;
 
 /** The list table every console list uses: loading skeleton, error with retry, empty state, then the rows. */
 export function DataTable<T>({ columns, rows, rowKey, loading, error, onRetry, emptyTitle, emptyHint, label, stackOnPhone = false }: DataTableProps<T>) {

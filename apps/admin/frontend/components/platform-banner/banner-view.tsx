@@ -30,9 +30,9 @@ export function BannerView() {
   const { data, error, loading, refetch } = useAdminFetch((signal) => getPlatformBanner(signal), []);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Platform banner</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Platform banner</h1>
         <p className="text-sm text-muted-foreground">
           One announcement bar above every seller storefront. Sellers cannot remove it. It never shows on checkout or on the order confirmation page.
         </p>

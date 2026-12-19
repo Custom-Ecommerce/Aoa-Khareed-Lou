@@ -24,7 +24,7 @@ const COLUMNS: Array<Column<AdminStoreListItem>> = [
     header: "Store",
     cell: (store) => (
       <div className="flex min-w-0 flex-col">
-        <Link href={"/stores/" + store.id} className="truncate font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={"/stores/" + store.id} className="block truncate py-3 font-medium text-primary-ink underline-offset-4 hover:underline md:py-0">
           {store.name}
         </Link>
         <span className="truncate text-xs text-muted-foreground">{store.domain ?? store.slug}</span>
@@ -105,9 +105,9 @@ export function StoresView() {
   const filtered = state.q !== "" || state.status !== "" || (state.domain ?? "") !== "";
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Stores</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Stores</h1>
         <p className="text-sm text-muted-foreground">Every store on the platform. Open one to review it or change its status.</p>
       </div>
 

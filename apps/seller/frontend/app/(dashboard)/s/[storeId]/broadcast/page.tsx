@@ -160,8 +160,8 @@ export default function DashboardBroadcastPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Broadcast" description="Email your customers, or message them one by one on WhatsApp." className="mb-0" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Broadcast" description="Email your customers from here, or open WhatsApp chats one by one and send from your own phone." />
 
       <SectionCard title="Email broadcast" description="One broadcast per day. Every email has an unsubscribe link, and customers who unsubscribed are skipped.">
         <div className="flex flex-col gap-4">
@@ -247,9 +247,9 @@ export default function DashboardBroadcastPage() {
         ) : null}
       </SectionCard>
 
-      <SectionCard title="WhatsApp" description="WhatsApp opens with the message above filled in. Open each customer one by one and press send there.">
+      <SectionCard title="WhatsApp, one by one" description="You send each WhatsApp message yourself. Each button opens a chat on your phone or computer with the message above typed in; you press send there.">
         {customersError ? <FormAlert tone="error">{customersError}</FormAlert> : null}
-        {customers.length === 0 && !customersBusy && !customersError ? <p className="text-sm text-muted-foreground">No customer with a phone number yet.</p> : null}
+        {customers.length === 0 && !customersBusy && !customersError ? <p className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">No customer with a phone number yet. Customers appear after their first order.</p> : null}
         <ul className="flex flex-col divide-y">
           {customers.map((customer) => {
             const link = message.trim() === "" ? null : whatsappLink(customer.whatsapp ?? customer.phone, message);
@@ -258,7 +258,7 @@ export default function DashboardBroadcastPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{customer.name ?? "Customer"}</p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {customer.whatsapp ?? customer.phone} · {customer.orderCount} order{customer.orderCount === 1 ? "" : "s"}
+                    {customer.whatsapp ?? customer.phone}, {customer.orderCount} order{customer.orderCount === 1 ? "" : "s"}
                   </p>
                 </div>
                 {link !== null ? (
@@ -266,7 +266,7 @@ export default function DashboardBroadcastPage() {
                     href={link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted sm:w-auto md:min-h-9"
                   >
                     <MessageCircle className="size-4" aria-hidden="true" />
                     Open WhatsApp

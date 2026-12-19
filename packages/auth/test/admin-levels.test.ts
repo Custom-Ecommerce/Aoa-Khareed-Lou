@@ -19,9 +19,9 @@ import {
 
 const EXPECTED: Record<AdminLevel, readonly AdminCapability[]> = {
   owner: [...ADMIN_CAPABILITIES],
-  finance: ['overview.read', 'payments.read', 'payments.decide', 'payouts.manage', 'commission.read', 'commission.write', 'plans.read', 'referrals.read'],
-  operations: ['overview.read', 'sellers.read', 'sellers.status', 'sellers.store_limit', 'stores.read', 'stores.status', 'sync.read', 'sync.manage', 'plans.read', 'settings.read'],
-  customer_support: ['orders.read', 'sellers.read', 'tickets.read', 'tickets.reply', 'contact.read'],
+  finance: ['overview.read', 'payments.read', 'payments.decide', 'payouts.manage', 'commission.read', 'commission.write', 'plans.read', 'referrals.read', 'content.read'],
+  operations: ['overview.read', 'sellers.read', 'sellers.status', 'sellers.store_limit', 'stores.read', 'stores.status', 'sync.read', 'sync.manage', 'plans.read', 'settings.read', 'content.read', 'content.write', 'content.publish'],
+  customer_support: ['orders.read', 'sellers.read', 'tickets.read', 'tickets.reply', 'contact.read', 'content.read', 'content.write'],
 };
 
 test('the four levels are owner, finance, operations and customer_support', () => {
@@ -39,6 +39,11 @@ test('every level against every capability: allowed exactly where the matrix say
 test('S11-B9c: only the owner may change the platform banner', () => {
   assert.ok((ADMIN_CAPABILITIES as readonly string[]).includes('platform_banner.write'));
   for (const level of ADMIN_LEVELS) assert.equal(adminCan(level, 'platform_banner.write'), level === 'owner', level);
+});
+
+test('Sprint 15a: only the owner may change the platform theme', () => {
+  assert.ok((ADMIN_CAPABILITIES as readonly string[]).includes('settings.appearance.write'));
+  for (const level of ADMIN_LEVELS) assert.equal(adminCan(level, 'settings.appearance.write'), level === 'owner', level);
 });
 
 test('the matrix of the prompt: finance cannot view orders or void a payment; only the owner voids, manages users and exports the audit', () => {

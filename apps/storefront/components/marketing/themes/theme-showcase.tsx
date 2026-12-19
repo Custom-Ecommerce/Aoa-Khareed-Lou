@@ -1,34 +1,35 @@
+import Link from "next/link";
+import { TEXT_LINK } from "@/components/marketing/cta/actions";
 import { Section } from "@/components/shared/section";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { Reveal } from "@/components/shared/reveal";
-import { ViewAllLink } from "@/components/shared/view-all-link";
-import { THEMES } from "@/content/marketing/themes";
+import { galleryThemes, toThemeItem } from "@/content/marketing/themes";
+import type { SiteView } from "@/lib/site-content-chain";
+import { isLinkLive, themesModel } from "@/lib/site-view";
 import { ThemeCard } from "./theme-card";
 
-/** The homepage shows the top four themes at most; /themes has the full set. */
-const FEATURED_THEMES = THEMES.slice(0, 4);
-
-export function ThemeShowcase() {
+/** The home page shows the first four themes of the list at most; /themes has the full set. The list, its order and the pictures are the "Themes showcase" section. */
+export function ThemeShowcase({ site }: { site: SiteView }) {
+  const manifest = galleryThemes();
+  const model = themesModel(site, manifest);
+  // Without its own page (no page title) the strip would link to nothing, so it goes too.
+  if (model === null || !isLinkLive(site, "/themes")) return null;
+  const featured = model.items.slice(0, 4);
   return (
     <Section id="themes" labelledBy="themes-heading">
-      <div className="flex flex-col items-center">
-        <SectionHeading
-          id="themes-heading"
-          eyebrow="Themes"
-          title="Themes for your brand"
-          lead="See how each theme looks on a laptop and a phone before you choose one."
-          align="center"
-        />
+      <SectionHeading id="themes-heading" eyebrow={model.home.eyebrow} title={model.home.title} fallback="Themes" lead={model.home.lead} />
 
-        <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {FEATURED_THEMES.map((theme, i) => (
-            <ThemeCard key={theme.id} theme={theme} index={i} />
-          ))}
-        </div>
+      <ul data-reveal-stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {featured.map((card) => (
+          <li key={card.id} className="flex">
+            <ThemeCard theme={toThemeItem(manifest.find((entry) => entry.slug === card.id)!, card.image)} exampleLabel={model.exampleLabel} compact />
+          </li>
+        ))}
+      </ul>
 
-        <Reveal delay={200} className="mt-12">
-          <ViewAllLink href="/themes">View all themes</ViewAllLink>
-        </Reveal>
+      <div className="mt-6">
+        <Link href="/themes" className={TEXT_LINK}>
+          See all themes
+        </Link>
       </div>
     </Section>
   );

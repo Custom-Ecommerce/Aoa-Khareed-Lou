@@ -8,6 +8,7 @@ import type { StoreSettings } from "@markaz/contracts/store-settings";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
@@ -26,8 +27,10 @@ import {
   type OnlineStoreDraft,
   type ThemeCardData,
 } from "@/lib/online-store-form";
+import { isFontPairingOffered } from "@markaz/contracts/store-fonts";
 import { AppearanceTab } from "./AppearanceTab";
 import { BrandTab, FooterTab, HomeTab, type FooterPage } from "./ContentTabs";
+import { StoreOverview } from "./StoreOverview";
 import { ThemeTabPanel } from "./ThemeTabPanel";
 import { TrustTab } from "./TrustTab";
 
@@ -137,6 +140,17 @@ export function OnlineStoreView() {
     };
   }, []);
 
+  // Save, Discard, "Choose" (a theme) and "Choose fonts" all press a button that then goes away or is disabled. When that leaves the keyboard focus nowhere,
+  // it goes to the open tab's content, so the next Tab carries on there and not from the top of the page.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const actedRef = useRef(false);
+  useEffect(() => {
+    if (!actedRef.current || saving || choosing !== null) return;
+    actedRef.current = false;
+    const at = document.activeElement;
+    if (at === null || at === document.body || (at instanceof HTMLButtonElement && at.disabled)) panelRef.current?.focus({ preventScroll: true });
+  }, [saving, choosing, dirty, tab]);
+
   const change = useCallback((next: Partial<OnlineStoreDraft>) => {
     setServerErrors({});
     setSaveError(null);
@@ -170,6 +184,7 @@ export function OnlineStoreView() {
       toast.error("Fix the fields marked in red, then save.");
       return false;
     }
+    actedRef.current = true;
     setSaving(true);
     setSaveError(null);
     setServerErrors({});
@@ -194,6 +209,7 @@ export function OnlineStoreView() {
 
   function discard() {
     if (!saved) return;
+    actedRef.current = true;
     setDraft(saved);
     setServerErrors({});
     setSaveError(null);
@@ -201,6 +217,7 @@ export function OnlineStoreView() {
   }
 
   async function chooseTheme(slug: string) {
+    actedRef.current = true;
     setChoosing(slug);
     setThemeError(null);
     const result = await patch({ theme: { activeTheme: slug } });
@@ -212,8 +229,12 @@ export function OnlineStoreView() {
     }
     const next = draftFromSettings(result.settings);
     setSettings(result.settings);
-    // The theme save is its own: edits still unsaved in the draft stay.
-    setDraft((current) => (current && saved ? rebaseDraft(saved, next, current) : next));
+    // The theme save is its own: edits still unsaved in the draft stay. S15 phase 10: an unsaved font pairing the new theme does not offer goes back to the
+    // saved one (the store then draws the new theme's own fonts, and the Fonts section says so), so the next save is never refused for it.
+    setDraft((current) => {
+      const rebased = current && saved ? rebaseDraft(saved, next, current) : next;
+      return rebased.fontPairing !== next.fontPairing && !isFontPairingOffered(slug, rebased.fontPairing) ? { ...rebased, fontPairing: next.fontPairing } : rebased;
+    });
     setSaved(next);
     toast.success((themes?.find((theme) => theme.slug === slug)?.name ?? "The theme") + " is now your theme.");
   }
@@ -261,15 +282,17 @@ export function OnlineStoreView() {
   const storeName = settings?.profile.name ?? "your store";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 pb-32 sm:p-6 sm:pb-32">
-      <PageHeader title="Online store" description="Choose how your storefront looks and what it says." className="mb-0">
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Online store" description="See your store at a glance, then choose how it looks and what it says.">
         <Button type="button" variant="outline" className="min-h-11" onClick={() => void preview()} disabled={!settings || saving}>
           <Eye className="size-4" aria-hidden="true" /> {dirty ? "Save and preview" : "Preview store"}
         </Button>
       </PageHeader>
 
       {/* S11-B9c (D-132): so the platform's bar never surprises a seller. There is no seller control for it. */}
-      <p className="text-sm text-muted-foreground">Your store content is shown to shoppers. Markazify may also show a platform announcement above your store.</p>
+      <p className="text-sm text-muted-foreground">Your store content is shown to shoppers. AoaKhareedLou may also show a platform announcement above your store.</p>
+
+      <StoreOverview themeName={chosenName} onChangeTheme={() => setTab("theme")} />
 
       {loadError ? (
         <FormAlert tone="error">
@@ -279,9 +302,11 @@ export function OnlineStoreView() {
           </button>
         </FormAlert>
       ) : !settings || !draft ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading your online store…
-        </p>
+        <div role="status" aria-busy="true" className="flex flex-col gap-4">
+          <span className="sr-only">Loading your online store…</span>
+          <Skeleton className="h-11 w-full max-w-md rounded-lg" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
       ) : (
         <>
           <Tabs value={tab} onValueChange={(value) => isTab(String(value)) && setTab(String(value) as TabValue)}>
@@ -298,7 +323,13 @@ export function OnlineStoreView() {
           </Tabs>
 
           {/* Not a form element: the featured-products search inside the Home tab is a form of its own, and forms cannot nest. */}
-          <div role="region" aria-label={ONLINE_STORE_TABS.find((item) => item.value === tab)!.label} className="grid gap-6">
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            role="region"
+            aria-label={ONLINE_STORE_TABS.find((item) => item.value === tab)!.label}
+            className="grid gap-6 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
             {tab === "theme" ? (
               <ThemeTabPanel
                 themes={themes}
@@ -310,9 +341,15 @@ export function OnlineStoreView() {
                 onChoose={(slug) => void chooseTheme(slug)}
                 onRetry={() => void loadThemes()}
                 onPreviewStore={() => void preview()}
+                onOpenFonts={() => {
+                  actedRef.current = true;
+                  setTab("appearance");
+                }}
               />
             ) : null}
-            {tab === "appearance" ? <AppearanceTab draft={draft} change={change} changeLook={changeLook} errors={errors} theme={chosen} themeName={chosenName} /> : null}
+            {tab === "appearance" ? (
+              <AppearanceTab draft={draft} change={change} changeLook={changeLook} errors={errors} theme={chosen} themeName={chosenName} storeName={storeName} savedPairing={saved?.fontPairing ?? "default"} />
+            ) : null}
             {tab === "home" ? <HomeTab draft={draft} change={change} changeLook={changeLook} errors={errors} storeName={storeName} /> : null}
             {tab === "brand" ? <BrandTab draft={draft} change={change} changeLook={changeLook} errors={errors} storeName={storeName} description={settings.profile.description} /> : null}
             {tab === "footer" ? <FooterTab draft={draft} change={change} changeLook={changeLook} errors={errors} pages={pages} /> : null}
@@ -336,6 +373,8 @@ export function OnlineStoreView() {
                 </div>
               </div>
             ) : null}
+            {/* Room under the last card, so the fixed save bar never covers it (the page itself sets no bottom padding of its own). */}
+            {dirty || saving || saveError ? <div aria-hidden="true" className="h-20" /> : null}
           </div>
         </>
       )}

@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col gap-5">
           <FormAlert tone="success">{sent}</FormAlert>
           <p className="text-sm text-muted-foreground">No email after a few minutes? Check your spam folder, or ask again.</p>
-          <Button variant="clay" size="lg" className="w-full" onClick={() => setSent(null)}>
+          <Button size="lg" className="w-full" onClick={() => setSent(null)}>
             Send another link
           </Button>
         </div>
@@ -81,7 +81,7 @@ export default function ForgotPasswordPage() {
             ) : null}
           </div>
           {error ? <FormAlert tone="error">{error}</FormAlert> : null}
-          <Button type="submit" variant="clay" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
+          <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {busy ? "Sending…" : "Send reset link"}
           </Button>
@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
       )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-primary-ink underline-offset-4 hover:underline">
           Back to sign in
         </Link>
       </p>

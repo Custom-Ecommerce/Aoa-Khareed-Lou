@@ -7,32 +7,34 @@ import { discountPercent } from "@/lib/product-pricing";
 import { duplicateProduct, refusalMessage, runProductAction } from "@/lib/product-actions";
 import { OUT_OF_STOCK_HINT, buildMatrix, rowProblem, usableOptions, variantPayload, willShowOutOfStock } from "@/lib/variant-matrix";
 import type { MatrixRow, OptionDraft, RowValues } from "@/lib/variant-matrix";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { announcePlanLimit } from "@/lib/plan-usage";
-import { ArrowLeft, ArrowRight, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, Eye, EyeOff, Globe, ImagePlus, RefreshCcw, Star, Store, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Surface } from "@/components/shared/Surface";
+import { FormField } from "@/components/dashboard/shared/FormField";
+import { SaveBar } from "@/components/dashboard/shared/SaveBar";
+import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { VariantBuilder } from "@/components/dashboard/VariantBuilder";
 import { ProductSeo } from "@/components/dashboard/ProductSeo";
 import { ProductVideos } from "@/components/dashboard/ProductVideos";
 import type { VideoEntry } from "@/components/dashboard/ProductVideos";
+import { thumbUrl } from "@/lib/thumb-url";
 
 const MAX_IMAGES = 10;
 
 /** Sprint 10 (D-121): where the product is sold. One stock count serves every channel. */
-const LIVE_ON_OPTIONS: ReadonlyArray<{ value: ProductChannels; label: string }> = [
-  { value: "online", label: "Online store" },
-  { value: "pos", label: "POS (counter) only" },
-  { value: "both", label: "Online store and POS" },
+const LIVE_ON_OPTIONS: ReadonlyArray<{ value: ProductChannels; label: string; hint: string }> = [
+  { value: "online", label: "Online store", hint: "Shoppers can buy it on your website." },
+  { value: "pos", label: "Counter (POS) only", hint: "Sold at the counter. It never shows on your website." },
+  { value: "both", label: "Online store and counter", hint: "Sold on your website and at the counter." },
 ];
 const isProductChannels = (value: string | null): value is ProductChannels => LIVE_ON_OPTIONS.some((option) => option.value === value);
 const MAX_HIGHLIGHTS = 10;
@@ -144,6 +146,11 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
   const [slugEdited, setSlugEdited] = useState(isEdit);
   const [categories, setCategories] = useState<CategoryDoc[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoriesTry, setCategoriesTry] = useState(0);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [savedOnce, setSavedOnce] = useState(false);
+  const snapshot = useRef<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -151,15 +158,28 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
   const [publishing, setPublishing] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
 
+  // Sprint 15 phase 8: the categories have a loading state (skeleton chips) and a failed state with a retry, so the field is never silently empty.
   useEffect(() => {
+    let current = true;
+    setCategoriesFailed(false);
     storeFetch("/api/proxy/categories?limit=200")
       .then((res) => res.json())
       .then((data) => {
+        if (!current) return;
         setCategories(data?.docs ?? []);
         // A failed request has no docs, and must not tell the seller that the store has no categories.
         setCategoriesLoaded(Array.isArray(data?.docs));
+        setCategoriesFailed(!Array.isArray(data?.docs));
+      })
+      .catch(() => {
+        if (current) setCategoriesFailed(true);
       });
-  }, [storeFetch]);
+    return () => {
+      current = false;
+    };
+  }, [storeFetch, categoriesTry]);
+
+  const touch = useCallback((name: string) => setTouched((current) => (current.has(name) ? current : new Set(current).add(name))), []);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -292,6 +312,40 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
     !!highlightsError ||
     variantProblem !== null;
 
+  // Unsaved changes: what the form holds now against what it held when it opened. Editing a value back puts it back to "no changes".
+  const current = JSON.stringify([form, drafts, rowEdits, confirmedRemoval]);
+  if (snapshot.current === null) snapshot.current = current;
+  const dirty = current !== snapshot.current;
+  const uploadBusy = uploading || uploadingVideo;
+  const disabledReason = uploadBusy
+    ? "Wait for the upload to finish."
+    : !form.title.trim()
+      ? "Add a title to save."
+      : form.categoryIds.length === 0
+        ? "Choose at least one category to save."
+        : !hasOptions && form.price === ""
+          ? "Enter a price to save."
+          : (priceError ?? compareAtError ?? highlightsError ?? variantProblem);
+
+  function discard() {
+    setForm(initialState(product));
+    setDrafts(savedDrafts(product));
+    setRowEdits({});
+    setConfirmedRemoval("");
+    setSlugEdited(isEdit);
+    setTouched(new Set());
+  }
+
+  // A tab closed or reloaded with unsaved changes asks first.
+  useEffect(() => {
+    if (!dirty || saving || savedOnce) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, saving, savedOnce]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isInvalid) {
@@ -358,6 +412,8 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
         toast.error(refusalMessage(resData));
         return;
       }
+      setSavedOnce(true);
+      toast.success(isEdit ? "Product saved." : "Product created.");
       router.push(href("/products"));
       router.refresh();
     } catch {
@@ -367,8 +423,13 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
     }
   }
 
+  const showTitleError = touched.has("title") && !form.title.trim();
+  const showCategoryError = touched.has("categories") && categoriesLoaded && form.categoryIds.length === 0 && categories.length > 0;
+  const showPriceMissing = touched.has("price") && !hasOptions && form.price === "";
+  const moneyInput = "h-11 pl-10 tabular-nums md:h-9";
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6 max-w-3xl">
+    <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-6" noValidate>
       {product?.takedown ? (
         <div role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
           <p className="font-semibold">Removed by admin</p>
@@ -376,336 +437,355 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
           <p className="mt-1 text-xs text-muted-foreground">Shoppers cannot see this product, and it cannot be published until an admin restores it.</p>
         </div>
       ) : null}
-      <Surface variant="clay" level={2} className="p-6 flex flex-col gap-5 rounded-2xl">
-        <h2 className="font-heading text-lg font-semibold">Basic Details</h2>
-        <div>
-          <Label htmlFor="title" className="mb-1">Title*</Label>
-          <Input
-            id="title"
-            value={form.title}
-            onChange={(e) => {
-              const title = e.target.value;
-              setForm((f) => ({ ...f, title, slug: slugEdited ? f.slug : slugify(title) }));
-            }}
-            required
-          />
-        </div>
 
-        <div>
-          <Label htmlFor="slug" className="mb-1">Slug</Label>
-          <Input
-            id="slug"
-            value={form.slug}
-            onChange={(e) => {
-              setSlugEdited(true);
-              setForm((f) => ({ ...f, slug: slugify(e.target.value) }));
-            }}
-            className="font-mono"
-          />
-          <p className="text-xs text-muted-foreground mt-1">
-            {isEdit ? "Changing the title does not change the slug." : "Made from the title. You can edit it."}
-          </p>
-          {published && product && form.slug !== product.slug ? (
-            <p role="alert" className="text-xs text-destructive mt-1">
-              This product is published. Changing its slug changes its link, and the old link will stop working: there are no redirects yet.
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <Label htmlFor="description" className="mb-1">Description</Label>
-          <Textarea
-            id="description"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            maxLength={5000}
-            rows={5}
-          />
-          <p className="text-xs text-muted-foreground mt-1">Plain text only. Line breaks are kept.</p>
-        </div>
-
-        <div>
-          <Label htmlFor="highlights" className="mb-1">Highlights</Label>
-          <Textarea
-            id="highlights"
-            value={form.highlights}
-            onChange={(e) => setForm((f) => ({ ...f, highlights: e.target.value }))}
-            rows={3}
-          />
-          <p className="text-xs text-muted-foreground mt-1">One per line, up to {MAX_HIGHLIGHTS}.</p>
-          {highlightsError && <p className="text-xs text-destructive mt-1">{highlightsError}</p>}
-        </div>
-
-        <div>
-          <Label className="mb-1">Categories*</Label>
-          <div className="flex flex-col gap-2 mt-1">
-            {categories.map((category) => (
-              <div key={category.id} className="flex items-center gap-2">
-                <Checkbox
-                  id={`category-${category.id}`}
-                  checked={form.categoryIds.includes(category.id)}
-                  onCheckedChange={(checked) => toggleCategory(category.id, checked === true)}
-                />
-                <Label htmlFor={`category-${category.id}`}>{category.name}</Label>
-              </div>
-            ))}
-          </div>
-          {categoriesLoaded && categories.length === 0 ? (
-            <Link href={href("/categories")} className="mt-1 inline-block text-xs font-medium underline underline-offset-4">
-              Create a category first
-            </Link>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="isFeatured"
-            checked={form.isFeatured}
-            onCheckedChange={(checked) => setForm((f) => ({ ...f, isFeatured: checked === true }))}
-          />
-          <Label htmlFor="isFeatured">Feature this product on homepage</Label>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="hideWhenOutOfStock"
-            checked={form.hideWhenOutOfStock}
-            onCheckedChange={(checked) => setForm((f) => ({ ...f, hideWhenOutOfStock: checked === true }))}
-          />
-          <Label htmlFor="hideWhenOutOfStock">Hide from the store while out of stock</Label>
-        </div>
-
-        <div>
-          <Label htmlFor="channels" className="mb-1">Live on</Label>
-          <Select value={form.channels} onValueChange={(value) => { if (isProductChannels(value)) setForm((f) => ({ ...f, channels: value })); }}>
-            <SelectTrigger id="channels" className="min-h-11 w-full" aria-describedby="channels-hint">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LIVE_ON_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p id="channels-hint" className="mt-1 text-xs text-muted-foreground">
-            POS only products never show in your online store. Stock is shared by every channel.
-          </p>
-        </div>
-      </Surface>
-
-      <Surface variant="clay" level={2} className="p-6 flex flex-col gap-5 rounded-2xl">
-        <h2 className="font-heading text-lg font-semibold">{hasOptions ? "Variants" : "Price & Stock"}</h2>
-
-        <VariantBuilder
-          drafts={drafts}
-          onDraftsChange={setDrafts}
-          matrix={matrix}
-          valuesOf={rowValues}
-          onRowsChange={changeRows}
-          images={form.images}
-          stockOf={(id) => product?.variants.find((variant) => variant.id === id) ?? null}
-          inventoryHref={href("/inventory")}
-          removalConfirmed={removalConfirmed}
-          onRemovalConfirmed={(confirmed) => setConfirmedRemoval(confirmed ? removalKey : "")}
-        />
-
-        {hasOptions ? null : (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="price" className="mb-1">Price (PKR)*</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  min={0}
-                  step={1}
-                  value={form.price}
-                  onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
-                  required
-                />
-                {priceError && <p className="text-xs text-destructive mt-1">{priceError}</p>}
-              </div>
-              <div>
-                <Label htmlFor="compareAtPrice" className="mb-1">Compare-at price (PKR)</Label>
-                <Input
-                  id="compareAtPrice"
-                  type="number"
-                  min={0}
-                  step={1}
-                  value={form.compareAtPrice}
-                  onChange={(e) => setForm((f) => ({ ...f, compareAtPrice: e.target.value }))}
-                />
-                {compareAtError && <p className="text-xs text-destructive mt-1">{compareAtError}</p>}
-                {percentOff > 0 && <p className="text-xs text-muted-foreground mt-1">Shoppers see {percentOff}% off.</p>}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="sku" className="mb-1">SKU</Label>
-                <Input id="sku" value={form.sku} onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))} maxLength={64} />
-              </div>
-              <div>
-                <Label htmlFor="barcode" className="mb-1">Barcode</Label>
-                <Input id="barcode" value={form.barcode} onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))} maxLength={64} />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="trackQuantity"
-                checked={form.trackQuantity}
-                onCheckedChange={(checked) => setForm((f) => ({ ...f, trackQuantity: checked === true }))}
-              />
-              <Label htmlFor="trackQuantity">Track quantity</Label>
-            </div>
-
-            <div>
-              <Label htmlFor="stockQuantity" className="mb-1">{isEdit ? "Stock" : "Initial stock"}</Label>
+      <SectionCard title="Basics" description="What shoppers read first.">
+        <div id="section-basics" className="flex flex-col gap-5">
+          <FormField id="title" label="Title" required error={showTitleError ? "Add a title." : null}>
+            {(aria) => (
               <Input
-                id="stockQuantity"
-                type="number"
-                min={0}
-                step={1}
-                value={form.stockQuantity}
-                onChange={(e) => setForm((f) => ({ ...f, stockQuantity: e.target.value }))}
-                readOnly={isEdit}
-                disabled={isEdit}
+                {...aria}
+                dir="auto"
+                value={form.title}
+                className="h-11 md:h-9"
+                onBlur={() => touch("title")}
+                onChange={(e) => {
+                  const title = e.target.value;
+                  setForm((f) => ({ ...f, title, slug: slugEdited ? f.slug : slugify(title) }));
+                }}
+                required
               />
-              {isEdit && <p className="text-xs text-muted-foreground mt-1">Adjust stock in Inventory.</p>}
-              {!isEdit && willShowOutOfStock(form.trackQuantity, form.stockQuantity) ? (
-                <p role="status" className="mt-1 rounded-md bg-warning/15 px-2 py-1 text-sm text-foreground">
-                  {OUT_OF_STOCK_HINT}
-                </p>
-              ) : null}
-            </div>
-          </>
-        )}
+            )}
+          </FormField>
 
-        <div>
-          <Label htmlFor="deliveryCharge" className="mb-1">Delivery charge override (PKR)</Label>
-          <Input
-            id="deliveryCharge"
-            type="number"
-            min={0}
-            step={1}
-            value={form.deliveryCharge}
-            onChange={(e) => setForm((f) => ({ ...f, deliveryCharge: e.target.value }))}
-          />
-          <p className="text-xs text-muted-foreground mt-1">Leave empty to use the store&apos;s delivery rate.</p>
+          <FormField
+            id="slug"
+            label="Web address"
+            hint={isEdit ? "Changing the title does not change the web address." : "Made from the title. You can edit it."}
+            error={published && product && form.slug !== product.slug ? "This product is published. Changing its web address changes its link, and the old link will stop working: there are no redirects yet." : null}
+          >
+            {(aria) => (
+              <Input
+                {...aria}
+                value={form.slug}
+                className="h-11 font-mono md:h-9"
+                autoCapitalize="none"
+                spellCheck={false}
+                onChange={(e) => {
+                  setSlugEdited(true);
+                  setForm((f) => ({ ...f, slug: slugify(e.target.value) }));
+                }}
+              />
+            )}
+          </FormField>
+
+          <FormField id="description" label="Description" optional hint="Plain text only. Line breaks are kept." >
+            {(aria) => (
+              <Textarea
+                {...aria}
+                dir="auto"
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                maxLength={5000}
+                rows={5}
+              />
+            )}
+          </FormField>
+
+          <FormField id="highlights" label="Highlights" optional hint={`One per line, up to ${MAX_HIGHLIGHTS}. Shown as short bullet points.`} error={highlightsError}>
+            {(aria) => (
+              <Textarea {...aria} dir="auto" value={form.highlights} onChange={(e) => setForm((f) => ({ ...f, highlights: e.target.value }))} rows={3} />
+            )}
+          </FormField>
         </div>
-      </Surface>
+      </SectionCard>
 
-      <Surface variant="clay" level={2} className="p-6 flex flex-col gap-5 rounded-2xl">
-        <h2 className="font-heading text-lg font-semibold">Media</h2>
-        <div>
-          <Label className="mb-1">Images (max {MAX_IMAGES})</Label>
-          <div className="flex gap-2 mb-2 flex-wrap">
+      <SectionCard title="Pictures and videos" description={`The first picture is the main one. Up to ${MAX_IMAGES} pictures.`}>
+        <div id="section-media" className="flex flex-col gap-5">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" aria-label="Product pictures">
             {form.images.map((img, index) => (
-              <div key={img.id} className="flex flex-col gap-1 w-24">
-                <div className="relative w-24 h-24 border border-border rounded-md overflow-hidden">
+              <li key={img.id} className="flex flex-col gap-1.5">
+                <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" className="object-cover w-full h-full" />
+                  <img src={thumbUrl(img.url, 200)} alt={`Product picture ${index + 1}`} className="size-full object-cover" loading="lazy" decoding="async" />
                   <Button
                     type="button"
-                    variant="destructive"
+                    variant="outline"
                     size="icon"
-                    aria-label="Remove image"
-                    className="absolute top-1 right-1 rounded-full size-5 shadow-sm"
+                    aria-label={`Remove picture ${index + 1}`}
+                    className="absolute right-1.5 top-1.5 size-11 rounded-full bg-background/90 md:size-8"
                     onClick={() => removeImage(img.id)}
                   >
-                    <X className="size-3" />
+                    <X aria-hidden="true" />
                   </Button>
-                  {index === 0 ? (
-                    <span className="absolute bottom-1 left-1 rounded bg-background/90 px-1 text-[10px] font-medium">Primary</span>
-                  ) : null}
+                  {index === 0 ? <span className="absolute bottom-1.5 left-1.5 rounded-md bg-background/95 px-1.5 py-0.5 text-xs font-medium">Main picture</span> : null}
                 </div>
                 <div className="flex items-center justify-between">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Move image earlier"
-                    className="size-6"
-                    disabled={index === 0}
-                    onClick={() => moveImage(index, index - 1)}
-                  >
-                    <ArrowLeft className="size-3" />
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Move picture ${index + 1} earlier`} className="size-11 md:size-8" disabled={index === 0} onClick={() => moveImage(index, index - 1)}>
+                    <ArrowLeft aria-hidden="true" />
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Set as primary image"
-                    className="size-6"
-                    disabled={index === 0}
-                    onClick={() => moveImage(index, 0)}
-                  >
-                    <Star className="size-3" />
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Make picture ${index + 1} the main picture`} className="size-11 md:size-8" disabled={index === 0} onClick={() => moveImage(index, 0)}>
+                    <Star aria-hidden="true" />
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Move image later"
-                    className="size-6"
-                    disabled={index === form.images.length - 1}
-                    onClick={() => moveImage(index, index + 1)}
-                  >
-                    <ArrowRight className="size-3" />
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Move picture ${index + 1} later`} className="size-11 md:size-8" disabled={index === form.images.length - 1} onClick={() => moveImage(index, index + 1)}>
+                    <ArrowRight aria-hidden="true" />
                   </Button>
                 </div>
-              </div>
+              </li>
             ))}
-            {form.images.length < MAX_IMAGES && (
-              <label className="w-24 h-24 border border-dashed border-border bg-card rounded-md flex items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
-                <span className="text-2xl text-muted-foreground">+</span>
-                <input type="file" multiple accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-              </label>
+            {form.images.length < MAX_IMAGES ? (
+              <li>
+                <label className="focus-within:ring-3 focus-within:ring-ring/50 flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-input bg-card text-sm text-muted-foreground transition-colors hover:bg-muted/50">
+                  <ImagePlus className="size-6" aria-hidden="true" />
+                  <span className="font-medium">{uploading ? "Uploading…" : "Add pictures"}</span>
+                  <input type="file" multiple accept="image/*" className="sr-only" aria-label="Add product pictures" onChange={handleImageUpload} disabled={uploading} />
+                </label>
+              </li>
+            ) : null}
+          </ul>
+          <ProductVideos
+            videos={form.videos}
+            alt={form.title}
+            onChange={(update) => setForm((f) => ({ ...f, videos: update(f.videos) }))}
+            onBusyChange={setUploadingVideo}
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Price" description={hasOptions ? "The price of each version is set in the variants table below." : "What shoppers pay, in whole rupees."}>
+        <div id="section-pricing" className="flex flex-col gap-5">
+          {hasOptions ? null : (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <FormField id="price" label="Price" required error={priceError ?? (showPriceMissing ? "Enter a price." : null)}>
+                {(aria) => (
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true">Rs.</span>
+                    <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.price} className={moneyInput} onBlur={() => touch("price")} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} required />
+                  </div>
+                )}
+              </FormField>
+              <FormField id="compareAtPrice" label="Compare-at price" optional error={compareAtError} hint={percentOff > 0 ? `Shoppers see ${percentOff}% off.` : "The old price, crossed out. Must be higher than the price."}>
+                {(aria) => (
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true">Rs.</span>
+                    <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.compareAtPrice} className={moneyInput} onChange={(e) => setForm((f) => ({ ...f, compareAtPrice: e.target.value }))} />
+                  </div>
+                )}
+              </FormField>
+            </div>
+          )}
+          <FormField id="deliveryCharge" label="Delivery charge for this product" optional hint="Leave empty to use your store's delivery rate.">
+            {(aria) => (
+              <div className="relative sm:max-w-xs">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true">Rs.</span>
+                <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.deliveryCharge} className={moneyInput} onChange={(e) => setForm((f) => ({ ...f, deliveryCharge: e.target.value }))} />
+              </div>
             )}
+          </FormField>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Variants" description="Sizes, colours or any other versions of this product.">
+        <div id="section-variants">
+          <VariantBuilder
+            drafts={drafts}
+            onDraftsChange={setDrafts}
+            matrix={matrix}
+            valuesOf={rowValues}
+            onRowsChange={changeRows}
+            images={form.images}
+            stockOf={(id) => product?.variants.find((variant) => variant.id === id) ?? null}
+            inventoryHref={href("/inventory")}
+            removalConfirmed={removalConfirmed}
+            onRemovalConfirmed={(confirmed) => setConfirmedRemoval(confirmed ? removalKey : "")}
+          />
+        </div>
+      </SectionCard>
+
+      {hasOptions ? null : (
+        <SectionCard title="Stock" description="How many you have, and how to find them.">
+          <div id="section-inventory" className="flex flex-col gap-5">
+            <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+              <Checkbox id="trackQuantity" checked={form.trackQuantity} onCheckedChange={(checked) => setForm((f) => ({ ...f, trackQuantity: checked === true }))} />
+              Count how many I have
+            </label>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <FormField
+                id="stockQuantity"
+                label={isEdit ? "In stock now" : "Starting stock"}
+                hint={isEdit ? "To change it, use Adjust stock in Inventory, so every change is on record." : undefined}
+              >
+                {(aria) => (
+                  <Input {...aria} type="number" inputMode="numeric" min={0} step={1} value={form.stockQuantity} className="h-11 tabular-nums md:h-9" onChange={(e) => setForm((f) => ({ ...f, stockQuantity: e.target.value }))} readOnly={isEdit} disabled={isEdit} />
+                )}
+              </FormField>
+              {isEdit ? (
+                <div className="flex items-end">
+                  <Button variant="outline" className="h-11 md:h-9" render={<Link href={href("/inventory")} />}>Adjust stock in Inventory</Button>
+                </div>
+              ) : null}
+              <FormField id="sku" label="SKU" optional hint="Your own code for this product.">
+                {(aria) => <Input {...aria} value={form.sku} className="h-11 md:h-9" onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))} maxLength={64} />}
+              </FormField>
+              <FormField id="barcode" label="Barcode" optional hint="Scanned at the counter.">
+                {(aria) => <Input {...aria} inputMode="numeric" value={form.barcode} className="h-11 md:h-9" onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))} maxLength={64} />}
+              </FormField>
+            </div>
+            {!isEdit && willShowOutOfStock(form.trackQuantity, form.stockQuantity) ? (
+              <p role="status" className="rounded-lg bg-warning/15 px-3 py-2 text-sm text-foreground">{OUT_OF_STOCK_HINT}</p>
+            ) : null}
+          </div>
+        </SectionCard>
+      )}
+
+      <SectionCard title="Where it is sold" description="One stock count serves every place you sell.">
+        <fieldset id="section-channel" className="flex flex-col gap-2">
+          <legend className="sr-only">Where this product is sold</legend>
+          {LIVE_ON_OPTIONS.map((option) => {
+            const checked = form.channels === option.value;
+            return (
+              <label
+                key={option.value}
+                className={
+                  "flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors focus-within:ring-3 focus-within:ring-ring/50 " +
+                  (checked ? "border-primary-ink bg-primary/10" : "border-border hover:bg-muted/50")
+                }
+              >
+                <input
+                  type="radio"
+                  name="channels"
+                  value={option.value}
+                  checked={checked}
+                  onChange={() => {
+                    if (isProductChannels(option.value)) setForm((f) => ({ ...f, channels: option.value }));
+                  }}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={
+                    "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border " +
+                    (checked ? "border-primary-ink" : "border-input")
+                  }
+                >
+                  {checked ? <span className="size-2.5 rounded-full bg-primary-ink" /> : null}
+                </span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    {option.value !== "pos" ? <Globe className="size-4" aria-hidden="true" /> : null}
+                    {option.value !== "online" ? <Store className="size-4" aria-hidden="true" /> : null}
+                    {option.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{option.hint}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      </SectionCard>
+
+      <SectionCard title="Search engine listing" description="How this product looks in Google. Leave empty to use the title and description.">
+        <div id="section-seo">
+          <ProductSeo
+            values={{ seoTitle: form.seoTitle, seoDescription: form.seoDescription, seoImage: form.seoImage }}
+            title={form.title}
+            description={form.description}
+            slug={form.slug}
+            images={form.images}
+            onChange={(change) => setForm((f) => ({ ...f, ...change }))}
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Organise" description="Categories help shoppers find it. They also decide where it appears in your store.">
+        <div id="section-organise" className="flex flex-col gap-5">
+          <fieldset className="flex flex-col gap-2" aria-describedby="categories-hint">
+            <legend className="mb-1 flex items-center gap-1.5 text-sm font-medium">Categories <span aria-hidden="true" className="text-destructive">*</span></legend>
+            {categoriesFailed ? (
+              <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm">
+                <span>Could not load your categories.</span>
+                <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => setCategoriesTry((n) => n + 1)}>
+                  <RefreshCcw aria-hidden="true" /> Try again
+                </Button>
+              </div>
+            ) : !categoriesLoaded ? (
+              <div role="status" aria-busy="true" className="flex flex-wrap gap-2">
+                <span className="sr-only">Loading categories…</span>
+                {[28, 36, 24, 32].map((width) => (
+                  <Skeleton key={width} className="h-11 rounded-full md:h-9" style={{ width: `${width * 4}px` }} />
+                ))}
+              </div>
+            ) : categories.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                You have no categories yet.{" "}
+                <Link href={href("/categories")} className="font-medium text-primary-ink underline underline-offset-4">Create a category first</Link>
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {categories.map((category) => {
+                  const checked = form.categoryIds.includes(category.id);
+                  return (
+                    <label
+                      key={category.id}
+                      className={
+                        "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 md:min-h-9 " +
+                        (checked ? "border-primary-ink bg-primary/10 font-medium" : "border-border hover:bg-muted/50")
+                      }
+                    >
+                      <Checkbox
+                        id={`category-${category.id}`}
+                        checked={checked}
+                        onCheckedChange={(next) => {
+                          touch("categories");
+                          toggleCategory(category.id, next === true);
+                        }}
+                      />
+                      <span dir="auto">{category.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            <p id="categories-hint" className="text-xs text-muted-foreground">Choose at least one.</p>
+            {showCategoryError ? <p role="alert" className="text-xs font-medium text-destructive">Choose at least one category.</p> : null}
+          </fieldset>
+
+          <div className="flex flex-col">
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <Checkbox id="isFeatured" checked={form.isFeatured} onCheckedChange={(checked) => setForm((f) => ({ ...f, isFeatured: checked === true }))} />
+              Show this product on the home page
+            </label>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <Checkbox id="hideWhenOutOfStock" checked={form.hideWhenOutOfStock} onCheckedChange={(checked) => setForm((f) => ({ ...f, hideWhenOutOfStock: checked === true }))} />
+              Hide it from the store while it is out of stock
+            </label>
           </div>
         </div>
-        <ProductVideos
-          videos={form.videos}
-          alt={form.title}
-          onChange={(update) => setForm((f) => ({ ...f, videos: update(f.videos) }))}
-          onBusyChange={setUploadingVideo}
-        />
-      </Surface>
+      </SectionCard>
 
-      <Surface variant="clay" level={2} className="p-6 flex flex-col gap-5 rounded-2xl">
-        <h2 className="font-heading text-lg font-semibold">Search engine listing</h2>
-        <ProductSeo
-          values={{ seoTitle: form.seoTitle, seoDescription: form.seoDescription, seoImage: form.seoImage }}
-          title={form.title}
-          description={form.description}
-          slug={form.slug}
-          images={form.images}
-          onChange={(change) => setForm((f) => ({ ...f, ...change }))}
-        />
-      </Surface>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="clay" disabled={saving || uploading || uploadingVideo || isInvalid}>
-          {saving ? "Saving..." : isEdit ? "Save changes" : "Create product"}
-        </Button>
+      <SaveBar
+        dirty={dirty}
+        saving={saving}
+        saveLabel={isEdit ? "Save changes" : "Create product"}
+        savingLabel="Saving…"
+        disabledReason={dirty || !isEdit ? disabledReason : null}
+        onDiscard={discard}
+        savedAt={savedOnce}
+      >
         {product ? (
           <>
-            <Button type="button" variant="clay-soft" disabled={saving || publishing || (Boolean(product.takedown) && !published)} onClick={togglePublished}>
-              {publishing ? "Working..." : published ? "Unpublish" : "Publish"}
+            <StatusBadge status={published ? "published" : "draft"} />
+            <Button type="button" variant="outline" className="h-11 md:h-9" disabled={saving || publishing || (Boolean(product.takedown) && !published)} onClick={togglePublished} title="Publishing uses the last saved version.">
+              {published ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              {publishing ? "Working…" : published ? "Unpublish" : "Publish"}
             </Button>
             {product.isDemo ? null : (
-              <Button type="button" variant="clay-soft" disabled={saving || duplicating || Boolean(product.takedown)} onClick={duplicate}>
-                {duplicating ? "Working..." : "Duplicate"}
+              <Button type="button" variant="outline" className="h-11 md:h-9" disabled={saving || duplicating || Boolean(product.takedown)} onClick={duplicate}>
+                <Copy aria-hidden="true" /> {duplicating ? "Working…" : "Duplicate"}
               </Button>
             )}
-            <StatusBadge status={published ? "published" : "draft"} />
-            <span className="text-xs text-muted-foreground">Publishing uses the last saved version.</span>
           </>
         ) : null}
-      </div>
+      </SaveBar>
     </form>
   );
 }

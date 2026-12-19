@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { THEME_APPEARANCE } from "@markaz/contracts/theme-config";
+import { STORE_FONT_PAIRINGS, THEME_FONT_PAIRINGS } from "@markaz/contracts/store-fonts";
 import { parseThemeTokenCss, themeTokenProblems } from "@markaz/contracts/theme-tokens";
 import { getThemeEntry, listInstalledThemes, THEME_SLUGS } from "@markaz/platform-kit/themes";
 import { mockFixturesProblems } from "../src/transport/fixtures-schema";
@@ -81,7 +82,12 @@ check("only the active theme's stylesheet: a theme's own CSS import is replaced,
 });
 
 check("the store pages never use the platform's next-themes (the theme scope owns the mode) and there is no public demo route", () => {
-  assert.equal(/AppProviders|next-themes/.test(text("apps", "storefront", "app", "layout.tsx")), false);
+  // Sprint 15 phase 3: the stores and the system pages have root layouts of their own; no app/layout.tsx may wrap them again.
+  assert.equal(existsSync(join(root, "apps", "storefront", "app", "layout.tsx")), false);
+  for (const parts of [["app", "(store)", "layout.tsx"], ["app", "(system)", "layout.tsx"], ["app", "(store)", "tenant", "[tenantKey]", "layout.tsx"], ["components", "shared", "store-root.tsx"]]) {
+    // The import or the element, not a comment that mentions the name.
+    assert.equal(/from ["'](next-themes|@\/context\/app-providers)["']|<AppProviders/.test(text("apps", "storefront", ...parts)), false, parts.join("/"));
+  }
   assert.equal(existsSync(join(root, "apps", "storefront", "app", "(store)", "demo")), false);
 });
 
@@ -119,6 +125,32 @@ check("THEME_APPEARANCE has every installed theme, and only manifest themes (a t
   for (const slug of appearance) {
     assert.ok(THEME_SLUGS.includes(slug as never), slug + " is in THEME_APPEARANCE but not in the manifest");
     assert.notEqual(getThemeEntry(slug)?.status, "archived", slug + " is archived");
+  }
+});
+
+// S15 phase 10: the storefront font pairings. The manifest's `fontPairings` and contracts' THEME_FONT_PAIRINGS say the same, for every installed theme; each
+// theme really reads the two variables a pairing sets (its token file feeds them into --font-heading and --font-sans), so a pairing can never silently do nothing.
+check("every installed theme offers font pairings: the manifest list equals THEME_FONT_PAIRINGS, default first, every id known, 4 or 5 in all", () => {
+  for (const slug of installed) {
+    const manifest = getThemeEntry(slug)?.fontPairings;
+    const setup = THEME_FONT_PAIRINGS[slug];
+    assert.ok(manifest && setup, slug + " has no font pairings");
+    assert.deepEqual([...manifest], [...setup.offers], slug + ": the manifest's fontPairings and THEME_FONT_PAIRINGS differ");
+    assert.equal(manifest[0], "default", slug + ": default must come first");
+    assert.ok(manifest.length >= 4 && manifest.length <= 5, slug + " offers " + manifest.length + " pairings (4 or 5)");
+    assert.equal(new Set(manifest).size, manifest.length, slug + " lists a pairing twice");
+    for (const id of manifest.slice(1)) assert.ok(Object.prototype.hasOwnProperty.call(STORE_FONT_PAIRINGS, id), slug + ": unknown pairing " + id);
+  }
+  for (const slug of Object.keys(THEME_FONT_PAIRINGS)) assert.ok(installed.includes(slug), slug + " has pairings but is not an installed theme");
+});
+
+check("each theme's token file reads the two font variables its pairings set (heading into --font-heading, text into --font-sans)", () => {
+  for (const slug of installed) {
+    const setup = THEME_FONT_PAIRINGS[slug]!;
+    const tokens = text("themes", slug, "src", "styles", "tokens.css");
+    for (const [role, slot] of [["--font-heading", setup.slots.heading], ["--font-sans", setup.slots.text]] as const) {
+      assert.match(tokens, new RegExp(escape(role) + ":\\s*var\\(" + escape(slot) + "\\b"), slug + ": " + role + " does not read " + slot);
+    }
   }
 });
 

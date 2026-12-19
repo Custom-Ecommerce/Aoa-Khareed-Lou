@@ -82,7 +82,7 @@ function CountTile({ status, count, active, onSelect }: { status: SyncStatusValu
       aria-pressed={active}
       onClick={onSelect}
       className={cn(
-        "flex flex-col gap-1 rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+        "flex flex-col gap-1 rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-primary-ink/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
         active && "ring-2 ring-ring",
       )}
     >
@@ -112,11 +112,11 @@ function Summary({ outbox, loading, onRefresh }: { outbox: AdminSyncOutbox; load
       <CardContent>
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Oldest pending event</dt>
+            <dt className="text-sm text-muted-foreground">Oldest pending event</dt>
             <dd className="text-sm">{outbox.oldestPendingAt ? formatRelative(outbox.oldestPendingAt) : "None waiting"}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Last event sent</dt>
+            <dt className="text-sm text-muted-foreground">Last event sent</dt>
             <dd className="text-sm">{outbox.lastSentAt ? formatRelative(outbox.lastSentAt) : "Nothing sent yet"}</dd>
           </div>
         </dl>
@@ -159,9 +159,9 @@ export function SyncView() {
   }, [data]);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sync</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sync</h1>
         <p className="text-sm text-muted-foreground">Delivery of platform changes to the seller side. Dead letters are events that could not be delivered.</p>
       </div>
 
@@ -176,11 +176,12 @@ export function SyncView() {
         </>
       ) : loading ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading outbox health">
-          <Skeleton className="h-36" />
+          {/* Sprint 15 phase 9 (D2): the heights of the health card and the count tiles, so nothing moves when they arrive (layout shift 0.063 before). */}
+          <Skeleton className="h-56 sm:h-44" />
           <div className="grid gap-3 sm:grid-cols-3">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
         </div>
       ) : null}

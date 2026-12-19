@@ -116,6 +116,8 @@ test('the public record carries the validated config with the defaults filled in
     announcementText: null, announcementEnabled: true, showFeatured: true, showCategories: true, showReviews: true, showBlog: true, colorMode: 'light', accentPreset: 'default',
     // S11-B9a: the phone hero picture and the About switch.
     heroImageMobileUrl: null, showAbout: true,
+    // S15 phase 10: the font pairing; a store that never chose keeps the theme's own fonts.
+    fontPairing: 'default',
   });
   const set = await toStorefrontStoreDto({ _id: STORE, slug: 'zara', name: 'Zara', storefront: { themeConfig: { primaryColor: '#abc', heroTitle: 'Eid', heroImage: HERO, showBlog: false } } });
   assert.equal(set.themeConfig!.primaryColor, '#aabbcc');

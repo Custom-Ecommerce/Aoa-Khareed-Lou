@@ -120,6 +120,8 @@ export default function DashboardEarningsPage() {
   const [type, setType] = useState<EntryTypeValue | "">("");
   const [data, setData] = useState<EarningsData | null>(null);
   const [rates, setRates] = useState<CommissionRates | null>(null);
+  // The rates are asked once, apart from the figures; the figures wait for the answer (or its failure) so the cards below never move when it lands.
+  const [ratesSettled, setRatesSettled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -160,7 +162,10 @@ export default function DashboardEarningsPage() {
         const read = readCommissionRates(body);
         if (!cancelled && read !== null) setRates(read);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setRatesSettled(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -189,9 +194,9 @@ export default function DashboardEarningsPage() {
         }
       }}
     >
-      <TabsList className="max-w-full overflow-x-auto">
+      <TabsList className="max-w-full overflow-x-auto" aria-label="Period">
         {EARNINGS_PERIODS.map((value) => (
-          <TabsTrigger key={value} value={value}>
+          <TabsTrigger key={value} value={value} className="min-h-11 md:min-h-8">
             {PERIOD_LABELS[value]}
           </TabsTrigger>
         ))}
@@ -200,8 +205,8 @@ export default function DashboardEarningsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-8">
-      <PageHeader title="Earnings" description="What your store sold, the commission, and what the platform pays out to you" className="mb-0">
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Earnings" description="What your store sold, the commission, and what the platform pays out to you">
         {periodSelector}
       </PageHeader>
 
@@ -209,11 +214,11 @@ export default function DashboardEarningsPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="earnings-from">First day</Label>
-            <Input id="earnings-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+            <Input id="earnings-from" type="date" className="h-11 md:h-9" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="earnings-to">Last day</Label>
-            <Input id="earnings-to" type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+            <Input id="earnings-to" type="date" className="h-11 md:h-9" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
           </div>
           {rangeProblem !== null ? <p className="text-sm text-muted-foreground">{rangeProblem}</p> : null}
         </div>
@@ -221,7 +226,7 @@ export default function DashboardEarningsPage() {
 
       {errorMessage !== null ? (
         <ErrorState message={errorMessage} onRetry={retry} />
-      ) : data === null ? (
+      ) : data === null || !ratesSettled ? (
         rangeProblem === null ? <LoadingState variant="skeleton" /> : null
       ) : everythingEmpty ? (
         <EmptyState
@@ -266,11 +271,23 @@ export default function DashboardEarningsPage() {
             <MetricTile label="Paid out so far" value={formatPkr(data.allTime.totalPaidOut)} icon={Banknote} />
           </div>
 
+          {/* The rates are the platform's real settings for this store (read from the commission endpoint), never a number typed into this page. */}
+          {rates !== null ? (
+            <SectionCard title="How commission works" description="The rates that apply to your store now">
+              <div className="flex flex-col gap-2 text-sm" data-slot="commission-explainer">
+                <p>{commissionRatesText(rates)}</p>
+                <p className="text-muted-foreground">Commission is a share of the order value. Every row in the ledger shows the rate it was charged at. With cash on delivery the customer pays the courier. Card money is collected by the platform and paid out to you after commission.</p>
+              </div>
+            </SectionCard>
+          ) : null}
+
           <SectionCard title="Ledger" description="Every sale and commission entry of this period" noPadding>
             <DataTable
               data={data.entries.docs}
               columns={entryColumns}
               keyExtractor={(entry) => entry.id}
+              stickyHeader
+              caption="Ledger entries"
               filterChips={[{ label: "All", value: "" }, ...ENTRY_TYPES.map((value) => ({ label: ENTRY_TYPE_LABELS[value], value }))]}
               activeFilter={type}
               onFilterChange={(value) => {
@@ -290,10 +307,10 @@ export default function DashboardEarningsPage() {
                   Page {data.entries.page} of {data.entries.totalPages} ({data.entries.totalDocs} entries)
                 </span>
                 <div className="flex gap-2">
-                  <Button variant="clay-soft" size="sm" disabled={loading || data.entries.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+                  <Button variant="outline" className="h-11 md:h-9" disabled={loading || data.entries.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
                     Previous
                   </Button>
-                  <Button variant="clay-soft" size="sm" disabled={loading || data.entries.page >= data.entries.totalPages} onClick={() => setPage((current) => current + 1)}>
+                  <Button variant="outline" className="h-11 md:h-9" disabled={loading || data.entries.page >= data.entries.totalPages} onClick={() => setPage((current) => current + 1)}>
                     Next
                   </Button>
                 </div>
@@ -307,7 +324,7 @@ export default function DashboardEarningsPage() {
                 <EmptyState title="No payouts yet" description="Your first payout appears here once the platform sends your earnings." />
               </div>
             ) : (
-              <DataTable data={data.payouts} columns={payoutColumns} keyExtractor={(payout) => payout.id} />
+              <DataTable data={data.payouts} columns={payoutColumns} keyExtractor={(payout) => payout.id} caption="Payouts" />
             )}
           </SectionCard>
         </>

@@ -1,0 +1,7 @@
+/* For the seller portal and the admin console: the Tailwind mapping, the three accents, and claude as the default when <html> has no data-theme. */
+@import "./base.css";
+@import "./index.css";
+@import "./default.css";
+@import "./fonts.css";
+@import "./fonts-default.css";
+@import "./motion.css";

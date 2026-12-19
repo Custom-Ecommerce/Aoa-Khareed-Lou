@@ -21,6 +21,8 @@ interface InventoryRow {
   isPublished?: boolean | null;
   isDemo?: boolean | null;
   variants: VariantRow[];
+  /** The gallery, populated to { url } (the first picture is the main one). A picture deleted since then is dropped by populate. */
+  media?: Array<{ url?: string | null } | null> | null;
 }
 
 function toInventoryProduct(row: InventoryRow): InventoryProduct {
@@ -30,6 +32,8 @@ function toInventoryProduct(row: InventoryRow): InventoryProduct {
     title: row.title,
     status: row.isPublished ? 'published' : 'draft',
     isDemo: row.isDemo === true,
+    // Sprint 15 phase 8: the main picture, the same one the product list shows. A variant's own picture never replaces it. Null when there is none.
+    imageUrl: row.media?.find((picture) => typeof picture?.url === 'string' && picture.url !== '')?.url ?? null,
     stockStatus: productAvailability(variants.map(variantAvailability)),
     variants: variants.map((variant) => ({
       id: String(variant._id),
@@ -63,7 +67,8 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     const [rows, totalDocs] = await Promise.all([
       Product.find(filter)
-        .select('title isPublished isDemo variants')
+        .select('title isPublished isDemo variants media')
+        .populate({ path: 'media', select: 'url' })
         .sort({ title: 1, _id: 1 })
         .skip((page - 1) * limit)
         .limit(limit)

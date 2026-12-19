@@ -1,0 +1,70 @@
+/* Sprint 15 phase 7 part D: the product film and its step list, for every website theme. Tokens only; the theme changes the frame (edge, corner, depth) and nothing else. */
+
+.cx-film-section { padding-block: var(--cx-section); background: var(--background); color: var(--foreground); }
+.cx-film { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
+.cx-film-head { display: grid; gap: 0.75rem; max-width: 48rem; }
+.cx-film-stage { display: grid; gap: 0.75rem; }
+
+/* The seat of the film: a fixed 16:9 box (the aspect ratio is also set inline), so the poster and the film take the same room and nothing moves. */
+.cx-film-frame { position: relative; overflow: hidden; width: 100%; background: var(--foreground); border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent); border-radius: 0.75rem; }
+.cx-film-poster, .cx-film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cx-film-poster[data-hidden="true"] { visibility: hidden; }
+.cx-film-label {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cx-film-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 2.75rem; }
+.cx-film-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--card-foreground);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cx-film-button:hover { background: color-mix(in oklch, var(--card) 88%, var(--foreground)); }
+.cx-film-button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.cx-film-button svg { width: 1.125rem; height: 1.125rem; }
+
+@media (max-width: 30rem) { .cx-film-button { flex: 1 1 auto; justify-content: center; padding-inline: 0.75rem; font-size: 0.9375rem; } }
+
+/* The same story as pictures and words. Hidden while the film is offered; shown with no script, with less motion (the device's or the visitor's own choice) or on a
+   data-saving connection (the player sets data-film-still on <html>). */
+.cx-film-board { display: none; gap: 1rem; }
+@media (prefers-reduced-motion: reduce) { .cx-film-board { display: grid; } .cx-film-controls { display: none; } }
+:root[data-motion="reduced"] .cx-film-board, :root[data-film-still] .cx-film-board { display: grid; }
+:root[data-motion="full"]:not([data-film-still]) .cx-film-board { display: none; }
+:root[data-film-still] .cx-film-controls { display: none; }
+:root[data-motion="full"]:not([data-film-still]) .cx-film-controls { display: flex; }
+.cx-film-board-title { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.cx-film-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.cx-film-step { display: grid; gap: 0.5rem; align-content: start; padding: 0.75rem; border-radius: 0.75rem; background: var(--card); color: var(--card-foreground); border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent); }
+.cx-film-step img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0.5rem; background: var(--muted); }
+.cx-film-step-title { margin: 0; font-weight: 700; }
+.cx-film-step-text { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--muted-foreground); }
+.cx-film-note { margin: 0; font-size: 1rem; color: var(--muted-foreground); }
+
+/* Themes: only the frame. */
+[data-site="dusk"] .cx-film-frame, [data-site="dusk"] .cx-film-step { border-radius: 1.25rem; }
+[data-site="dusk"] .cx-film-section { background: linear-gradient(180deg, var(--background), color-mix(in oklch, var(--primary) 5%, var(--background))); }
+[data-site="editorial"] .cx-film-frame, [data-site="editorial"] .cx-film-step, [data-site="editorial"] .cx-film-step img { border-radius: 0; }
+[data-site="editorial"] .cx-film-frame { border: 1px solid var(--foreground); }
+[data-site="editorial"] .cx-film-step { border: 0; border-top: 2px solid var(--foreground); padding-inline: 0; background: transparent; }
+[data-site="playful"] .cx-film-frame { border: 3px solid var(--foreground); border-radius: 1.5rem; box-shadow: 8px 8px 0 0 var(--foreground); }
+[data-site="playful"] .cx-film-step { border: 3px solid var(--foreground); border-radius: 1.25rem; box-shadow: 5px 5px 0 0 var(--foreground); }
+[data-site="playful"] .cx-film-button { border: 3px solid var(--foreground); }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listFailedEmails, retryFailedEmails } from "@/lib/api/client";
 import { formatRelative } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
@@ -34,14 +35,20 @@ export function FailedEmailsSection() {
   return (
     <section aria-label="Failed emails" className="flex flex-col gap-3" data-slot="failed-emails">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-heading text-lg font-semibold">Failed emails</h3>
+        <h2 className="font-heading text-lg font-semibold">Failed emails</h2>
         {rows.length > 0 ? (
           <Button className="min-h-11 w-full sm:w-auto" variant="outline" disabled={busy} onClick={() => void retry(failedEmailIds(rows))}>
             Retry {rows.length > 100 ? 100 : rows.length} {rows.length === 1 ? "email" : "emails"}
           </Button>
         ) : null}
       </div>
-      {loading && !data ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {loading && !data ? (
+        <div role="status" className="flex flex-col gap-2">
+          <span className="sr-only">Loading failed emails…</span>
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-2/3" />
+        </div>
+      ) : null}
       {data && rows.length === 0 ? <Card className="p-4 text-sm text-muted-foreground">No failed emails.</Card> : null}
       <ul className="flex flex-col gap-2">
         {rows.map((row) => (

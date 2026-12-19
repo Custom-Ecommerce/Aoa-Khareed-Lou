@@ -5,9 +5,11 @@
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./brand": "./src/brand.ts",
     "./checkout": "./src/checkout.ts",
     "./store-settings": "./src/store-settings.ts",
     "./theme-config": "./src/theme-config.ts",
+    "./store-fonts": "./src/store-fonts.ts",
     "./theme-tokens": "./src/theme-tokens.ts",
     "./tax": "./src/tax.ts",
     "./team": "./src/team.ts",
@@ -28,12 +30,17 @@
     "./subscription-payments": "./src/subscription-payments.ts",
     "./support": "./src/support.ts",
     "./platform-banner": "./src/platform-banner.ts",
+    "./plans": "./src/plans.ts",
     "./sales-channel": "./src/sales-channel.ts",
-    "./pos": "./src/pos.ts"
+    "./pos": "./src/pos.ts",
+    "./claim-rules": "./src/claim-rules.ts",
+    "./site-content": "./src/site-content.ts",
+    "./site-content-seed": "./src/site-content-seed.ts"
   },
   "scripts": {
     "build": "tsc",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "build:store-fonts": "node --import tsx scripts/build-store-fonts.mjs",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {

@@ -40,6 +40,62 @@ const storefrontBannerSchema = new Schema(
   { _id: false },
 );
 
+/**
+ * Sprint 15a: the platform look. `theme` is one of the ids in @markaz/design-tokens (the admin backend checks the whitelist before every write; the
+ * seller backend falls back to the default for anything else). Missing means the default, claude. A removed id stored before (amber-minimal) is read as its replacement (LEGACY_THEME_IDS).
+ */
+const platformLookSchema = new Schema(
+  {
+    theme: { type: String, maxlength: 32 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
+/**
+ * Sprint 15 phase 5: the platform's default font pairing, one of the ids in @markaz/design-tokens (checked by the admin backend before every write; anything
+ * else reads as its replacement, classic as playfair and editorial as lora, or as the default, playfair). Its own field, not inside `platform`: a theme save replaces that whole object.
+ */
+const platformFontSchema = new Schema(
+  {
+    font: { type: String, maxlength: 32 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
+/**
+ * Sprint 15 phase 7: the marketing website's theme (dusk, editorial or playful), one of the ids in @markaz/design-tokens (checked by the admin backend before
+ * every write; anything else reads as the default, dusk). Its own field, like the font: a save of one never replaces another.
+ */
+const websiteThemeSchema = new Schema(
+  {
+    theme: { type: String, maxlength: 32 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
+/**
+ * Sprint 15 phase 7B: the platform's name (default AoaKhareedLou; contracts/src/brand.ts), checked by the admin backend before every write (2 to 40 characters,
+ * plain text). Its own field, like the font: a save of one never replaces another. A missing or invalid value reads as the default.
+ */
+const platformNameSchema = new Schema(
+  {
+    name: { type: String, maxlength: 80 },
+    /** The admin account that saved it last, and when. Never sent to a browser. */
+    updatedBy: { type: String },
+    updatedAt: { type: String },
+  },
+  { _id: false },
+);
+
 const platformSettingsSchema = new Schema(
   {
     globalType: { type: String, required: true },
@@ -71,6 +127,10 @@ const platformSettingsSchema = new Schema(
     minSellerAppVersion: { type: String, maxlength: 32 },
     minAdminAppVersion: { type: String, maxlength: 32 },
     storefrontBanner: { type: storefrontBannerSchema, default: undefined },
+    platform: { type: platformLookSchema, default: undefined },
+    platformFont: { type: platformFontSchema, default: undefined },
+    websiteTheme: { type: websiteThemeSchema, default: undefined },
+    platformName: { type: platformNameSchema, default: undefined },
   },
   { timestamps: true, collection: 'globals' },
 );

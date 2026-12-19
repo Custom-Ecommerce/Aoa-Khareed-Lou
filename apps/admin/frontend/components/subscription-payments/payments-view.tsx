@@ -1,5 +1,6 @@
 "use client";
 
+import { SUBSCRIPTION_PAGES, SubNav } from "@/components/shared/sub-nav";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -68,13 +69,15 @@ export function PaymentsView() {
   }, [data]);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Subscription payments</h2>
+        <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Subscription payments</h1>
         <p className="text-sm text-muted-foreground">
           Sellers pay for their plan by bank, JazzCash or Easypaisa and tell us here. Check the money, then confirm. {data ? data.pendingCount + " to check." : ""}
         </p>
       </div>
+
+      <SubNav label="Subscriptions" items={SUBSCRIPTION_PAGES} />
 
       <div className="flex flex-col gap-3 sm:flex-row" role="search">
         <Select aria-label="Filter by status" className="sm:w-64" value={state.status} onChange={(event) => go({ status: event.target.value as PaymentListState["status"], page: 1 })}>
@@ -168,7 +171,7 @@ function PaymentCard({ payment, onAction }: { payment: AdminPayment; onAction: (
             <dt className="text-xs text-muted-foreground">Receipt</dt>
             <dd className="break-all">
               {proof !== null ? (
-                <a href={proof} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
+                <a href={proof} target="_blank" rel="noopener noreferrer" className="text-primary-ink underline-offset-4 hover:underline">
                   {payment.proofUrl}
                 </a>
               ) : (
