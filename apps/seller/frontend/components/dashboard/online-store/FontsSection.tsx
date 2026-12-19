@@ -112,13 +112,20 @@ export function FontsSection({
     if (deviceFont) changeLook({ fontFamily: "theme" });
   };
 
+  // The button goes away once the theme default is chosen, so the keyboard focus moves to the card it just chose instead of being lost.
+  const chooseDefault = () => {
+    choose("default");
+    document.getElementById("font-pairing-default")?.focus();
+  };
+
   return (
     <SectionCard
       title="Fonts"
       description={"The heading and text fonts of your store, chosen to suit " + themeName + ". Every choice keeps the same colours and stays readable."}
       headerAction={
-        selected !== "default" ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => choose("default")}>
+        // Also offered when the theme does not have the chosen pairing: the default card already shows as chosen then, so this is how a seller settles on it.
+        draft.fontPairing !== "default" ? (
+          <Button type="button" variant="outline" className="min-h-11" onClick={chooseDefault}>
             Use theme default
           </Button>
         ) : null

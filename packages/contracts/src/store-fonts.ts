@@ -33,11 +33,11 @@ export interface StoreFontFamily {
   generic: 'sans-serif' | 'serif';
   files: readonly StoreFontFile[];
   /**
-   * The local face that stands in while the web face loads, scaled to take the same room. `regular` and `strong`: size-adjust in percent (width of the web face
-   * over the local face, measured in Edge on storefront words, 400 against the local regular and 700 against the local bold). `ascent`, `descent`, `lineGap`:
+   * The local face that stands in while the web face loads, scaled to take the same room. `regular` (400), `medium` (500), `semibold` (600) and `strong` (700): size-adjust in percent (width of the web face
+   * over the local face, measured in Edge on storefront words; 400 and 500 against the local regular, 600 and 700 against the local bold). `ascent`, `descent`, `lineGap`:
    * the web face's own line metrics in percent of the em (OS/2 typo metrics when the font says to use them, else hhea).
    */
-  fallback: { local: 'Arial' | 'Times New Roman'; regular: number; strong: number; ascent: number; descent: number; lineGap: number };
+  fallback: { local: 'Arial' | 'Times New Roman'; regular: number; medium: number; semibold: number; strong: number; ascent: number; descent: number; lineGap: number };
 }
 
 const variable = (folder: string, weight: string): StoreFontFile[] => [
@@ -51,17 +51,17 @@ const regular400 = (folder: string): StoreFontFile[] => [
 
 // Fontsource 5.3.x (Inter 5.3.2). Widths measured on 2026-12-18 in headless Edge (sprint 15 phase 10 report).
 export const STORE_FONT_FAMILIES = {
-  inter: { css: 'MZS Inter', name: 'Inter', folder: 'inter', generic: 'sans-serif', files: variable('inter', '100 900'), fallback: { local: 'Arial', regular: 106.47, strong: 101.45, ascent: 96.88, descent: 24.12, lineGap: 0 } },
-  oswald: { css: 'MZS Oswald', name: 'Oswald', folder: 'oswald', generic: 'sans-serif', files: variable('oswald', '200 700'), fallback: { local: 'Arial', regular: 81.26, strong: 84.94, ascent: 119.3, descent: 28.9, lineGap: 0 } },
-  dmSerif: { css: 'MZS DM Serif Display', name: 'DM Serif Display', folder: 'dm-serif-display', generic: 'serif', files: regular400('dm-serif-display'), fallback: { local: 'Times New Roman', regular: 109.1, strong: 102.46, ascent: 103.6, descent: 33.5, lineGap: 0 } },
-  dmSans: { css: 'MZS DM Sans', name: 'DM Sans', folder: 'dm-sans', generic: 'sans-serif', files: variable('dm-sans', '100 1000'), fallback: { local: 'Arial', regular: 103.64, strong: 101.62, ascent: 99.2, descent: 31, lineGap: 0 } },
-  cormorant: { css: 'MZS Cormorant Garamond', name: 'Cormorant Garamond', folder: 'cormorant-garamond', generic: 'serif', files: variable('cormorant-garamond', '300 700'), fallback: { local: 'Times New Roman', regular: 96.52, strong: 91.94, ascent: 92.4, descent: 28.7, lineGap: 0 } },
-  jost: { css: 'MZS Jost', name: 'Jost', folder: 'jost', generic: 'sans-serif', files: variable('jost', '100 900'), fallback: { local: 'Arial', regular: 96.06, strong: 97.58, ascent: 107, descent: 37.5, lineGap: 0 } },
-  lora: { css: 'MZS Lora', name: 'Lora', folder: 'lora', generic: 'serif', files: variable('lora', '400 700'), fallback: { local: 'Times New Roman', regular: 114.75, strong: 111.35, ascent: 100.6, descent: 27.4, lineGap: 0 } },
-  karla: { css: 'MZS Karla', name: 'Karla', folder: 'karla', generic: 'sans-serif', files: variable('karla', '200 800'), fallback: { local: 'Arial', regular: 101.57, strong: 98.29, ascent: 91.7, descent: 25.2, lineGap: 0 } },
-  nunito: { css: 'MZS Nunito', name: 'Nunito', folder: 'nunito', generic: 'sans-serif', files: variable('nunito', '200 1000'), fallback: { local: 'Arial', regular: 100.94, strong: 96.99, ascent: 101.1, descent: 35.3, lineGap: 0 } },
-  spaceGrotesk: { css: 'MZS Space Grotesk', name: 'Space Grotesk', folder: 'space-grotesk', generic: 'sans-serif', files: variable('space-grotesk', '300 700'), fallback: { local: 'Arial', regular: 108.18, strong: 100.07, ascent: 98.4, descent: 29.2, lineGap: 0 } },
-  archivo: { css: 'MZS Archivo', name: 'Archivo', folder: 'archivo', generic: 'sans-serif', files: variable('archivo', '100 900'), fallback: { local: 'Arial', regular: 98.27, strong: 98.23, ascent: 87.8, descent: 21, lineGap: 0 } },
+  inter: { css: 'MZS Inter', name: 'Inter', folder: 'inter', generic: 'sans-serif', files: variable('inter', '100 900'), fallback: { local: 'Arial', regular: 106.47, medium: 107.55, semibold: 101.2, strong: 101.45, ascent: 96.88, descent: 24.12, lineGap: 0 } },
+  oswald: { css: 'MZS Oswald', name: 'Oswald', folder: 'oswald', generic: 'sans-serif', files: variable('oswald', '200 700'), fallback: { local: 'Arial', regular: 81.26, medium: 85.81, semibold: 82.55, strong: 84.94, ascent: 119.3, descent: 28.9, lineGap: 0 } },
+  dmSerif: { css: 'MZS DM Serif Display', name: 'DM Serif Display', folder: 'dm-serif-display', generic: 'serif', files: regular400('dm-serif-display'), fallback: { local: 'Times New Roman', regular: 109.1, medium: 108.99, semibold: 102.72, strong: 102.46, ascent: 103.6, descent: 33.5, lineGap: 0 } },
+  dmSans: { css: 'MZS DM Sans', name: 'DM Sans', folder: 'dm-sans', generic: 'sans-serif', files: variable('dm-sans', '100 1000'), fallback: { local: 'Arial', regular: 103.64, medium: 105.22, semibold: 100.22, strong: 101.62, ascent: 99.2, descent: 31, lineGap: 0 } },
+  cormorant: { css: 'MZS Cormorant Garamond', name: 'Cormorant Garamond', folder: 'cormorant-garamond', generic: 'serif', files: variable('cormorant-garamond', '300 700'), fallback: { local: 'Times New Roman', regular: 96.52, medium: 96.38, semibold: 91.17, strong: 91.94, ascent: 92.4, descent: 28.7, lineGap: 0 } },
+  jost: { css: 'MZS Jost', name: 'Jost', folder: 'jost', generic: 'sans-serif', files: variable('jost', '100 900'), fallback: { local: 'Arial', regular: 96.06, medium: 99.18, semibold: 95.11, strong: 97.58, ascent: 107, descent: 37.5, lineGap: 0 } },
+  lora: { css: 'MZS Lora', name: 'Lora', folder: 'lora', generic: 'serif', files: variable('lora', '400 700'), fallback: { local: 'Times New Roman', regular: 114.75, medium: 115.27, semibold: 109.65, strong: 111.35, ascent: 100.6, descent: 27.4, lineGap: 0 } },
+  karla: { css: 'MZS Karla', name: 'Karla', folder: 'karla', generic: 'sans-serif', files: variable('karla', '200 800'), fallback: { local: 'Arial', regular: 101.57, medium: 102.96, semibold: 97.27, strong: 98.29, ascent: 91.7, descent: 25.2, lineGap: 0 } },
+  nunito: { css: 'MZS Nunito', name: 'Nunito', folder: 'nunito', generic: 'sans-serif', files: variable('nunito', '200 1000'), fallback: { local: 'Arial', regular: 100.94, medium: 101.45, semibold: 95.32, strong: 96.99, ascent: 101.1, descent: 35.3, lineGap: 0 } },
+  spaceGrotesk: { css: 'MZS Space Grotesk', name: 'Space Grotesk', folder: 'space-grotesk', generic: 'sans-serif', files: variable('space-grotesk', '300 700'), fallback: { local: 'Arial', regular: 108.18, medium: 107.8, semibold: 100.47, strong: 100.07, ascent: 98.4, descent: 29.2, lineGap: 0 } },
+  archivo: { css: 'MZS Archivo', name: 'Archivo', folder: 'archivo', generic: 'sans-serif', files: variable('archivo', '100 900'), fallback: { local: 'Arial', regular: 98.27, medium: 100.53, semibold: 95.46, strong: 98.23, ascent: 87.8, descent: 21, lineGap: 0 } },
 } as const satisfies Record<string, StoreFontFamily>;
 
 export type StoreFontFamilyKey = keyof typeof STORE_FONT_FAMILIES;
@@ -235,7 +235,7 @@ export function storeFontFaceCss(key: StoreFontFamilyKey, scale = 100): string {
     const percent = (value: number): string => `${round2((value * 100) / width)}%`;
     return `@font-face { font-family: "${name} Fallback"; font-style: normal; font-weight: ${weight}; src: ${names.map((n) => `local("${n}")`).join(', ')}; size-adjust: ${size}%; ascent-override: ${percent(f.ascent)}; descent-override: ${percent(f.descent)}; line-gap-override: ${percent(f.lineGap)}; unicode-range: ${FALLBACK_RANGE}; }`;
   };
-  return [...web, local('100 500', LOCAL[f.local].regular, f.regular), local('600 1000', LOCAL[f.local].bold, f.strong)].join('\n');
+  return [...web, local('100 400', LOCAL[f.local].regular, f.regular), local('500', LOCAL[f.local].regular, f.medium), local('600', LOCAL[f.local].bold, f.semibold), local('700 1000', LOCAL[f.local].bold, f.strong)].join('\n');
 }
 
 const CSS_SLUG = /^[a-z0-9-]{2,40}$/;

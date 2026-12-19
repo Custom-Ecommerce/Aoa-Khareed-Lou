@@ -140,6 +140,17 @@ export function OnlineStoreView() {
     };
   }, []);
 
+  // Save, Discard, "Choose" (a theme) and "Choose fonts" all press a button that then goes away or is disabled. When that leaves the keyboard focus nowhere,
+  // it goes to the open tab's content, so the next Tab carries on there and not from the top of the page.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const actedRef = useRef(false);
+  useEffect(() => {
+    if (!actedRef.current || saving || choosing !== null) return;
+    actedRef.current = false;
+    const at = document.activeElement;
+    if (at === null || at === document.body || (at instanceof HTMLButtonElement && at.disabled)) panelRef.current?.focus({ preventScroll: true });
+  }, [saving, choosing, dirty, tab]);
+
   const change = useCallback((next: Partial<OnlineStoreDraft>) => {
     setServerErrors({});
     setSaveError(null);
@@ -173,6 +184,7 @@ export function OnlineStoreView() {
       toast.error("Fix the fields marked in red, then save.");
       return false;
     }
+    actedRef.current = true;
     setSaving(true);
     setSaveError(null);
     setServerErrors({});
@@ -197,6 +209,7 @@ export function OnlineStoreView() {
 
   function discard() {
     if (!saved) return;
+    actedRef.current = true;
     setDraft(saved);
     setServerErrors({});
     setSaveError(null);
@@ -204,6 +217,7 @@ export function OnlineStoreView() {
   }
 
   async function chooseTheme(slug: string) {
+    actedRef.current = true;
     setChoosing(slug);
     setThemeError(null);
     const result = await patch({ theme: { activeTheme: slug } });
@@ -309,7 +323,13 @@ export function OnlineStoreView() {
           </Tabs>
 
           {/* Not a form element: the featured-products search inside the Home tab is a form of its own, and forms cannot nest. */}
-          <div role="region" aria-label={ONLINE_STORE_TABS.find((item) => item.value === tab)!.label} className="grid gap-6">
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            role="region"
+            aria-label={ONLINE_STORE_TABS.find((item) => item.value === tab)!.label}
+            className="grid gap-6 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
             {tab === "theme" ? (
               <ThemeTabPanel
                 themes={themes}
@@ -321,6 +341,10 @@ export function OnlineStoreView() {
                 onChoose={(slug) => void chooseTheme(slug)}
                 onRetry={() => void loadThemes()}
                 onPreviewStore={() => void preview()}
+                onOpenFonts={() => {
+                  actedRef.current = true;
+                  setTab("appearance");
+                }}
               />
             ) : null}
             {tab === "appearance" ? (

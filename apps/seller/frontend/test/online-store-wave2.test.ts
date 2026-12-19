@@ -27,10 +27,12 @@ test("Online store keeps its one draft, no form element, and now opens with the 
   assert.ok(view.includes("Skeleton") && !view.includes("Loading your online store…</p>"));
 });
 
-test("the theme picker lists the theme in use first and leaves an honest place for the font choice that comes later", () => {
+test("the theme picker lists the theme in use first and its Fonts card leads to the Appearance tab, where the pairings are", () => {
   const panel = read("components/dashboard/online-store/ThemeTabPanel.tsx");
   assert.ok(panel.includes("Number(b.slug === chosen) - Number(a.slug === chosen)"), "the chosen theme first");
-  assert.ok(panel.includes('title="Fonts"') && panel.includes("nothing to set here yet"), "a place for fonts, with no control that does nothing");
+  assert.ok(panel.includes('title="Fonts"') && /onClick=\{onOpenFonts\}>\s*Choose fonts/.test(panel), "a way to the Fonts section");
+  assert.equal(/later update|nothing to set here yet/.test(panel), false, "S15 phase 10: font pairings exist, so the card no longer says they are planned");
+  assert.match(read("components/dashboard/online-store/OnlineStoreView.tsx"), /onOpenFonts=\{\(\) => \{\s*actedRef\.current = true;\s*setTab\("appearance"\);/);
   assert.ok(panel.includes("THEME_PICTURES"), "real preview pictures");
 });
 

@@ -59,7 +59,8 @@ test("the component: a real radio group (arrow keys), 44 px targets, visible foc
   assert.match(source, /has-\[:focus-visible\]:outline-2/, "the focused card shows a ring");
   assert.match(source, /min-h-11/, "44 px targets");
   assert.match(source, /Use theme default/);
-  assert.match(source, /choose\("default"\)/);
+  assert.match(source, /choose\("default"\);\s*document\.getElementById\("font-pairing-default"\)\?\.focus\(\);/, "the button goes away, so focus moves to the card it chose");
+  assert.match(source, /draft\.fontPairing !== "default" \? \(/, "also offered for a pairing the theme does not have, where the default card already shows as chosen");
   assert.match(source, /aria-describedby=\{inputId \+ "-about"\}/, "each card's sentence describes its radio");
   assert.match(source, /formatRs\(sample\.price\)/, "the price is the portal's Rs. format");
   assert.match(source, /dir="auto"/, "Urdu store names and product titles read right to left");
@@ -78,4 +79,14 @@ test("the Appearance tab shows the Fonts section and the page drops an unsaved p
   const view = readFileSync(join(process.cwd(), "components", "dashboard", "online-store", "OnlineStoreView.tsx"), "utf8");
   assert.match(view, /!isFontPairingOffered\(slug, rebased\.fontPairing\)/);
   assert.match(view, /savedPairing=\{saved\?\.fontPairing \?\? "default"\}/);
+});
+
+test("keyboard focus is never lost: after Save, Discard or a theme choice it goes to the open tab's content when the pressed button is gone or disabled", () => {
+  const view = readFileSync(join(process.cwd(), "components", "dashboard", "online-store", "OnlineStoreView.tsx"), "utf8");
+  assert.equal((view.match(/actedRef\.current = true;/g) ?? []).length, 4, "save, discard, choose a theme, choose fonts");
+  assert.match(view, /at === document\.body \|\| \(at instanceof HTMLButtonElement && at\.disabled\)\) panelRef\.current\?\.focus/, "only when focus has nowhere to be");
+  assert.match(view, /ref=\{panelRef\}\s*tabIndex=\{-1\}\s*role="region"/);
+  assert.match(view, /focus-visible:outline-2/, "and it is visible there");
+  assert.equal(/className="[^"]*outline-none[^"]*focus-visible:outline-2/.test(view), false, "outline-none would also cancel the ring");
+  assert.match(readFileSync(join(process.cwd(), "app", "globals.css"), "utf8"), /scroll-padding-top: 6\.5rem;/, "the sticky header never covers the control Tab scrolls to");
 });

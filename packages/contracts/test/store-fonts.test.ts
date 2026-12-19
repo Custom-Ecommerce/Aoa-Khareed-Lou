@@ -14,6 +14,7 @@ import {
   fontPairingOptions,
   isFontPairingOffered,
   resolveFontPairing,
+  storeFontFaceCss,
   storeFontPairingCss,
   storeFontPairingFiles,
   storeFontSampleCss,
@@ -194,7 +195,9 @@ test('every web face has a local stand-in scaled to it (no layout shift), coveri
   const css = storeFontPairingCss('noor', { fontPairing: 'cormorant-jost' });
   for (const family of ['MZS Cormorant Garamond', 'MZS Jost']) {
     const fallbacks = css.split('\n').filter((line) => line.includes('font-family: "' + family + ' Fallback"'));
-    assert.equal(fallbacks.length, 2, family + ': a regular and a bold stand-in');
+    // One per weight the themes use: a web face widens with its weight but Arial has only a regular and a bold, so 500 and 600 need a width of their own.
+    assert.deepEqual(fallbacks.map((face) => /font-weight: ([0-9 ]+);/.exec(face)?.[1]), ['100 400', '500', '600', '700 1000'], family + ': a stand-in for every weight');
+    assert.deepEqual(fallbacks.map((face) => /local\("[^"]*Bold"\)/.test(face)), [false, false, true, true], family + ': bold from 600, as the browser picks');
     for (const face of fallbacks) {
       assert.match(face, /src: local\(/);
       assert.match(face, /size-adjust: [0-9.]+%; ascent-override: [0-9.]+%; descent-override: [0-9.]+%; line-gap-override: [0-9.]+%;/);
@@ -202,6 +205,20 @@ test('every web face has a local stand-in scaled to it (no layout shift), coveri
     }
   }
   assert.match(css, /--font-noor-display:"MZS Cormorant Garamond", "MZS Cormorant Garamond Fallback";--font-noor-body:"MZS Jost", "MZS Jost Fallback"\}/);
+});
+
+test('the stand-in keeps the real line box at every weight: size-adjust times each override gives back the web face s own ascent, descent and line gap', () => {
+  for (const [key, family] of Object.entries(STORE_FONT_FAMILIES)) {
+    const f = family.fallback;
+    const faces = storeFontFaceCss(key as keyof typeof STORE_FONT_FAMILIES).split('\n').filter((line) => line.includes(' Fallback"'));
+    assert.deepEqual(faces.map((face) => Number(/size-adjust: ([0-9.]+)%/.exec(face)![1])), [f.regular, f.medium, f.semibold, f.strong], key);
+    for (const face of faces) {
+      const value = (name: string): number => Number(new RegExp(name + ': ([0-9.]+)%').exec(face)![1]);
+      for (const [name, real] of [['ascent-override', f.ascent], ['descent-override', f.descent], ['line-gap-override', f.lineGap]] as const) {
+        assert.ok(Math.abs((value(name) * value('size-adjust')) / 100 - real) < 0.02, key + ' ' + name);
+      }
+    }
+  }
 });
 
 test('one face used for heading and text is declared once', () => {

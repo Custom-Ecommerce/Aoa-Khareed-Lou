@@ -33,6 +33,7 @@ export function ThemeTabPanel({
   onChoose,
   onRetry,
   onPreviewStore,
+  onOpenFonts,
 }: {
   themes: ThemeCardData[] | null;
   chosen: string;
@@ -44,6 +45,8 @@ export function ThemeTabPanel({
   onChoose: (slug: string) => void;
   onRetry: () => void;
   onPreviewStore: () => void;
+  /** Opens the Appearance tab, where the Fonts section is. */
+  onOpenFonts: () => void;
 }) {
   const [looking, setLooking] = useState<ThemeCardData | null>(null);
   // The theme in use comes first, so the seller sees what they have before what they could have.
@@ -158,12 +161,17 @@ export function ThemeTabPanel({
       </Dialog>
     </SectionCard>
 
-    {/* A clean place for the font choice that comes later; it says so plainly and has no control that does nothing. */}
+    {/* S15 phase 10: the font pairings live in the Appearance tab; this card only leads there. */}
     <SectionCard title="Fonts" description="The lettering of your storefront.">
-      <p className="flex items-start gap-3 text-sm text-muted-foreground">
-        <Type className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <span>Each theme comes with its own fonts. Choosing a font pairing for your own store is planned for a later update; nothing to set here yet.</span>
-      </p>
+      <div className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
+        <p className="flex items-start gap-3">
+          <Type className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <span>Each theme comes with its own fonts, and a few pairings chosen to suit it.</span>
+        </p>
+        <Button type="button" variant="outline" className="min-h-11" onClick={onOpenFonts}>
+          Choose fonts
+        </Button>
+      </div>
     </SectionCard>
     </>
   );

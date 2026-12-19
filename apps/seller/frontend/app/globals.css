@@ -14,6 +14,8 @@
 @layer base {
   html {
     @apply font-sans;
+    /* The sticky header (3.5rem, and 2.5rem more under the suspension banner) must not cover a control that Tab or a link scrolls to. */
+    scroll-padding-top: 6.5rem;
   }
   @media (prefers-reduced-motion: no-preference) {
     html {
