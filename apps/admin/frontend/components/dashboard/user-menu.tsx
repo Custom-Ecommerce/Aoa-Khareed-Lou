@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { useQueryClient } from "@markaz/web-query/react";
 import { FONT_PAIRINGS, THEMES, isThemeId, type ColorMode, type FontId, type ThemeId } from "@markaz/design-tokens";
 import { chooseFont, chooseTheme, clearFontChoice, clearThemeChoice, rememberMode, savedFontChoice, savedThemeChoice } from "@markaz/design-tokens/client";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const queryClient = useQueryClient();
   const ref = useRef<HTMLDivElement>(null);
   const { theme: mode, setTheme } = useTheme();
   // Sprint 15a: which of the four platform themes is on <html> (read after mount: the server chose it from the cookie or the platform default).
@@ -57,6 +59,8 @@ export function UserMenu({ user }: { user: SessionUser }) {
     try {
       const response = await fetch("/api/session", { method: "DELETE" });
       if (!response.ok) throw new Error("sign-out refused");
+      // Nothing cached for this admin outlives the sign-out.
+      queryClient.clear();
       router.replace("/login");
       router.refresh();
     } catch {

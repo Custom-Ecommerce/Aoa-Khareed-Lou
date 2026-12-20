@@ -8,8 +8,8 @@
  * (`authFailureView`), never a half-rendered dashboard. The auth gate for the
  * session itself lives in the parent `(dashboard)/layout.tsx`.
  *
- * Providers are keyed by `storeId`, so switching stores can never show another
- * store's cached data.
+ * `QueryProvider` holds one in-memory cache per user, store and role, so
+ * switching any of them can never show another's cached data.
  *
  * `Broadcast`'s delivery is currently a no-op (logs intended sends rather than
  * actually sending — no WhatsApp Business API integration exists yet) — see
@@ -23,7 +23,7 @@ import { getStoreFull } from "@/lib/dashboard-auth";
 import { resolveStorePage } from "@/lib/resolve-store-page";
 import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
 import { DashboardProvider } from "@/lib/dashboard-context";
-import { DashboardDataProvider } from "@/lib/dashboard-data-context";
+import { QueryProvider } from "@markaz/web-query/react";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { NAV_COOKIE, parseOpenGroups } from "@/lib/nav-groups";
 import { DashboardBreadcrumb } from "@/components/dashboard/shared/DashboardBreadcrumb";
@@ -88,6 +88,14 @@ export default async function StoreDashboardLayout({
         limits: workspace.limits,
       }}
     >
+      <QueryProvider
+        scope={{ app: "seller", userId: user.id, storeId: activeStore.id }}
+        session={{
+          user: { id: user.id, name: user.name ?? "", email: user.email },
+          store: { id: activeStore.id, slug: activeStore.slug, status: activeStore.status },
+          role: activeStore.role ?? "owner",
+        }}
+      >
       <TooltipProvider>
         {isSuspended && (
           <div
@@ -133,17 +141,16 @@ export default async function StoreDashboardLayout({
             <div className="flex min-w-0 flex-1 flex-col">
               {/* Sprint 4 EP-08.US02.T02: an unverified seller can prepare the store but not go live or be paid. */}
               {showsVerifyEmailBanner(activeStore.role, user.emailVerified) ? <VerifyEmailBanner email={user.email} /> : null}
-              <DashboardDataProvider key={activeStore.id}>
-                <PageShell>
-                  <RoleGate role={activeStore.role}>{children}</RoleGate>
-                </PageShell>
-              </DashboardDataProvider>
+              <PageShell>
+                <RoleGate role={activeStore.role}>{children}</RoleGate>
+              </PageShell>
               {/* Sprint 6 EP-14: opens when any add is refused with PLAN_LIMIT_REACHED (product form, duplicate, restore). */}
               <UpgradeDialogHost billingHref={canUse(activeStore.role, "billing") ? storeHref(activeStore.id, "/billing") : null} />
             </div>
           </SidebarInset>
         </SidebarProvider>
       </TooltipProvider>
+      </QueryProvider>
     </DashboardProvider>
   );
 }

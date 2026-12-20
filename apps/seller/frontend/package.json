@@ -17,6 +17,7 @@
     "@markaz/design-tokens": "workspace:*",
     "@markaz/notifications": "workspace:*",
     "@markaz/platform-kit": "workspace:*",
+    "@markaz/web-query": "workspace:*",
     "@tailwindcss/postcss": "^4.0.0",
     "class-variance-authority": "^0.7.0",
     "cmdk": "^1.1.1",

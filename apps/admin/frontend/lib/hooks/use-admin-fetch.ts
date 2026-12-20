@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo } from "react";
+import type { QueryKind } from "@markaz/web-query";
+import { useScopedQuery } from "@markaz/web-query/react";
 import { ApiError } from "@/lib/api/client";
 
 export interface AdminFetchState<T> {
@@ -22,36 +24,28 @@ export function redirectIfExpired(error: unknown): boolean {
 /**
  * Loads data and tracks loading and error. The previous data stays on screen while the next page loads, a stale
  * answer from an earlier request is dropped, and refetch() reloads without changing the inputs.
+ *
+ * Without `cache` the answer belongs to this one screen and is read again every time it opens. With it, screens that
+ * give the same `name` and `deps` share the answer for as long as `kind` allows (packages/web-query/src/stale.ts).
  */
-export function useAdminFetch<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[]): AdminFetchState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  const latest = useRef(fetcher);
-  latest.current = fetcher;
+export function useAdminFetch<T>(
+  fetcher: (signal: AbortSignal) => Promise<T>,
+  deps: readonly unknown[],
+  cache?: { kind: QueryKind; name: string },
+): AdminFetchState<T> {
+  const own = useId();
+  const query = useScopedQuery<T>(cache?.kind ?? "other", [cache?.name ?? own, ...deps], fetcher);
+  const expired = query.error instanceof ApiError && query.error.status === 401;
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    latest.current(controller.signal).then(
-      (value) => {
-        if (controller.signal.aborted) return;
-        setData(value);
-        setLoading(false);
-      },
-      (err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (redirectIfExpired(err)) return;
-        setError(err instanceof ApiError ? err : new ApiError(0, "Something went wrong. Try again."));
-        setLoading(false);
-      },
-    );
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+    if (query.error) redirectIfExpired(query.error);
+  }, [query.error, query.errorUpdatedAt]);
 
-  const refetch = useCallback(() => setTick((n) => n + 1), []);
-  return { data, error, loading, refetch };
+  const error = useMemo(() => {
+    if (!query.error || expired) return null;
+    return query.error instanceof ApiError ? query.error : new ApiError(0, "Something went wrong. Try again.");
+  }, [query.error, expired]);
+
+  // An expired session is on its way to the sign-in page: the screen keeps its loading state until then.
+  return { data: query.data, error, loading: query.fetching || expired, refetch: query.refetch };
 }

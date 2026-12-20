@@ -87,6 +87,9 @@ importers:
       '@markaz/storefront-data':
         specifier: workspace:*
         version: link:../../../packages/storefront-data
+      '@markaz/web-query':
+        specifier: workspace:*
+        version: link:../../../packages/web-query
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1
@@ -360,6 +363,9 @@ importers:
       '@markaz/platform-kit':
         specifier: workspace:*
         version: link:../../../packages/platform-kit
+      '@markaz/web-query':
+        specifier: workspace:*
+        version: link:../../../packages/web-query
       '@tailwindcss/postcss':
         specifier: ^4.0.0
         version: 4.3.3
@@ -1055,6 +1061,28 @@ importers:
         version: 4.23.12
       typescript:
         specifier: ^5.0.0
+        version: 5.9.3
+
+  packages/web-query:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: 5.108.4
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.0)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      react:
+        specifier: ^19.0.0
+        version: 19.3.0
+      tsx:
+        specifier: ^4.19.1
+        version: 4.23.12
+      typescript:
+        specifier: ^5.5.4
         version: 5.9.3
 
   themes/milli:

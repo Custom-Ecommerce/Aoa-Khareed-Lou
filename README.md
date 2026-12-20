@@ -34,6 +34,7 @@ The mobile API is off unless a backend has `MOBILE_API_ENABLED=true`.
 | [packages/mobile-kit](packages/mobile-kit/README.md) | Code the two Android apps share |
 | [packages/notifications](packages/notifications/README.md) | E-mail providers, templates, outbox, push |
 | [packages/platform-kit](packages/platform-kit/README.md) | Platform rules: access, reserved slugs, theme manifest, cache tags |
+| [packages/web-query](packages/web-query/README.md) | The data cache of the two portals: keys, stale times, invalidation |
 | [packages/storefront-data](packages/storefront-data/README.md) | The data layer storefront themes read |
 | [packages/storefront-theme-kit](packages/storefront-theme-kit/README.md) | The contract a theme implements |
 | [packages/sync-core](packages/sync-core/README.md) | Outbox sync between the admin and seller sides |

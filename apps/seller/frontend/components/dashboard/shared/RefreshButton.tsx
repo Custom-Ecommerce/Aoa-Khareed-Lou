@@ -3,16 +3,16 @@
 import { RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useDashboardData } from "@/lib/dashboard-data-context";
+import { useRefresh } from "@markaz/web-query/react";
 
 /**
  * RefreshButton — blueprint §2.8.
  *
  * Outlined icon button (legacy variant name "clay-soft", renders flat).
- * No change to the data-layer hook (useDashboardData) — purely presentational.
+ * Reads again everything the page shows.
  */
 export function RefreshButton() {
-  const { refresh, isRefreshing } = useDashboardData();
+  const { refresh, isRefreshing } = useRefresh();
 
   return (
     <Tooltip>
