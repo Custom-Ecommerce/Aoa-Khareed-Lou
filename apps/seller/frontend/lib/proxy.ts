@@ -14,11 +14,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { extractAccessibleStoreIds, getDashboardUser, isImplicitDefaultEnabled } from "@/lib/dashboard-auth";
+import { extractAccessibleStoreIds, getDashboardUser, isImplicitDefaultEnabled, storeRoleOf } from "@/lib/dashboard-auth";
 import { ERROR_STATUS, type ApiErrorBody, type ErrorCode } from "@/lib/error-codes";
 import { clientAddressHeaders } from "@/lib/client-address";
 
 import type { DashboardUser } from "@/lib/types/dashboard";
+import { SESSION_HEADER, sessionStamp } from "@markaz/web-query/session-check";
 
 export const PAYLOAD_API_URL = (process.env.SELLER_BACKEND_API_URL || "http://localhost:4001").replace(/\/$/, "");
 
@@ -285,17 +286,29 @@ function isClientStoreKey(key: string): boolean {
   return key === "storeId" || /^where(\[[^\]]*\])*\[store\]/.test(key);
 }
 
-export async function proxyToBackend(req: NextRequest, options: ProxyOptions): Promise<NextResponse> {
-  const logScope = options.logScope || "[proxy]";
-  const authReq = options.auth ?? "dashboard";
-  const requestId = newRequestId();
+/**
+ * Says on every answer who it was made for and in which role in the store asked about, so the browser throws away a cache
+ * filled under another one (another account signed in here, or the owner changed the role). A header only: no body changes.
+ */
+export function stampSession(res: NextResponse, req: NextRequest, auth: ProxyAuthResult): NextResponse {
+  const storeId = auth.storeId ?? (req.headers.get("x-store-id")?.trim() || undefined);
+  if (auth.user && storeId) res.headers.set(SESSION_HEADER, sessionStamp(String(auth.user.id), storeRoleOf(auth.user, storeId) ?? "none"));
+  return res;
+}
 
-  const { auth, errorResponse } = await resolveDashboardAuth(req, authReq, {
+export async function proxyToBackend(req: NextRequest, options: ProxyOptions): Promise<NextResponse> {
+  const { auth, errorResponse } = await resolveDashboardAuth(req, options.auth ?? "dashboard", {
     cookieName: options.cookieName,
     storeScope: options.storeScope,
     envelope: options.errorEnvelope,
   });
-  if (errorResponse) return errorResponse;
+  return stampSession(errorResponse ?? (await forwardToBackend(req, options, auth)), req, auth);
+}
+
+async function forwardToBackend(req: NextRequest, options: ProxyOptions, auth: ProxyAuthResult): Promise<NextResponse> {
+  const logScope = options.logScope || "[proxy]";
+  const authReq = options.auth ?? "dashboard";
+  const requestId = newRequestId();
 
   const envelope = Boolean(options.errorEnvelope) || authReq === "customer";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Ban, Loader2, MessageCircle, ShoppingBag, UserX } from "lucide-react";
@@ -25,6 +25,7 @@ import { useActiveStoreId } from "@/lib/dashboard-context";
 import { NOTE_MAX, displayName, displayPhone, noteProblem, parseTags, type AddressEntryView } from "@/lib/customer-view";
 import { formatDate, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { BLOCK_REASON_MAX } from "@/lib/fraud-view";
 import { storeHref } from "@/lib/store-routes";
 
@@ -56,47 +57,27 @@ export default function DashboardCustomerPage() {
   const storeId = useActiveStoreId();
   const params = useParams<{ key: string }>();
   const key = decodeKey(String(params.key ?? ""));
-  const storeFetch = useStoreFetch();
   const url = `/api/proxy/stores/${encodeURIComponent(storeId)}/customers/${encodeURIComponent(key)}`;
 
-  const [detail, setDetail] = useState<CustomerDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  // Keyed on the customer: another one starts with nothing typed.
+  return <CustomerDetailView key={url} storeId={storeId} customerKey={key} url={url} />;
+}
 
-  const [note, setNote] = useState("");
-  const [tagsText, setTagsText] = useState("");
+function CustomerDetailView({ storeId, customerKey: key, url }: { storeId: string; customerKey: string; url: string }) {
+  const storeFetch = useStoreFetch();
+  // S12-B3: read through the cache layer, afresh on every opening (it has a form).
+  const query = useStoreQuery<CustomerDetail>("customerDetail", url);
+  const detail = query.data;
+
+  // What the seller has typed; null while the fields just show what is saved.
+  const [draft, setDraft] = useState<{ note: string; tags: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await storeFetch(url, { cache: "no-store" });
-      // 404: no such customer in this store. 400: the key in the address is not a customer key at all (a cut-off link). Both mean "not found".
-      if (res.status === 404 || res.status === 400) {
-        setNotFound(true);
-        return;
-      }
-      if (!res.ok) {
-        setError(await problemOf(res, "The customer could not be loaded."));
-        return;
-      }
-      const data = (await res.json()) as CustomerDetail;
-      setDetail(data);
-      setNote(data.note);
-      setTagsText(data.tags.join(", "));
-    } catch {
-      setError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, url]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   const listHref = storeHref(storeId, "/customers");
 
-  if (notFound) {
+  // 404: no such customer in this store. 400: the key in the address is not a customer key at all (a cut-off link). Both mean "not found".
+  if (query.errorStatus === 404 || query.errorStatus === 400) {
     return (
       <div className="flex min-w-0 flex-col gap-6">
         <BackLink href={listHref}>All customers</BackLink>
@@ -119,12 +100,16 @@ export default function DashboardCustomerPage() {
     return (
       <div className="flex min-w-0 flex-col gap-6">
         <BackLink href={listHref}>All customers</BackLink>
-        {error ? <PageHeader title="Customer" /> : null}
-        {error ? <ErrorState headingLevel={2} message={error} onRetry={() => void load()} /> : <DetailSkeleton />}
+        {query.error ? <PageHeader title="Customer" /> : null}
+        {query.error ? <ErrorState headingLevel={2} message={query.error} onRetry={() => void query.refetch()} /> : <DetailSkeleton />}
       </div>
     );
   }
 
+  const note = draft?.note ?? detail.note;
+  const tagsText = draft?.tags ?? detail.tags.join(", ");
+  const setNote = (next: string) => setDraft({ note: next, tags: tagsText });
+  const setTagsText = (next: string) => setDraft({ note, tags: next });
   const tags = parseTags(tagsText);
   const problem = noteProblem(note, tags);
   const dirty = note.trim() !== detail.note || tags.join("\n") !== detail.tags.join("\n");
@@ -147,10 +132,9 @@ export default function DashboardCustomerPage() {
         setNotice({ tone: "error", text: await problemOf(res, "The note could not be saved.") });
         return;
       }
-      const saved = (await res.json()) as CustomerNoteResult;
-      setDetail((current) => (current === null ? current : { ...current, note: saved.note, tags: saved.tags, noteUpdatedAt: saved.updatedAt }));
-      setNote(saved.note);
-      setTagsText(saved.tags.join(", "));
+      // The server's own version (trimmed, tags cleaned) replaces what was typed.
+      await query.refetch();
+      setDraft(null);
       setNotice({ tone: "success", text: "Saved." });
     } catch {
       setNotice({ tone: "error", text: "Could not reach the server. Please try again." });
@@ -276,24 +260,8 @@ function DetailSkeleton() {
  * Seller side only: nothing is filled in for the customer at checkout. If the book cannot be read, the plain list from the detail shows.
  */
 function AddressBook({ storeId, customerKey, fallback }: { storeId: string; customerKey: string; fallback: ReadonlyArray<{ address: string; city: string | null }> }) {
-  const storeFetch = useStoreFetch();
-  const [entries, setEntries] = useState<AddressEntryView[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await storeFetch(`/api/proxy/stores/${encodeURIComponent(storeId)}/customers/${encodeURIComponent(customerKey)}/addresses`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { addresses?: AddressEntryView[] };
-        if (!cancelled && Array.isArray(data.addresses)) setEntries(data.addresses);
-      } catch {
-        // The plain list below stays.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [storeFetch, storeId, customerKey]);
+  const book = useStoreQuery<{ addresses?: AddressEntryView[] }>("customers", `/api/proxy/stores/${encodeURIComponent(storeId)}/customers/${encodeURIComponent(customerKey)}/addresses`, { quiet: true });
+  const entries = Array.isArray(book.data?.addresses) ? book.data.addresses : null;
 
   const rows: AddressEntryView[] = entries ?? fallback.map((entry) => ({ address: entry.address, city: entry.city, orderCount: 0, lastUsedAt: "" }));
   return (

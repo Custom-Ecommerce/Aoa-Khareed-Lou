@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Loader2, Users } from "lucide-react";
 import type { CustomerList, CustomerRow } from "@markaz/contracts";
@@ -28,6 +28,7 @@ import {
 } from "@/lib/customer-view";
 import { formatDate, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { storeBasePath } from "@/lib/store-routes";
 
 const dateOf = (iso: string | null): string => (iso === null ? "" : formatDate(iso));
@@ -59,13 +60,14 @@ export default function DashboardCustomersPage() {
   const [filters, setFilters] = useState<CustomerFilters>(DEFAULT_CUSTOMER_FILTERS);
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<CustomerList | null>(null);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  // A late answer of an older request must never replace a newer one.
-  const latest = useRef(0);
+
+  // S12-B3: read through the cache layer. A plain list, so it is read again when the tab gets the focus.
+  const query = useStoreQuery<CustomerList>("customers", `${base}/customers?${filterQuery(filters, { page, limit: CUSTOMER_PAGE_SIZE })}`, { refreshOnFocus: true });
+  const data = query.data;
+  const busy = query.fetching;
+  const error = query.error;
 
   // The search box is applied 400 ms after the last key, and goes back to page 1.
   useEffect(() => {
@@ -75,29 +77,6 @@ export default function DashboardCustomersPage() {
     }, 400);
     return () => clearTimeout(timer);
   }, [searchText]);
-
-  const load = useCallback(async () => {
-    const ticket = (latest.current += 1);
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await storeFetch(`${base}/customers?${filterQuery(filters, { page, limit: CUSTOMER_PAGE_SIZE })}`, { cache: "no-store" });
-      if (ticket !== latest.current) return;
-      if (!res.ok) {
-        setError(await problemOf(res, "The customers could not be loaded."));
-        return;
-      }
-      setData((await res.json()) as CustomerList);
-    } catch {
-      if (ticket === latest.current) setError("Could not reach the server. Please try again.");
-    } finally {
-      if (ticket === latest.current) setBusy(false);
-    }
-  }, [base, filters, page, storeFetch]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   function change(next: Partial<CustomerFilters>) {
     setFilters((current) => ({ ...current, ...next }));
@@ -178,7 +157,7 @@ export default function DashboardCustomersPage() {
       </div>
 
       {error ? (
-        <ErrorState headingLevel={2} message={error} onRetry={() => void load()} />
+        <ErrorState headingLevel={2} message={error} onRetry={() => void query.refetch()} />
       ) : data === null ? (
         <TableSkeleton label="Loading customers" withToolbar={false} rows={6} />
       ) : docs.length === 0 ? (

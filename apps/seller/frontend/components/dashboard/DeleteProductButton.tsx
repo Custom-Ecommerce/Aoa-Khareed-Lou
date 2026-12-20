@@ -49,12 +49,15 @@ export function DeleteProductDialog({
   open,
   onOpenChange,
   trigger,
+  onDeleted,
 }: {
   productId: string;
   productTitle: string;
   mode: DeleteMode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Reads the list again. Without it the server page is refreshed. */
+  onDeleted?: () => void;
   trigger?: React.ReactNode;
 }) {
   const storeFetch = useStoreFetch();
@@ -74,7 +77,8 @@ export function DeleteProductDialog({
         return;
       }
       onOpenChange(false);
-      router.refresh();
+      if (onDeleted) onDeleted();
+      else router.refresh();
     } catch {
       setError("Could not reach the backend. Please try again.");
     } finally {

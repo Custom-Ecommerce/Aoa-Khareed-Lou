@@ -81,8 +81,8 @@ function TitleBlock({ product, href }: { product: SellerProductSummary; href: st
   );
 }
 
-/** The seller's product list, or the trash view when `trash` is set. The rows are the server page's. Table from 1280 px (the content column is about 960 px wide next to the sidebar), one card per product below. */
-export function ProductsTable({ products, trash }: { products: SellerProductSummary[]; trash: boolean }) {
+/** The seller's product list, or the trash view when `trash` is set. The rows are the list's; `onChanged` reads them again after a save. Table from 1280 px (the content column is about 960 px wide next to the sidebar), one card per product below. */
+export function ProductsTable({ products, trash, onChanged }: { products: SellerProductSummary[]; trash: boolean; onChanged: () => void }) {
   const storeFetch = useStoreFetch();
   const href = useStoreHref();
   const router = useRouter();
@@ -116,7 +116,7 @@ export function ProductsTable({ products, trash }: { products: SellerProductSumm
     setSelected(new Set());
     if (done > 0) toast.success(`${action === "publish" ? "Published" : action === "unpublish" ? "Unpublished" : "Restored"} ${done} of ${rows.length}.`);
     for (const refusal of refusals) toast.error(refusal);
-    router.refresh();
+    onChanged();
   }
 
   async function duplicate(row: SellerProductSummary) {
@@ -264,6 +264,7 @@ export function ProductsTable({ products, trash }: { products: SellerProductSumm
           productTitle={deleting.product.title}
           mode={deleting.mode}
           open
+          onDeleted={onChanged}
           onOpenChange={(open) => {
             if (!open) setDeleting(null);
           }}

@@ -19,6 +19,7 @@ export const KIND_CLASS = {
   other: 'live',
   inventory: 'live',
   orderDetail: 'live',
+  customerDetail: 'live',
   productDetail: 'live',
   syncOps: 'live',
 

@@ -2,6 +2,7 @@
 
 import type { Category as CategoryDoc, ProductChannels, SellerProductDetail } from "@markaz/contracts";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { discountPercent } from "@/lib/product-pricing";
 import { duplicateProduct, refusalMessage, runProductAction } from "@/lib/product-actions";
@@ -144,10 +145,6 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
   const [rowEdits, setRowEdits] = useState<Record<string, Partial<RowValues>>>({});
   const [confirmedRemoval, setConfirmedRemoval] = useState("");
   const [slugEdited, setSlugEdited] = useState(isEdit);
-  const [categories, setCategories] = useState<CategoryDoc[]>([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
-  const [categoriesFailed, setCategoriesFailed] = useState(false);
-  const [categoriesTry, setCategoriesTry] = useState(0);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [savedOnce, setSavedOnce] = useState(false);
   const snapshot = useRef<string | null>(null);
@@ -159,25 +156,12 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
   const [duplicating, setDuplicating] = useState(false);
 
   // Sprint 15 phase 8: the categories have a loading state (skeleton chips) and a failed state with a retry, so the field is never silently empty.
-  useEffect(() => {
-    let current = true;
-    setCategoriesFailed(false);
-    storeFetch("/api/proxy/categories?limit=200")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!current) return;
-        setCategories(data?.docs ?? []);
-        // A failed request has no docs, and must not tell the seller that the store has no categories.
-        setCategoriesLoaded(Array.isArray(data?.docs));
-        setCategoriesFailed(!Array.isArray(data?.docs));
-      })
-      .catch(() => {
-        if (current) setCategoriesFailed(true);
-      });
-    return () => {
-      current = false;
-    };
-  }, [storeFetch, categoriesTry]);
+  // S12-B3: read through the cache layer, so the next product opened shows them at once.
+  const categoryList = useStoreQuery<{ docs?: CategoryDoc[] }>("categories", "/api/proxy/categories?limit=200", { quiet: true });
+  const categoriesLoaded = Array.isArray(categoryList.data?.docs);
+  const categories = categoryList.data?.docs ?? [];
+  // A failed request has no docs, and must not tell the seller that the store has no categories.
+  const categoriesFailed = !categoriesLoaded && !categoryList.loading;
 
   const touch = useCallback((name: string) => setTouched((current) => (current.has(name) ? current : new Set(current).add(name))), []);
 
@@ -703,7 +687,7 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
             {categoriesFailed ? (
               <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm">
                 <span>Could not load your categories.</span>
-                <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => setCategoriesTry((n) => n + 1)}>
+                <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => void categoryList.refetch()}>
                   <RefreshCcw aria-hidden="true" /> Try again
                 </Button>
               </div>

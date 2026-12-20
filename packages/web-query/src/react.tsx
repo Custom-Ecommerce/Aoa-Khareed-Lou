@@ -9,8 +9,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { QueryClientContext, QueryClientProvider, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { createWebQueryClient } from './client';
-import { connectTabs, dropAfterWrite } from './invalidate';
+import { connectTabs, dropAfterWrite, type Tabs } from './invalidate';
 import { queryKey, scopeKey, type KeyScope } from './keys';
+import { isSessionChanged } from './session-check';
 import { isTooOld, timesFor, type QueryKind } from './stale';
 
 export { useQueryClient };
@@ -26,8 +27,8 @@ export interface Session {
 interface Scoped {
   scope: KeyScope;
   session: Session;
-  /** Set once mounted: tells the other tabs that something was written. */
-  announce: { current: () => void };
+  /** Connected once mounted. */
+  tabs: { current: Tabs | null };
 }
 
 const ScopedContext = createContext<Scoped | null>(null);
@@ -43,38 +44,53 @@ export function useSession(): Session {
 }
 
 /**
- * One cache per signed-in user, store and role. When any of them changes the old cache is cleared and the screens below are
- * mounted again with an empty one.
+ * One cache per signed-in user, store and role. When any of them changes the screens below are mounted again with an empty
+ * one, and the old cache is cleared. It is also cleared when the provider goes away (leaving the store, signing out).
  */
 export function QueryProvider({ scope, session, children }: { scope: KeyScope; session: Session; children: ReactNode }) {
   const identity = [...scopeKey(scope), session.role].join(':');
   const [held, setHeld] = useState(() => ({ identity, client: createWebQueryClient() }));
-  if (held.identity !== identity) {
-    held.client.clear();
-    setHeld({ identity, client: createWebQueryClient() });
-  }
+  if (held.identity !== identity) setHeld({ identity, client: createWebQueryClient() });
+
+  const inUse = useRef(new Set<QueryClient>());
+  useEffect(() => {
+    const clients = inUse.current;
+    const { client } = held;
+    clients.add(client);
+    return () => {
+      clients.delete(client);
+      // After the current task: React's development double-mount takes the client straight back, and it must keep its data.
+      setTimeout(() => {
+        if (!clients.has(client)) client.clear();
+      }, 0);
+    };
+  }, [held]);
+
   return (
     <QueryClientProvider client={held.client} key={held.identity}>
-      <Tabs client={held.client} scope={scope} session={session}>
+      <Connected client={held.client} scope={scope} session={session}>
         {children}
-      </Tabs>
+      </Connected>
     </QueryClientProvider>
   );
 }
 
-function Tabs({ client, scope, session, children }: { client: QueryClient; scope: KeyScope; session: Session; children: ReactNode }) {
-  const announce = useRef<() => void>(() => {});
+function Connected({ client, scope, session, children }: { client: QueryClient; scope: KeyScope; session: Session; children: ReactNode }) {
+  const tabs = useRef<Tabs | null>(null);
   const identity = scopeKey(scope).join(':');
   useEffect(() => {
-    const tabs = connectTabs(client, scope);
-    announce.current = tabs.announce;
+    const connected = connectTabs(client, scope, () => {
+      // Signed out in another tab: this one is signed out too, so it leaves for the sign-in page (both portals use /login).
+      if (typeof window !== 'undefined') window.location.assign('/login');
+    });
+    tabs.current = connected;
     return () => {
-      announce.current = () => {};
-      tabs.close();
+      tabs.current = null;
+      connected.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, identity]);
-  const value = useMemo(() => ({ scope, session, announce }), [scope, session]);
+  const value = useMemo(() => ({ scope, session, tabs }), [scope, session]);
   return <ScopedContext.Provider value={value}>{children}</ScopedContext.Provider>;
 }
 
@@ -90,8 +106,43 @@ export function useAfterWrite(): () => void {
     const current = latest.current;
     if (!current || !client) return;
     dropAfterWrite(client, current.scope);
-    current.announce.current();
+    current.tabs.current?.announce();
   }, [client]);
+}
+
+/** Call once the sign-out has succeeded: clears this cache and tells the other tabs to clear theirs. */
+export function useSignedOut(): () => void {
+  const scoped = useContext(ScopedContext);
+  const client = useContext(QueryClientContext);
+  return useCallback(() => {
+    client?.clear();
+    scoped?.tabs.current?.signedOut();
+  }, [client, scoped]);
+}
+
+/**
+ * Hand every answer's session header to this. When it names another user or role than the cache was filled for, the cache is
+ * cleared and `onChanged` runs (re-read the server layout, which replaces the provider). Stable across renders; one call of
+ * `onChanged` per new header value, so a layout that does not catch up cannot make a loop.
+ */
+export function useSessionCheck(onChanged: () => void): (header: string | null | undefined) => void {
+  const scoped = useContext(ScopedContext);
+  const client = useContext(QueryClientContext);
+  const latest = useRef({ scoped, onChanged });
+  latest.current = { scoped, onChanged };
+  const handled = useRef<string | null>(null);
+  return useCallback(
+    (header) => {
+      const { scoped: current, onChanged: changed } = latest.current;
+      if (!current || !client || handled.current === header) return;
+      const who = current.scope.app === 'seller' ? current.scope.userId : current.scope.adminId;
+      if (!isSessionChanged(header, who, current.session.role)) return;
+      handled.current = header ?? null;
+      client.clear();
+      changed();
+    },
+    [client],
+  );
 }
 
 /** A refresh button: reads again everything this screen shows. */
@@ -115,7 +166,8 @@ export interface ScopedQuery<T> {
   /** The last failure; null while a new attempt is running. */
   error: unknown;
   errorUpdatedAt: number;
-  refetch: () => void;
+  /** Reads again; resolves once the answer (or the failure) is in. */
+  refetch: () => Promise<void>;
 }
 
 /** One read of the current scope's data, kept for the time its kind allows (stale.ts). */
@@ -123,7 +175,7 @@ export function useScopedQuery<T>(
   kind: QueryKind,
   parts: readonly unknown[],
   read: (signal: AbortSignal) => Promise<T>,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; refreshOnFocus?: boolean } = {},
 ): ScopedQuery<T> {
   const { scope } = useScoped();
   const key = queryKey(scope, kind, ...parts);
@@ -138,6 +190,8 @@ export function useScopedQuery<T>(
     enabled: options.enabled ?? true,
     staleTime,
     gcTime,
+    // Only for plain lists: a screen with a form or typed input is never read again behind the person's back.
+    refetchOnWindowFocus: options.refreshOnFocus ? 'always' : false,
   });
 
   const id = key.join(':');
@@ -151,7 +205,7 @@ export function useScopedQuery<T>(
   if (answered) previous.current = data;
 
   const refetchQuery = query.refetch;
-  const refetch = useCallback(() => void refetchQuery(), [refetchQuery]);
+  const refetch = useCallback(async () => void (await refetchQuery()), [refetchQuery]);
 
   return {
     data,

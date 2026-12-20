@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@markaz/web-query/react";
+import { useSignedOut } from "@markaz/web-query/react";
 import { useTheme } from "next-themes";
 import { LogOut, Monitor, Moon, Sun, UserCog } from "lucide-react";
 import { FONT_PAIRINGS, THEMES, isFontId, isThemeId, type ColorMode, type FontId, type ThemeId } from "@markaz/design-tokens";
@@ -39,7 +39,7 @@ export function UserMenu({ user }: { user: DashboardUser }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
-  const queryClient = useQueryClient();
+  const signedOut = useSignedOut();
   // Sprint 15a: which of the four platform themes is on <html> (read after mount: the server chose it, the cookie or the platform default).
   const [themeId, setThemeId] = useState<ThemeId | "">("");
   // Whether this browser has its own choice (the cookie): "Use platform default" is only offered when it would change something.
@@ -60,8 +60,8 @@ export function UserMenu({ user }: { user: DashboardUser }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      // Nothing cached for this user outlives the sign-out.
-      queryClient.clear();
+      // Nothing cached for this user outlives the sign-out, here or in another tab.
+      signedOut();
       router.push("/login");
       router.refresh();
     }

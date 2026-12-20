@@ -1,9 +1,8 @@
 "use client";
 
 import type { SellerProductDetail } from "@markaz/contracts";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, RefreshCcw } from "lucide-react";
@@ -27,31 +26,19 @@ function ProductFormSkeleton() {
 }
 
 export default function EditProductPage() {
-  const storeFetch = useStoreFetch();
-  const href = useStoreHref();
   const params = useParams<{ id: string }>();
-  const [product, setProduct] = useState<SellerProductDetail | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
+  // Keyed on the product: another one starts with a fresh form.
+  return <EditProduct key={params.id} id={params.id} />;
+}
 
-  useEffect(() => {
-    let current = true;
-    setIsLoading(true);
-    setErrorMessage(null);
-    storeFetch(`/api/dashboard/products/${params.id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!current) return;
-        if (data?.id) setProduct(data);
-        else setErrorMessage("This product was not found. It may have been deleted.");
-      })
-      .catch(() => current && setErrorMessage("Could not reach the server."))
-      .finally(() => current && setIsLoading(false));
-    return () => {
-      current = false;
-    };
-  }, [params.id, storeFetch, attempt]);
+function EditProduct({ id }: { id: string }) {
+  const href = useStoreHref();
+  // S12-B3: read through the cache layer, afresh on every opening. An editor is never re-read while it is open.
+  const query = useStoreQuery<SellerProductDetail>("productDetail", `/api/dashboard/products/${id}`);
+  const product = query.data?.id ? query.data : null;
+  const isLoading = product === null && query.loading;
+  const errorMessage =
+    product !== null || query.loading ? null : query.errorStatus === null || query.errorStatus === 404 ? "This product was not found. It may have been deleted." : query.error;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -67,7 +54,7 @@ export default function EditProductPage() {
           <h2 className="font-heading text-lg font-semibold">We could not open this product</h2>
           <p className="text-sm text-muted-foreground">{errorMessage}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="h-11 md:h-9" onClick={() => setAttempt((n) => n + 1)}>
+            <Button variant="outline" className="h-11 md:h-9" onClick={() => void query.refetch()}>
               <RefreshCcw aria-hidden="true" /> Try again
             </Button>
             <Button className="h-11 md:h-9" render={<Link href={href("/products")} />}>Back to products</Button>

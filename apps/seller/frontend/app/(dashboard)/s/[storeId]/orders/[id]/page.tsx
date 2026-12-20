@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { storeHref } from "@/lib/store-routes";
 import { formatDateTime as dateTime, formatRs as money } from "@/lib/format";
 import { ArrowLeft, Phone } from "lucide-react";
@@ -41,12 +42,6 @@ import {
 
 // EP-02 OB-1b: the order detail, read only. Data comes from GET /api/dashboard/orders/:id (proxy to the seller backend's
 // GET /api/orders/:id), in the DashboardOrderDetail shape.
-
-type LoadState =
-  | { kind: "loading" }
-  | { kind: "not_found" }
-  | { kind: "error" }
-  | { kind: "ready"; order: DashboardOrderDetail };
 
 /** One button per allowed next status (OB-2). The flow itself comes from the API's allowedNext, never from here. */
 const ACTION_LABEL: Record<string, string> = {
@@ -799,9 +794,16 @@ function OrderTimeline({ entries }: { entries: DashboardOrderTimelineEntry[] }) 
 }
 
 export default function OrderDetailPage() {
-  const storeFetch = useStoreFetch();
   const params = useParams<{ storeId: string; id: string }>();
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  // Keyed on the order: another one starts with nothing of this one (dialogs, notices, what was read).
+  return <OrderDetail key={params.id} params={params} />;
+}
+
+function OrderDetail({ params }: { params: { storeId: string; id: string } }) {
+  const storeFetch = useStoreFetch();
+  // S12-B3: read through the cache layer. Always asked afresh on opening; after a save it is read again quietly.
+  const query = useStoreQuery<DashboardOrderDetail>("orderDetail", `/api/dashboard/orders/${params.id}`);
+  const { refetch } = query;
   const [running, setRunning] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ActionError | null>(null);
@@ -810,38 +812,18 @@ export default function OrderDetailPage() {
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const [confirmNote, setConfirmNote] = useState("");
 
-  /** Reads the order. A quiet refresh (after an action) keeps the page on screen instead of showing the skeleton. */
-  const fetchOrder = useCallback(
-    async (quiet: boolean): Promise<void> => {
-      if (!quiet) setState({ kind: "loading" });
-      try {
-        const res = await storeFetch(`/api/dashboard/orders/${params.id}`);
-        if (res.status === 404) return setState({ kind: "not_found" });
-        const data = (await res.json().catch(() => null)) as DashboardOrderDetail | null;
-        if (!res.ok || !data?.id) {
-          if (!quiet) setState({ kind: "error" });
-          return;
-        }
-        setState({ kind: "ready", order: data });
-      } catch {
-        if (!quiet) setState({ kind: "error" });
-      }
-    },
-    [params.id, storeFetch],
-  );
-
   const load = useCallback(() => {
     setActionError(null);
     setStockNotice(null);
     setPaymentMessage(null);
-    void fetchOrder(false);
-  }, [fetchOrder]);
+    void refetch();
+  }, [refetch]);
 
   /** After a cancel: show what happened to the stock, then read the order again (quietly). */
   async function handleCancelled(result: OrderStockRestore): Promise<void> {
     setActionError(null);
     setStockNotice(stockNoticeText(result));
-    await fetchOrder(true);
+    await refetch();
   }
 
   /** 409 or 422 from cancel: the order moved on (or was already cancelled) elsewhere. */
@@ -851,10 +833,8 @@ export default function OrderDetailPage() {
       message: "This order was changed by someone else or in another tab, so it was not cancelled. It has been refreshed; check its status.",
       retry: null,
     });
-    await fetchOrder(true);
+    await refetch();
   }
-
-  useEffect(load, [load]);
 
   /** Sends one move, then always reads the order again from the server (no optimistic update). */
   async function runTransition(target: string, note?: string): Promise<void> {
@@ -874,7 +854,7 @@ export default function OrderDetailPage() {
       } else if (!res.ok) {
         setActionError({ message: "Could not save this change. Check your connection and try again.", retry: target });
       }
-      await fetchOrder(true);
+      await refetch();
     } catch {
       setActionError({ message: "Could not save this change. Check your connection and try again.", retry: target });
     } finally {
@@ -897,7 +877,7 @@ export default function OrderDetailPage() {
   /** After a dispatch or a tracking edit: read the order again quietly. */
   async function handleSaved(): Promise<void> {
     setActionError(null);
-    await fetchOrder(true);
+    await refetch();
   }
 
   /** 409 or 422 from the dispatch or the tracking edit: the order moved on elsewhere. */
@@ -906,7 +886,7 @@ export default function OrderDetailPage() {
       message: "This order was changed by someone else or in another tab, so nothing was saved. It has been refreshed; check its status.",
       retry: null,
     });
-    await fetchOrder(true);
+    await refetch();
   }
 
   const backLink = (
@@ -916,32 +896,23 @@ export default function OrderDetailPage() {
     </Link>
   );
 
-  if (state.kind === "loading") {
-    return (
-      <div className="flex min-w-0 flex-col gap-6">
-        {backLink}
-        <DetailSkeleton />
-      </div>
-    );
-  }
-  if (state.kind === "not_found") {
-    return (
-      <div className="flex min-w-0 flex-col gap-6">
-        {backLink}
-        <EmptyState headingLevel={2} title="Order not found" description="This order does not exist in this store." />
-      </div>
-    );
-  }
-  if (state.kind === "error") {
-    return (
-      <div className="flex min-w-0 flex-col gap-6">
-        {backLink}
-        <ErrorState message="Could not load this order." onRetry={load} />
-      </div>
-    );
-  }
+  const order = query.data?.id ? query.data : null;
 
-  const { order } = state;
+  // A re-read that fails keeps the order on screen; these are only for a page that has nothing to show yet.
+  if (order === null) {
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        {backLink}
+        {query.loading ? (
+          <DetailSkeleton />
+        ) : query.errorStatus === 404 ? (
+          <EmptyState headingLevel={2} title="Order not found" description="This order does not exist in this store." />
+        ) : (
+          <ErrorState message="Could not load this order." onRetry={load} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -962,7 +933,7 @@ export default function OrderDetailPage() {
       <StatusSteps status={order.status} createdAt={order.createdAt} history={order.statusHistory} />
 
       {/* Sprint 5 EP-11.US01.T05: the phone confirmation, above the actions: a dispatch is refused until it is done. */}
-      <ConfirmationPanel storeId={params.storeId} order={order} onChanged={() => fetchOrder(true)} />
+      <ConfirmationPanel storeId={params.storeId} order={order} onChanged={refetch} />
 
       {/* Actions: one button per allowedNext entry from the API, plus Cancel while canCancel (OB-3). Notes, payment and
           print arrive in OB-4 and OB-5. */}
@@ -1228,11 +1199,11 @@ export default function OrderDetailPage() {
                     order={order}
                     onDone={async () => {
                       setPaymentMessage(null);
-                      await fetchOrder(true);
+                      await refetch();
                     }}
                     onConflict={async () => {
                       setPaymentMessage(ORDER_CHANGED_MESSAGE);
-                      await fetchOrder(true);
+                      await refetch();
                     }}
                   />
                 </div>
@@ -1245,7 +1216,7 @@ export default function OrderDetailPage() {
               <CardTitle><h2>Timeline</h2></CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm">
-              <AddNoteBox orderId={order.id} onAdded={() => fetchOrder(true)} />
+              <AddNoteBox orderId={order.id} onAdded={refetch} />
               <OrderTimeline entries={order.timeline} />
             </CardContent>
           </Card>

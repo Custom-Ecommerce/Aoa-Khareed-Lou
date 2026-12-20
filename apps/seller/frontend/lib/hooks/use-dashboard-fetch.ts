@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { QueryKind } from "@markaz/web-query";
 import { useQueryClient, useScopedQuery } from "@markaz/web-query/react";
+import { SESSION_HEADER } from "@markaz/web-query/session-check";
 
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { DashboardApiError, ERROR_CODES, type ErrorCode } from "@/lib/error-codes";
 import { kindOfUrl } from "@/lib/query/kind-of-url";
+import { useSessionWatch } from "@/lib/hooks/use-session-watch";
 
 /**
  * Where each §6.8 code sends the user. `/stores` is the workspace portal and
@@ -28,7 +30,18 @@ interface FetchResult<T> {
   errorCode: ErrorCode | string | null;
   /** True for BACKEND_OFFLINE — show an offline state with `refetch` as the retry. */
   offline: boolean;
-  refetch: () => void;
+  /** The HTTP status of the last failure (0: the portal could not be reached); `null` when none. */
+  errorStatus: number | null;
+  /** True while a read is under way, also a re-read of what is already on screen. */
+  fetching: boolean;
+  refetch: () => Promise<void>;
+}
+
+export interface StoreQueryOptions {
+  /** Read again when the tab gets the focus. For plain lists only: never for a screen with a form, editor or typed input. */
+  refreshOnFocus?: boolean;
+  /** For a side panel the page works without: a refused read is not a reason to leave the page. An expired session still is. */
+  quiet?: boolean;
 }
 
 const DEFAULT_ERROR = "An error occurred";
@@ -70,16 +83,17 @@ async function toApiError(res: Response): Promise<DashboardApiError> {
 }
 
 /** One `GET` of the dashboard API for the active store. Every failure is a `DashboardApiError`, except an abort. */
-async function readDashboard<T>(url: string, storeId: string, signal: AbortSignal): Promise<T> {
+async function readDashboard<T>(url: string, storeId: string, signal: AbortSignal, seen: (header: string | null | undefined) => void): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, { headers: { "x-store-id": storeId }, signal });
   } catch (err) {
     if (signal.aborted) throw err;
     // fetch() itself rejected → the browser could not reach the Next server.
-    const message = err instanceof Error && err.message ? err.message : DEFAULT_ERROR;
-    throw new DashboardApiError(message, 0, ERROR_CODES.BACKEND_OFFLINE, undefined);
+    // The browser's own words ("Failed to fetch") mean nothing to a seller.
+    throw new DashboardApiError("Could not reach the server. Please try again.", 0, ERROR_CODES.BACKEND_OFFLINE, undefined);
   }
+  seen(res.headers?.get(SESSION_HEADER));
   if (!res.ok) throw await toApiError(res);
   const json: unknown = await res.json();
   if (json && typeof json === "object" && "error" in json && json.error) {
@@ -104,18 +118,22 @@ async function readDashboard<T>(url: string, storeId: string, signal: AbortSigna
  *     STORE_MISMATCH (400)                   → logged as a bug, message shown
  *     anything else                          → the server's own message
  */
-export function useStoreQuery<T>(kind: QueryKind, url: string): FetchResult<T> {
+export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQueryOptions = {}): FetchResult<T> {
   const router = useRouter();
   const storeId = useActiveStoreId();
   const queryClient = useQueryClient();
-  const query = useScopedQuery<T>(kind, [url], (signal) => readDashboard<T>(url, storeId, signal), { enabled: url !== "" });
+  const seen = useSessionWatch();
+  const query = useScopedQuery<T>(kind, [url], (signal) => readDashboard<T>(url, storeId, signal, seen), {
+    enabled: url !== "",
+    refreshOnFocus: options.refreshOnFocus,
+  });
 
   const failure = query.error instanceof DashboardApiError ? query.error : null;
   const error = query.error ? (query.error instanceof Error && query.error.message) || DEFAULT_ERROR : null;
   const errorCode = failure?.code ?? null;
 
   useEffect(() => {
-    if (!errorCode) return;
+    if (!errorCode || (options.quiet && errorCode !== ERROR_CODES.UNAUTHENTICATED)) return;
     const redirect = (target: string, hard = false) => {
       // Never redirect to the page we're already on (defensive: avoids a loop).
       if (window.location.pathname === target.split("?")[0]) return;
@@ -151,6 +169,8 @@ export function useStoreQuery<T>(kind: QueryKind, url: string): FetchResult<T> {
     loading: url === "" || (query.missing && query.fetching),
     error,
     errorCode,
+    errorStatus: failure?.status ?? null,
+    fetching: query.fetching,
     offline: errorCode === ERROR_CODES.BACKEND_OFFLINE,
     refetch: query.refetch,
   };

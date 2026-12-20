@@ -24,17 +24,42 @@ export function invalidateKinds(client: QueryClient, scope: KeyScope, kinds: rea
 
 const CHANNEL = 'mz-web-query';
 
+const SIGNED_OUT = 'signed-out';
+
+/** For a sign-out on a screen with no cache of its own (accept-invite): tells every tab of this browser to forget. */
+export function announceSignedOut(): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.postMessage(SIGNED_OUT);
+  channel.close();
+}
+
+export interface Tabs {
+  /** Something was written in this scope. */
+  announce: () => void;
+  /** The person signed out: every tab of this browser must forget what it holds. */
+  signedOut: () => void;
+  close: () => void;
+}
+
 /**
- * A write in one tab drops the cache of the others too. What a tab already shows is left alone (it may hold a half-typed
- * form); anything it opens next is read again. The message carries only the scope's ids, never data.
- * Where BroadcastChannel is missing this does nothing.
+ * A write in one tab drops the cache of the others of the same scope. What a tab already shows is left alone (it may hold a
+ * half-typed form); anything it opens next is read again. A sign-out clears every tab's cache, whatever its store, and then
+ * calls `onSignedOut`. Messages carry only the scope's ids, never data. Where BroadcastChannel is missing this does nothing.
  */
-export function connectTabs(client: QueryClient, scope: KeyScope): { announce: () => void; close: () => void } {
-  if (typeof BroadcastChannel === 'undefined') return { announce: () => {}, close: () => {} };
+export function connectTabs(client: QueryClient, scope: KeyScope, onSignedOut: () => void = () => {}): Tabs {
+  if (typeof BroadcastChannel === 'undefined') return { announce: () => {}, signedOut: () => {}, close: () => {} };
   const channel = new BroadcastChannel(CHANNEL);
   const mine = scopeKey(scope).join(':');
   channel.onmessage = (event: MessageEvent) => {
-    if (event.data === mine) dropAfterWrite(client, scope);
+    if (event.data === SIGNED_OUT) {
+      client.clear();
+      onSignedOut();
+    } else if (event.data === mine) dropAfterWrite(client, scope);
   };
-  return { announce: () => channel.postMessage(mine), close: () => channel.close() };
+  return {
+    announce: () => channel.postMessage(mine),
+    signedOut: () => channel.postMessage(SIGNED_OUT),
+    close: () => channel.close(),
+  };
 }

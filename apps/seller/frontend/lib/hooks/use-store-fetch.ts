@@ -2,7 +2,9 @@
 
 import { useCallback } from "react";
 import { useAfterWrite } from "@markaz/web-query/react";
+import { SESSION_HEADER } from "@markaz/web-query/session-check";
 import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useSessionWatch } from "@/lib/hooks/use-session-watch";
 
 /**
  * `fetch` with the active store injected as `x-store-id` (Blueprint §6.4 step 2).
@@ -21,14 +23,18 @@ import { useActiveStoreId } from "@/lib/dashboard-context";
 export function useStoreFetch(): (input: string, init?: RequestInit) => Promise<Response> {
   const storeId = useActiveStoreId();
   const wrote = useAfterWrite();
+  const seen = useSessionWatch();
   return useCallback(
     (input: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       if (!headers.has("x-store-id")) headers.set("x-store-id", storeId);
-      const request = fetch(input, { ...init, headers });
+      const request = fetch(input, { ...init, headers }).then((res) => {
+        seen(res.headers?.get(SESSION_HEADER));
+        return res;
+      });
       const method = init?.method?.toUpperCase() ?? "GET";
       return method === "GET" || method === "HEAD" ? request : request.finally(wrote);
     },
-    [storeId, wrote],
+    [storeId, wrote, seen],
   );
 }
