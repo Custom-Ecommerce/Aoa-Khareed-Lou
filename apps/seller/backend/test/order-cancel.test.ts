@@ -53,11 +53,15 @@ interface VariantRow {
 }
 
 let orders: Array<Record<string, any>> = [];
+const setOrders = (value: typeof orders): typeof orders => (orders = value);
 let products: Array<{ _id: string; store: string; deletedAt: Date | null; isPublished: boolean; variants: VariantRow[] }> = [];
 let movements: Array<Record<string, any>> = [];
 let audits: Array<Record<string, any>> = [];
+const setAudits = (value: typeof audits): typeof audits => (audits = value);
 let auditFails = false;
+const setAuditFails = (value: typeof auditFails): typeof auditFails => (auditFails = value);
 let failingProduct: string | null = null;
+const setFailingProduct = (value: typeof failingProduct): typeof failingProduct => (failingProduct = value);
 let tokenA = '';
 let tokenB = '';
 let tokenAdmin = '';
@@ -365,8 +369,8 @@ test('cancel: unknown keys in the body are ignored and never stored', async () =
 
 test('cancel: allowed from pending, confirmed and processing; sets status, reason, dates and one history entry', async () => {
   for (const from of ['pending', 'confirmed', 'processing']) {
-    orders = [];
-    audits = [];
+    setOrders([]);
+    setAudits([]);
     seedOrder(from);
     const before = Date.now();
     const { status, body, headers } = await cancel(ORDER_A, { reason: '  Customer asked to cancel  ', note: ' called twice ' });
@@ -399,7 +403,7 @@ test('cancel: allowed from pending, confirmed and processing; sets status, reaso
 
 test('cancel: dispatched, delivered and returned are refused with 422 dispatched_or_later; nothing moves', async () => {
   for (const from of ['dispatched', 'delivered', 'returned']) {
-    orders = [];
+    setOrders([]);
     seedOrder(from);
     const { status, body } = await cancel();
     assert.equal(status, 422, from);
@@ -557,7 +561,7 @@ test('cancel: a deducted line goes back even if the variant stopped tracking qua
 });
 
 test('cancel: one failing line does not block the others, and is reported and noted', async () => {
-  failingProduct = SHIRT;
+  setFailingProduct(SHIRT);
   seedOrder('pending', { items: [item(SHIRT, SHIRT_M, 'T-Shirt', 'M', 2, true), item(MUG, MUG_DEFAULT, 'Mug', 'Default', 1, true)] });
   const { status, body } = await quietly(() => cancel());
   assert.equal(status, 200);
@@ -569,7 +573,7 @@ test('cancel: one failing line does not block the others, and is reported and no
 });
 
 test('cancel: a failing audit write does not fail the request', async () => {
-  auditFails = true;
+  setAuditFails(true);
   seedOrder('pending');
   const { status, body } = await quietly(() => cancel());
   assert.equal(status, 200);
@@ -799,7 +803,7 @@ test('cancel: an order with no session, or cash on delivery, asks Stripe nothing
   withStripe(async (state) => {
     seedOrder('pending', { paymentMethod: 'card', paymentStatus: 'unpaid', stripeSessionId: null });
     assert.equal((await cancel()).status, 200);
-    orders = [];
+    setOrders([]);
     seedOrder('pending', { paymentMethod: 'cod' });
     assert.equal((await cancel()).status, 200);
     assert.deepEqual(state.expired, []);

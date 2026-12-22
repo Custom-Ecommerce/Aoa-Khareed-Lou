@@ -53,20 +53,30 @@ const SettingsModel = PlatformSettingsModel as any;
 const AuditModel = AuditLog as any;
 
 let payments: Row[];
+const setPayments = (value: typeof payments): typeof payments => (payments = value);
 let subs: Row[];
+const setSubs = (value: typeof subs): typeof subs => (subs = value);
 let plans: Row[];
+const setPlans = (value: typeof plans): typeof plans => (plans = value);
 let users: Record<string, Row>;
 let storeRows: Array<{ _id: string; owner: string }>;
+const setStoreRows = (value: typeof storeRows): typeof storeRows => (storeRows = value);
 let productCounts: Record<string, number>;
+const setProductCounts = (value: typeof productCounts): typeof productCounts => (productCounts = value);
 /** Seats held and live keys, by store id (S8-B4). */
 let seatCounts: Record<string, number>;
+const setSeatCounts = (value: typeof seatCounts): typeof seatCounts => (seatCounts = value);
 let keyCounts: Record<string, number>;
+const setKeyCounts = (value: typeof keyCounts): typeof keyCounts => (keyCounts = value);
 let settingsDoc: Row | null;
+const setSettingsDoc = (value: typeof settingsDoc): typeof settingsDoc => (settingsDoc = value);
 let audits: Row[];
 let seq = 0;
 let clock = 0;
 let failSubscriptionUpdate = false;
+const setFailSubscriptionUpdate = (value: typeof failSubscriptionUpdate): typeof failSubscriptionUpdate => (failSubscriptionUpdate = value);
 let failSubscriptionCreate = false;
+const setFailSubscriptionCreate = (value: typeof failSubscriptionCreate): typeof failSubscriptionCreate => (failSubscriptionCreate = value);
 let tokenA = '';
 let tokenB = '';
 let tokenAdmin = '';
@@ -327,8 +337,8 @@ const errorOf = async (res: Response): Promise<{ status: number; code: string | 
 test('the subscription page: 401 without a session, 403 for an admin session, and the seller reads only their own payments', async () => {
   assert.equal((await subscriptionGET(sellerReq('GET', '/api/subscription', null))).status, 401);
   assert.equal((await subscriptionGET(sellerReq('GET', '/api/subscription', tokenAdmin))).status, 403);
-  subs = [sub()];
-  payments = [claimed({ seller: A }), claimed({ seller: B, planKey: 'pro', amountRs: 6000, isOpen: false, status: 'confirmed' })];
+  setSubs([sub()]);
+  setPayments([claimed({ seller: A }), claimed({ seller: B, planKey: 'pro', amountRs: 6000, isOpen: false, status: 'confirmed' })]);
   const res = await subscriptionGET(sellerReq('GET', '/api/subscription', tokenA));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -350,7 +360,7 @@ test('a seller with no subscription and no payment reads empty, not an error', a
 });
 
 test('the payment instructions come from the platform settings as plain text; markup in them stays text (the portal escapes it)', async () => {
-  settingsDoc = { ...settingsDoc, paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@markazify.test' };
+  setSettingsDoc({ ...settingsDoc, paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@markazify.test' });
   const res = await instructionsGET(sellerReq('GET', '/api/subscription/instructions', tokenA));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type')?.includes('application/json'), true, 'JSON, not an HTML page');
@@ -360,7 +370,7 @@ test('the payment instructions come from the platform settings as plain text; ma
 });
 
 test('instructions: null when the admin set none; 401 and 403 as everywhere', async () => {
-  settingsDoc = {};
+  setSettingsDoc({});
   assert.deepEqual(await json(await instructionsGET(sellerReq('GET', '/api/subscription/instructions', tokenA))), { paymentInstructions: null, supportEmail: null, supportPhone: null });
   assert.equal((await instructionsGET(sellerReq('GET', '/api/subscription/instructions', null))).status, 401);
   assert.equal((await instructionsGET(sellerReq('GET', '/api/subscription/instructions', tokenAdmin))).status, 403);
@@ -442,7 +452,7 @@ test('an unclaimed request for another plan replaces the old one (it becomes voi
 });
 
 test('another seller\'s open payment does not block this one', async () => {
-  payments = [claimed({ seller: B })];
+  setPayments([claimed({ seller: B })]);
   const res = await paymentsPOST(sellerReq('POST', '/api/subscription/payments', tokenA, { planKey: 'growth' }));
   assert.equal(res.status, 201);
   assert.equal(payments.length, 2);
@@ -462,11 +472,11 @@ test('a lost race on the unique open-payment index is the same 409, not a 500', 
 });
 
 test('a cheaper plan than the one in force goes through Downgrade (422 USE_DOWNGRADE); a dearer one and the same plan are fine', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   const err = await errorOf(await paymentsPOST(sellerReq('POST', '/api/subscription/payments', tokenA, { planKey: 'starter' })));
   assert.deepEqual([err.status, err.code], [422, 'USE_DOWNGRADE']);
   assert.equal((await paymentsPOST(sellerReq('POST', '/api/subscription/payments', tokenA, { planKey: 'pro' }))).status, 201);
-  payments = [];
+  setPayments([]);
   assert.equal((await paymentsPOST(sellerReq('POST', '/api/subscription/payments', tokenA, { planKey: 'growth' }))).status, 201, 'a renewal');
 });
 
@@ -487,7 +497,7 @@ test('the limiter allows 10 requests an hour per seller and then answers 429 wit
 const claimBody = (paymentId: string, extra: Row = {}) => ({ paymentId, method: 'jazzcash', reference: 'TX-77812', ...extra });
 
 test('I paid: requested becomes claimed with the method, the reference and the proof link; the audit line says so', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const res = await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id, { proofUrl: 'https://example.com/slip.jpg' })));
   assert.equal(res.status, 200);
   const { payment: out } = await json(res);
@@ -500,13 +510,13 @@ test('I paid: requested becomes claimed with the method, the reference and the p
 });
 
 test('I paid without a proof link stores null', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id)));
   assert.equal(payments[0]!.proofUrl, null);
 });
 
 test('Seller B can neither see nor claim Seller A\'s payment: the same 404 as an unknown id, and A\'s payment is untouched', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const foreign = await errorOf(await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenB, claimBody(payments[0]!._id))));
   assert.equal(foreign.status, 404);
   const unknown = await errorOf(await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenB, claimBody('65a0000000000000000eaaaa'))));
@@ -518,7 +528,7 @@ test('Seller B can neither see nor claim Seller A\'s payment: the same 404 as an
 });
 
 test('the claim body cannot carry an amount, a status or a decision: a 400 naming the field', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   for (const extra of [{ amountRs: 1 }, { status: 'confirmed' }, { decidedBy: 'x' }, { periodEnd: '2030-01-01T00:00:00Z' }]) {
     const err = await errorOf(await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id, extra))));
     assert.deepEqual([err.status, err.field], [400, Object.keys(extra)[0]], JSON.stringify(extra));
@@ -527,7 +537,7 @@ test('the claim body cannot carry an amount, a status or a decision: a 400 namin
 });
 
 test('the claim is checked field by field: method, reference, proof link and payment id', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const id = payments[0]!._id;
   const cases: Array<[Row, string]> = [
     [{ method: 'cash' }, 'method'],
@@ -547,19 +557,19 @@ test('the claim is checked field by field: method, reference, proof link and pay
 });
 
 test('claiming twice, or claiming a decided payment, is a 409 and changes nothing', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const id = payments[0]!._id;
   assert.equal((await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(id)))).status, 200);
   const twice = await errorOf(await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(id, { reference: 'OTHER' }))));
   assert.deepEqual([twice.status, twice.code], [409, 'PAYMENT_NOT_REQUESTED']);
   assert.equal(payments[0]!.reference, 'TX-77812', 'the first claim stands');
 
-  payments = [payment({ status: 'confirmed', isOpen: false })];
+  setPayments([payment({ status: 'confirmed', isOpen: false })]);
   assert.equal((await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id)))).status, 409);
 });
 
 test('the claim is ONE compare-and-set: when the payment moved between the read and the write, nothing is overwritten (409)', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const original = PaymentModel.findOneAndUpdate;
   PaymentModel.findOneAndUpdate = (filter: Row, change: Row) => {
     payments[0]!.status = 'rejected';
@@ -576,14 +586,14 @@ test('the claim is ONE compare-and-set: when the payment moved between the read 
 });
 
 test('the claim limiter: 10 an hour per seller, then 429', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   const id = payments[0]!._id;
   for (let i = 0; i < 10; i += 1) await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(id)));
   assert.equal((await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(id)))).status, 429);
 });
 
 test('claim: 401 without a session and 403 for an admin session', async () => {
-  payments = [payment()];
+  setPayments([payment()]);
   assert.equal((await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', null, claimBody(payments[0]!._id)))).status, 401);
   assert.equal((await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenAdmin, claimBody(payments[0]!._id)))).status, 403);
 });
@@ -592,7 +602,7 @@ test('claim: 401 without a session and 403 for an admin session', async () => {
 // Downgrade
 
 test('a downgrade that fits is stored as pending and takes effect at the period end: the plan in force does not change now', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   const res = await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' }));
   assert.equal(res.status, 200);
   const body = await json(res);
@@ -605,9 +615,9 @@ test('a downgrade that fits is stored as pending and takes effect at the period 
 });
 
 test('a downgrade that does not fit is a 422 listing what exceeds, per limit', async () => {
-  subs = [sub()];
-  storeRows = [{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }, { _id: '65a000000000000000000014', owner: A }];
-  productCounts = { [STORE_A]: 120, [STORE_A2]: 5 };
+  setSubs([sub()]);
+  setStoreRows([{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }, { _id: '65a000000000000000000014', owner: A }]);
+  setProductCounts({ [STORE_A]: 120, [STORE_A2]: 5 });
   const res = await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' }));
   assert.equal(res.status, 422);
   const body = await json(res);
@@ -619,10 +629,10 @@ test('a downgrade that does not fit is a 422 listing what exceeds, per limit', a
 });
 
 test('a downgrade that would leave too many team seats or API keys in a store is refused, counting the busiest store of each (S8-B4)', async () => {
-  subs = [sub()];
-  storeRows = [{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }];
-  seatCounts = { [STORE_A]: 3, [STORE_A2]: 1 };
-  keyCounts = { [STORE_A2]: 2 };
+  setSubs([sub()]);
+  setStoreRows([{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }]);
+  setSeatCounts({ [STORE_A]: 3, [STORE_A2]: 1 });
+  setKeyCounts({ [STORE_A2]: 2 });
   const res = await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' }));
   assert.equal(res.status, 422);
   const body = await json(res);
@@ -633,34 +643,34 @@ test('a downgrade that would leave too many team seats or API keys in a store is
   assert.equal(subs[0]!.pendingPlanKey, null);
 
   // The limits are per store: one seat and one key in EACH store fit a plan that allows one.
-  seatCounts = { [STORE_A]: 1, [STORE_A2]: 1 };
-  keyCounts = { [STORE_A]: 1, [STORE_A2]: 1 };
+  setSeatCounts({ [STORE_A]: 1, [STORE_A2]: 1 });
+  setKeyCounts({ [STORE_A]: 1, [STORE_A2]: 1 });
   assert.equal((await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' }))).status, 200);
   assert.equal(subs[0]!.pendingPlanKey, 'starter');
 });
 
 test('Free as the target: its own limits count (1 store, 10 products in a store)', async () => {
-  subs = [sub()];
-  storeRows = [{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }];
-  productCounts = { [STORE_A]: 12, [STORE_A2]: 3 };
+  setSubs([sub()]);
+  setStoreRows([{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }]);
+  setProductCounts({ [STORE_A]: 12, [STORE_A2]: 3 });
   const body = await json(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'free' })));
   assert.deepEqual(body.exceeds, [{ limit: 'stores', allowed: 1, used: 2 }, { limit: 'products', allowed: 10, used: 12 }]);
-  storeRows = [{ _id: STORE_A, owner: A }];
-  productCounts = { [STORE_A]: 10 };
+  setStoreRows([{ _id: STORE_A, owner: A }]);
+  setProductCounts({ [STORE_A]: 10 });
   assert.equal((await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'free' }))).status, 200);
   assert.equal(subs[0]!.pendingPlanKey, 'free');
 });
 
 test('the seller\'s own store-limit override wins over the target plan\'s store limit', async () => {
-  subs = [sub()];
-  storeRows = [{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }];
-  productCounts = {};
+  setSubs([sub()]);
+  setStoreRows([{ _id: STORE_A, owner: A }, { _id: STORE_A2, owner: A }]);
+  setProductCounts({});
   users[A]!.storeLimitOverride = 5;
   assert.equal((await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'free' }))).status, 200);
 });
 
 test('a pending downgrade can be taken back with planKey null; taking back when none is pending writes nothing', async () => {
-  subs = [sub({ pendingPlanKey: 'starter' })];
+  setSubs([sub({ pendingPlanKey: 'starter' })]);
   const body = await json(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: null })));
   assert.equal(body.subscription.pendingPlanKey, null);
   assert.deepEqual(audits.map((a) => a.action), ['subscription.downgrade_cancelled']);
@@ -670,7 +680,7 @@ test('a pending downgrade can be taken back with planKey null; taking back when 
 });
 
 test('not a downgrade: the plan you are on, and a dearer plan, are 422 NOT_A_DOWNGRADE; an unknown plan is 404', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   for (const planKey of ['growth', 'pro']) {
     const err = await errorOf(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey })));
     assert.deepEqual([err.status, err.code], [422, 'NOT_A_DOWNGRADE'], planKey);
@@ -682,20 +692,20 @@ test('not a downgrade: the plan you are on, and a dearer plan, are 422 NOT_A_DOW
 test('a seller on the Free plan (no subscription) has nothing to downgrade: 409 NOTHING_TO_CHANGE', async () => {
   const err = await errorOf(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'free' })));
   assert.deepEqual([err.status, err.code], [409, 'NOTHING_TO_CHANGE']);
-  subs = [sub({ status: 'expired', currentPeriodEnd: at(-40) })];
+  setSubs([sub({ status: 'expired', currentPeriodEnd: at(-40) })]);
   assert.equal((await errorOf(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'free' })))).status, 409, 'expired means Free already');
 });
 
 test('a downgrade of the subscription that moved between the read and the write is a 409, not an overwrite', async () => {
-  subs = [sub()];
-  failSubscriptionUpdate = true;
+  setSubs([sub()]);
+  setFailSubscriptionUpdate(true);
   const err = await errorOf(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' })));
   assert.deepEqual([err.status, err.code], [409, 'SUBSCRIPTION_CHANGED']);
   assert.equal(subs[0]!.pendingPlanKey, null);
 });
 
 test('downgrade: only the signed-in seller\'s own subscription is read or written; B has none', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   assert.equal((await errorOf(await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenB, { planKey: 'starter' })))).status, 409);
   assert.equal(subs[0]!.pendingPlanKey, null);
   assert.equal((await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', null, { planKey: 'starter' }))).status, 401);
@@ -707,7 +717,7 @@ test('downgrade: only the signed-in seller\'s own subscription is read or writte
 // Cancel
 
 test('cancel at the period end sets the flag, the plan stays in force, and the cancel can be taken back', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   const set = await json(await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true })));
   assert.equal(ownSubscriptionResponseSchema.safeParse(set).success, true);
   assert.deepEqual([set.subscription.cancelAtPeriodEnd, set.subscription.status, set.subscription.planKey], [true, 'active', 'growth']);
@@ -721,7 +731,7 @@ test('cancel at the period end sets the flag, the plan stays in force, and the c
 });
 
 test('setting the value it already has is a 200 and writes nothing', async () => {
-  subs = [sub({ cancelAtPeriodEnd: true })];
+  setSubs([sub({ cancelAtPeriodEnd: true })]);
   const res = await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true }));
   assert.equal(res.status, 200);
   assert.deepEqual([subs[0]!.revision, audits.length], [0, 0]);
@@ -730,7 +740,7 @@ test('setting the value it already has is a 200 and writes nothing', async () =>
 test('only a paid, running period can be cancelled: none, grace, expired and trial are 409', async () => {
   assert.equal((await errorOf(await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true })))).code, 'NOTHING_TO_CHANGE');
   for (const status of ['grace', 'expired', 'trial']) {
-    subs = [sub({ status, currentPeriodEnd: at(-2), graceUntil: at(3), trialEndsAt: at(3) })];
+    setSubs([sub({ status, currentPeriodEnd: at(-2), graceUntil: at(3), trialEndsAt: at(3) })]);
     const err = await errorOf(await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true })));
     assert.equal(err.status, 409, status);
     assert.equal(subs[0]!.cancelAtPeriodEnd, false, status);
@@ -738,16 +748,16 @@ test('only a paid, running period can be cancelled: none, grace, expired and tri
 });
 
 test('cancel: the body must be a boolean (400 with the field); 401, 403; a moved subscription is a 409', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   assert.deepEqual((await errorOf(await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: 'yes' })))).field, 'cancelAtPeriodEnd');
   assert.equal((await cancelPOST(sellerReq('POST', '/api/subscription/cancel', null, { cancelAtPeriodEnd: true }))).status, 401);
   assert.equal((await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenAdmin, { cancelAtPeriodEnd: true }))).status, 403);
-  failSubscriptionUpdate = true;
+  setFailSubscriptionUpdate(true);
   assert.equal((await errorOf(await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true })))).code, 'SUBSCRIPTION_CHANGED');
 });
 
 test('the downgrade and cancel limiter: 20 an hour per seller, then 429', async () => {
-  subs = [sub()];
+  setSubs([sub()]);
   for (let i = 0; i < 20; i += 1) await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: i % 2 === 0 }));
   assert.equal((await cancelPOST(sellerReq('POST', '/api/subscription/cancel', tokenA, { cancelAtPeriodEnd: true }))).status, 429);
   assert.equal((await downgradePOST(sellerReq('POST', '/api/subscription/downgrade', tokenA, { planKey: 'starter' }))).status, 429, 'the two routes share the allowance');
@@ -762,7 +772,7 @@ const VOID = '/api/internal/subscription-payments/void';
 const LIST = '/api/internal/subscription-payments';
 
 test('the internal routes answer only a signed call: an unsigned one, a seller session, an admin session and a wrong secret are all 401', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const id = payments[0]!._id;
   const body = { paymentId: id, amountRs: 2500, reason: 'Slip checked' };
   const plain = (token: string | null) => sellerReq('POST', CONFIRM, token, body);
@@ -780,7 +790,7 @@ test('the internal routes answer only a signed call: an unsigned one, a seller s
 });
 
 test('confirm creates the subscription for a seller who had none: active, the plan, a one month period, no grace, source manual', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const res = await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }));
   assert.equal(res.status, 200);
   const { payment: out } = await json(res);
@@ -795,7 +805,7 @@ test('confirm creates the subscription for a seller who had none: active, the pl
 });
 
 test('the audit line of a confirm names the admin, the seller, the plan, the AMOUNT, the method, the reference, the reason and the period', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
   const entry = audits.find((a) => a.action === 'subscription_payment.confirm')!;
   assert.deepEqual([entry.entity, entry.entityId, entry.actorId], ['subscriptionPayment', payments[0]!._id, 'admin:' + ADMIN]);
@@ -807,8 +817,8 @@ test('the audit line of a confirm names the admin, the seller, the plan, the AMO
 });
 
 test('a renewal while still active extends from the current period end and clears a cancel, a pending downgrade and a stale grace', async () => {
-  subs = [sub({ currentPeriodEnd: at(5), cancelAtPeriodEnd: true, pendingPlanKey: 'starter', graceUntil: at(9) })];
-  payments = [claimed()];
+  setSubs([sub({ currentPeriodEnd: at(5), cancelAtPeriodEnd: true, pendingPlanKey: 'starter', graceUntil: at(9) })]);
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Renewal paid' }, ADMIN, NOW);
   assert.equal(subs[0]!.periodStart.getTime(), at(5).getTime());
   assert.equal(subs[0]!.currentPeriodEnd.getTime(), addMonthsUtc(at(5), 1).getTime());
@@ -818,8 +828,8 @@ test('a renewal while still active extends from the current period end and clear
 
 test('a payment after the period ended (grace or expired) starts a new period at the confirm date and clears the grace', async () => {
   for (const [status, end, grace] of [['grace', at(-3), at(4)], ['expired', at(-40), null]] as const) {
-    subs = [sub({ status, currentPeriodEnd: end, graceUntil: grace })];
-    payments = [claimed()];
+    setSubs([sub({ status, currentPeriodEnd: end, graceUntil: grace })]);
+    setPayments([claimed()]);
     await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Paid late' }, ADMIN, NOW);
     assert.equal(subs[0]!.periodStart.getTime(), NOW.getTime(), status);
     assert.deepEqual([subs[0]!.status, subs[0]!.graceUntil], ['active', null], status);
@@ -828,14 +838,14 @@ test('a payment after the period ended (grace or expired) starts a new period at
 });
 
 test('an upgrade payment switches the plan (and starts at the confirm date: no days carried over)', async () => {
-  subs = [sub({ planKey: 'starter', currentPeriodEnd: at(15) })];
-  payments = [claimed({ planKey: 'growth' })];
+  setSubs([sub({ planKey: 'starter', currentPeriodEnd: at(15) })]);
+  setPayments([claimed({ planKey: 'growth' })]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Upgrade paid' }, ADMIN, NOW);
   assert.deepEqual([subs[0]!.planKey, subs[0]!.periodStart.getTime()], ['growth', NOW.getTime()]);
 });
 
 test('a DOUBLE confirm has exactly one effect: two at once leave one subscription write and one 409', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const input = { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' };
   const results = await Promise.allSettled([confirmPayment(input, ADMIN, NOW), confirmPayment(input, ADMIN, NOW)]);
   assert.deepEqual(results.map((r) => r.status).sort(), ['fulfilled', 'rejected']);
@@ -848,7 +858,7 @@ test('a DOUBLE confirm has exactly one effect: two at once leave one subscriptio
 });
 
 test('a second confirm after the first is a 409 and the subscription is not extended again', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const first = await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }));
   assert.equal(first.status, 200);
   const end = subs[0]!.currentPeriodEnd.getTime();
@@ -860,7 +870,7 @@ test('a second confirm after the first is a 409 and the subscription is not exte
 
 test('confirming a rejected, a void or a not yet claimed payment is refused (409) and nothing changes', async () => {
   for (const status of ['rejected', 'void', 'requested']) {
-    payments = [payment({ status, isOpen: status === 'requested' })];
+    setPayments([payment({ status, isOpen: status === 'requested' })]);
     const err = await errorOf(await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' })));
     assert.deepEqual([err.status, err.code], [409, 'PAYMENT_NOT_CLAIMED'], status);
     assert.deepEqual([payments[0]!.status, payments[0]!.revision], [status, 0], status);
@@ -869,7 +879,7 @@ test('confirming a rejected, a void or a not yet claimed payment is refused (409
 });
 
 test('confirm at a different amount than the payment\'s is a 409 PAYMENT_AMOUNT_MISMATCH: the screen was stale', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const err = await errorOf(await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 900, reason: 'Slip checked' })));
   assert.deepEqual([err.status, err.code], [409, 'PAYMENT_AMOUNT_MISMATCH']);
   assert.match(err.message, /Rs\. 2,500/);
@@ -877,7 +887,7 @@ test('confirm at a different amount than the payment\'s is a 409 PAYMENT_AMOUNT_
 });
 
 test('confirm needs a whole amount and a reason of 3 or more characters: 422 from the contract, nothing written', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const id = payments[0]!._id;
   for (const body of [{ paymentId: id, amountRs: 2500.5, reason: 'Slip checked' }, { paymentId: id, amountRs: 2500, reason: 'ok' }, { paymentId: id, amountRs: 2500 }, { paymentId: 'x', amountRs: 2500, reason: 'Slip checked' }, { paymentId: id, amountRs: 2500, reason: 'Slip checked', status: 'confirmed' }]) {
     assert.equal((await confirmPOST(signed('POST', CONFIRM, body))).status, 422, JSON.stringify(body));
@@ -890,36 +900,36 @@ test('an unknown payment id is a 404', async () => {
 });
 
 test('a plan that no longer exists: 409 PLAN_GONE and the payment stays claimed', async () => {
-  payments = [claimed({ planKey: 'growth' })];
-  plans = plans.filter((plan) => plan.key !== 'growth');
+  setPayments([claimed({ planKey: 'growth' })]);
+  setPlans(plans.filter((plan) => plan.key !== 'growth'));
   const err = await errorOf(await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' })));
   assert.deepEqual([err.status, err.code], [409, 'PLAN_GONE']);
   assert.equal(payments[0]!.status, 'claimed');
 });
 
 test('if the subscription moved at the same instant, the payment is put back to claimed and the admin is told to try again (nothing half done)', async () => {
-  subs = [sub({ currentPeriodEnd: at(5) })];
-  payments = [claimed()];
-  failSubscriptionUpdate = true;
+  setSubs([sub({ currentPeriodEnd: at(5) })]);
+  setPayments([claimed()]);
+  setFailSubscriptionUpdate(true);
   const err = await errorOf(await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' })));
   assert.deepEqual([err.status, err.code], [409, 'SUBSCRIPTION_CHANGED']);
   assert.deepEqual([payments[0]!.status, payments[0]!.isOpen, payments[0]!.decidedBy, payments[0]!.periodEnd, payments[0]!.reason], ['claimed', true, null, null, null]);
   assert.equal(subs[0]!.revision, 0);
   assert.equal(audits.filter((a) => a.action === 'subscription_payment.confirm').length, 0);
-  failSubscriptionUpdate = false;
+  setFailSubscriptionUpdate(false);
   assert.equal((await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }))).status, 200, 'and it can be confirmed afterwards');
 });
 
 test('a subscription created by someone else in the same instant (the unique index) also puts the payment back', async () => {
-  payments = [claimed()];
-  failSubscriptionCreate = true;
+  setPayments([claimed()]);
+  setFailSubscriptionCreate(true);
   const err = await errorOf(await confirmPOST(signed('POST', CONFIRM, { paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' })));
   assert.deepEqual([err.status, err.code], [409, 'SUBSCRIPTION_CHANGED']);
   assert.equal(payments[0]!.status, 'claimed');
 });
 
 test('a failing audit write does not undo a confirmed payment', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   AuditModel.create = async () => {
     throw new Error('audit down');
   };
@@ -934,8 +944,8 @@ test('a failing audit write does not undo a confirmed payment', async () => {
 });
 
 test('reject: a claimed or requested payment is refused with a reason of 5 or more characters; the subscription is not touched; the seller may ask again', async () => {
-  subs = [sub()];
-  payments = [claimed()];
+  setSubs([sub()]);
+  setPayments([claimed()]);
   const res = await rejectPOST(signed('POST', REJECT, { paymentId: payments[0]!._id, reason: 'Amount does not match' }));
   assert.equal(res.status, 200);
   assert.deepEqual([(await json(res)).payment.status, payments[0]!.isOpen, payments[0]!.reason, payments[0]!.decidedBy], ['rejected', false, 'Amount does not match', 'admin:' + ADMIN]);
@@ -943,23 +953,23 @@ test('reject: a claimed or requested payment is refused with a reason of 5 or mo
   assert.deepEqual(audits.map((a) => a.action), ['subscription_payment.reject']);
   assert.equal((await paymentsPOST(sellerReq('POST', '/api/subscription/payments', tokenA, { planKey: 'growth' }))).status, 201, 'the open slot is free again');
 
-  payments = [payment()];
+  setPayments([payment()]);
   assert.equal((await rejectPOST(signed('POST', REJECT, { paymentId: payments[0]!._id, reason: 'Never paid' }))).status, 200, 'an unclaimed request can be refused too');
 });
 
 test('reject: a short reason is 422; a confirmed, rejected or void payment is a 409; a rejected payment can then not be confirmed', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const id = payments[0]!._id;
   assert.equal((await rejectPOST(signed('POST', REJECT, { paymentId: id, reason: 'nope' }))).status, 422);
   assert.equal((await rejectPOST(signed('POST', REJECT, { paymentId: id, reason: 'Amount does not match' }))).status, 200);
   assert.equal((await errorOf(await rejectPOST(signed('POST', REJECT, { paymentId: id, reason: 'Amount does not match' })))).code, 'PAYMENT_NOT_OPEN');
   assert.equal((await confirmPOST(signed('POST', CONFIRM, { paymentId: id, amountRs: 2500, reason: 'Slip checked' }))).status, 409);
-  payments = [payment({ status: 'confirmed', isOpen: false })];
+  setPayments([payment({ status: 'confirmed', isOpen: false })]);
   assert.equal((await rejectPOST(signed('POST', REJECT, { paymentId: payments[0]!._id, reason: 'Amount does not match' }))).status, 409);
 });
 
 test('reject loses cleanly to a decision made at the same instant (compare-and-set): 409 and no overwrite', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const original = PaymentModel.findOneAndUpdate;
   PaymentModel.findOneAndUpdate = (filter: Row, change: Row) => {
     payments[0]!.status = 'confirmed';
@@ -976,19 +986,19 @@ test('reject loses cleanly to a decision made at the same instant (compare-and-s
 });
 
 test('void: a claimed or requested payment is closed; a rejected one is a 409', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   const res = await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Seller asked to cancel' }));
   assert.equal(res.status, 200);
   assert.deepEqual([payments[0]!.status, payments[0]!.isOpen], ['void', false]);
   assert.equal((await errorOf(await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Seller asked to cancel' })))).code, 'PAYMENT_NOT_VOIDABLE');
-  payments = [payment({ status: 'rejected', isOpen: false })];
+  setPayments([payment({ status: 'rejected', isOpen: false })]);
   assert.equal((await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Seller asked to cancel' }))).status, 409);
   assert.equal((await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'no' }))).status, 422);
 });
 
 test('void of a CONFIRMED payment takes the subscription back to what it was, while nothing else changed it', async () => {
-  subs = [sub({ planKey: 'starter', currentPeriodEnd: at(3) })];
-  payments = [claimed({ planKey: 'growth' })];
+  setSubs([sub({ planKey: 'starter', currentPeriodEnd: at(3) })]);
+  setPayments([claimed({ planKey: 'growth' })]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
   assert.equal(subs[0]!.planKey, 'growth');
   const res = await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Payment bounced' }));
@@ -999,7 +1009,7 @@ test('void of a CONFIRMED payment takes the subscription back to what it was, wh
 });
 
 test('void of a confirmed first payment (no subscription before) leaves the subscription expired, never deleted', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
   await voidPayment({ paymentId: payments[0]!._id, reason: 'Payment bounced' }, ADMIN, NOW);
   assert.equal(subs.length, 1);
@@ -1007,7 +1017,7 @@ test('void of a confirmed first payment (no subscription before) leaves the subs
 });
 
 test('void of a confirmed payment is refused (409, nothing changed) once the subscription moved on: a later cancel, payment or the expiry job', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
   subs[0]!.revision += 1;
   const err = await errorOf(await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Payment bounced' })));
@@ -1016,16 +1026,16 @@ test('void of a confirmed payment is refused (409, nothing changed) once the sub
 });
 
 test('if the subscription moves while a confirmed payment is being voided, the payment is put back to confirmed', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
-  failSubscriptionUpdate = true;
+  setFailSubscriptionUpdate(true);
   const err = await errorOf(await voidPOST(signed('POST', VOID, { paymentId: payments[0]!._id, reason: 'Payment bounced' })));
   assert.deepEqual([err.status, err.code], [409, 'SUBSCRIPTION_CHANGED']);
   assert.deepEqual([payments[0]!.status, payments[0]!.reason], ['confirmed', 'Slip checked']);
 });
 
 test('the admin list: filtered by status, paged, newest first, with the seller, the plan name and the number waiting', async () => {
-  payments = [claimed(), claimed({ seller: B, isOpen: true, planKey: 'pro', amountRs: 6000 }), payment({ seller: B, status: 'confirmed', isOpen: false }), payment({ seller: A, status: 'rejected', isOpen: false })];
+  setPayments([claimed(), claimed({ seller: B, isOpen: true, planKey: 'pro', amountRs: 6000 }), payment({ seller: B, status: 'confirmed', isOpen: false }), payment({ seller: A, status: 'rejected', isOpen: false })]);
   const all = await json(await internalListGET(signed('GET', LIST)));
   assert.equal(adminPaymentListSchema.safeParse(all).success, true);
   assert.deepEqual([all.totalDocs, all.pendingCount, all.page, all.limit, all.totalPages], [4, 2, 1, 20, 1]);
@@ -1051,7 +1061,7 @@ test('requestUpgrade and claimPayment work on the seller id they are given: a pa
 });
 
 test('rejectPayment on a stale id of a payment that is already confirmed is a 409', async () => {
-  payments = [claimed()];
+  setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Slip checked' }, ADMIN, NOW);
   await assert.rejects(() => rejectPayment({ paymentId: payments[0]!._id, reason: 'Changed my mind' }, ADMIN, NOW), (err: any) => err.status === 409 && err.errorCode === 'PAYMENT_NOT_OPEN');
 });

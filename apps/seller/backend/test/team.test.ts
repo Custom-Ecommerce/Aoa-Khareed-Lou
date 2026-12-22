@@ -38,6 +38,7 @@ let members: Row[];
 let audits: Row[];
 let outbox: Row[];
 let seatLimit: number | null;
+const setSeatLimit = (value: typeof seatLimit): typeof seatLimit => (seatLimit = value);
 let tokens: Record<string, string> = {};
 let restore: () => void = () => {};
 let seq = 0;
@@ -393,7 +394,7 @@ test('two invites at once: the unique {store, email} index lets one win, the oth
 // ============================================================================================================ the seats
 
 test('the plan seats: an invite is refused with 403 PLAN_LIMIT_REACHED at the limit; invited and active members hold a seat, a disabled one does not', async () => {
-  seatLimit = 2;
+  setSeatLimit(2);
   assert.equal((await invite({ email: 'one@example.pk', role: 'staff' })).status, 201, 'invited holds a seat');
   seedMember(MANAGER, 'manager');
   const full = await invite({ email: 'three@example.pk', role: 'staff' });
@@ -411,34 +412,34 @@ test('the plan seats: an invite is refused with 403 PLAN_LIMIT_REACHED at the li
 });
 
 test('the Free plan (0 seats) refuses the first invite; an unlimited plan (null) never refuses', async () => {
-  seatLimit = 0;
+  setSeatLimit(0);
   const res = await invite({ email: 'one@example.pk', role: 'staff' });
   assert.equal(res.status, 403);
   assert.equal((await json(res)).code, 'PLAN_LIMIT_REACHED');
   assert.equal(members.length, 0);
-  seatLimit = null;
+  setSeatLimit(null);
   for (const email of ['a@example.pk', 'b@example.pk', 'c@example.pk', 'd@example.pk', 'e@example.pk']) assert.equal((await invite({ email, role: 'staff' })).status, 201);
 });
 
 test('the seat check runs after the ownership checks: a stranger hears 403 (not a plan message) and an owner of another store is not counted against this one', async () => {
-  seatLimit = 0;
+  setSeatLimit(0);
   const stranger = await invite({ email: 'x@example.pk', role: 'staff' }, { token: tokens.stranger });
   assert.equal(stranger.status, 403);
   assert.equal((await json(stranger)).code, undefined, 'the plain 403 of a store that is not yours');
-  seatLimit = 1;
+  setSeatLimit(1);
   seedMember(MANAGER, 'manager');
   assert.equal((await invite({ email: 'x@example.pk', role: 'staff' }, { token: tokens.ownerB, store: STORE_B })).status, 201, 'seats are counted per store');
 });
 
 test('enabling a disabled member takes a seat again: a full team refuses it 403 PLAN_LIMIT_REACHED', async () => {
-  seatLimit = 1;
+  setSeatLimit(1);
   const disabled = seedMember(STAFF, 'staff', 'disabled');
   assert.equal((await invite({ email: 'new1@example.pk', role: 'staff' })).status, 201);
   const res = await member('enable', String(disabled._id), { revision: 0 });
   assert.equal(res.status, 403);
   assert.equal((await json(res)).code, 'PLAN_LIMIT_REACHED');
   assert.equal(disabled.status, 'disabled');
-  seatLimit = 5;
+  setSeatLimit(5);
   assert.equal((await member('enable', String(disabled._id), { revision: 0 })).status, 200);
   assert.equal(disabled.status, 'active');
 });
@@ -693,7 +694,7 @@ test('the list: members with role and status, the seats against the plan, names 
   assert.equal(active.email, 'manager@zara.pk');
   assert.equal(JSON.stringify(body).includes('tokenHash'), false);
   assert.equal(JSON.stringify(body).includes(members[1]!.tokenHash), false);
-  seatLimit = null;
+  setSeatLimit(null);
   assert.equal((await json(await team())).seats.limit, null);
 });
 
@@ -1005,7 +1006,7 @@ test('Sprint 10: a cashier is invited and accepted like any staff role, and the 
 });
 
 test('Sprint 10: cashiers hold their own seats: a full staff team still takes a cashier, and cashiers do not fill the staff seats', async () => {
-  seatLimit = 1;
+  setSeatLimit(1);
   seedMember(MANAGER, 'manager');
   const staffFull = await invite({ email: 'three@example.pk', role: 'staff' });
   assert.equal((await json(staffFull)).limitKind, 'staffSeats');
@@ -1022,7 +1023,7 @@ test('Sprint 10: cashiers hold their own seats: a full staff team still takes a 
 });
 
 test('Sprint 10: a role change into or out of the cashier seats needs a free seat in the new pool; a disabled member moves freely', async () => {
-  seatLimit = 1;
+  setSeatLimit(1);
   seedMember(MANAGER, 'manager');
   const cashier = seedMember(STAFF, 'cashier');
   const refused = await member('role', String(cashier._id), { role: 'staff', revision: 0 });
@@ -1031,7 +1032,7 @@ test('Sprint 10: a role change into or out of the cashier seats needs a free sea
   assert.equal(cashier.role, 'cashier', 'nothing was written');
   const support = seedMember(SUPPORT, 'support', 'disabled');
   assert.equal((await member('role', String(support._id), { role: 'cashier', revision: 0 })).status, 200, 'a disabled member holds no seat');
-  seatLimit = 3;
+  setSeatLimit(3);
   assert.equal((await member('role', String(cashier._id), { role: 'staff', revision: 0 })).status, 200);
 });
 

@@ -117,8 +117,10 @@ let products: ProductRow[];
 let writes: number;
 /** Runs after the route's read and before its write: the moment a shopper's order can land. */
 let betweenReadAndWrite: () => void;
+const setBetweenReadAndWrite = (value: typeof betweenReadAndWrite): typeof betweenReadAndWrite => (betweenReadAndWrite = value);
 let restore: () => void;
 let reviews: Doc[];
+const setReviews = (value: typeof reviews): typeof reviews => (reviews = value);
 let archived: Doc[];
 let publishPOST: ItemHandler;
 let unpublishPOST: ItemHandler;
@@ -128,6 +130,7 @@ let adjustPOST: CollectionHandler;
 let inventoryGET: CollectionHandler;
 let historyGET: CollectionHandler;
 let movements: Doc[];
+const setMovements = (value: typeof movements): typeof movements => (movements = value);
 
 const MovementStub = StockMovement as unknown as {
   create: (doc: Doc) => Promise<unknown>;
@@ -636,9 +639,9 @@ test('D-034: repeating the unchanged stock is fine', async () => {
 });
 
 test('D-034: an order that lands between the read and the write keeps its decrement', async () => {
-  betweenReadAndWrite = () => {
+  setBetweenReadAndWrite(() => {
     row(PRODUCT_A).variants[0].stockQuantity -= 2;
-  };
+  });
   const res = await patch(PRODUCT_A, { variants: [{ id: VARIANT_A, price: 1300 }] });
   assert.equal(res.status, 200);
   assert.equal(row(PRODUCT_A).variants[0].price, 1300);
@@ -671,9 +674,9 @@ test('a patch naming a variant of another product is refused', async () => {
 });
 
 test('a variant removed by another edit in the meantime is a 409, not a variant with no stock', async () => {
-  betweenReadAndWrite = () => {
+  setBetweenReadAndWrite(() => {
     row(SIZED_A).variants = row(SIZED_A).variants.filter((v) => v._id !== VARIANT_M);
-  };
+  });
   const res = await patch(SIZED_A, { variants: [{ id: VARIANT_S }, { id: VARIANT_M, price: 800 }] });
   assert.equal(res.status, 409);
   assert.equal(await errorCode(res), 'PRODUCT_CHANGED');
@@ -987,9 +990,9 @@ test('a trashed product cannot be edited, published, unpublished, or trashed aga
 });
 
 test('a product trashed between the read and the write of a PATCH is left alone', async () => {
-  betweenReadAndWrite = () => {
+  setBetweenReadAndWrite(() => {
     row(PRODUCT_A).deletedAt = new Date();
-  };
+  });
   const res = await patch(PRODUCT_A, { title: 'Too late' });
   assert.equal(res.status, 409);
   assert.notEqual(row(PRODUCT_A).title, 'Too late');
@@ -1037,7 +1040,7 @@ test('permanent delete works only from trash, and archives reviews without the c
   assert.equal(await errorCode(notTrashed), 'PRODUCT_NOT_IN_TRASH');
   assert.ok(row(PRODUCT_A));
 
-  reviews = [
+  setReviews([
     {
       _id: 'r1',
       product: PRODUCT_A,
@@ -1052,7 +1055,7 @@ test('permanent delete works only from trash, and archives reviews without the c
       createdAt: new Date(NOW),
     },
     { _id: 'r2', product: PRODUCT_B, store: STORE_B, rating: 1, body: 'Other product', createdAt: new Date(NOW) },
-  ];
+  ]);
   await trash(PRODUCT_A);
   assert.equal((await purge(PRODUCT_A)).status, 200);
 
@@ -1080,7 +1083,7 @@ test('the archived shape is built field by field: an identifier added to a revie
 
 test('a product restored while it was being purged survives with its reviews', async () => {
   await trash(PRODUCT_A);
-  reviews = [{ _id: 'r1', product: PRODUCT_A, store: STORE_A, rating: 4, body: 'Soft', createdAt: new Date(NOW) }];
+  setReviews([{ _id: 'r1', product: PRODUCT_A, store: STORE_A, rating: 4, body: 'Soft', createdAt: new Date(NOW) }]);
   const saved = ArchiveStub.bulkWrite;
   ArchiveStub.bulkWrite = async (ops) => {
     row(PRODUCT_A).deletedAt = null;
@@ -1106,7 +1109,7 @@ test('retention purges only what has been in trash for more than 365 days', asyn
   row(PRODUCT_A).deletedAt = daysAgo(366);
   row(PRODUCT_B).deletedAt = daysAgo(365);
   row(SIZED_A).deletedAt = daysAgo(10);
-  reviews = [{ _id: 'r1', product: PRODUCT_A, store: STORE_A, rating: 4, body: 'Soft', createdAt: new Date(NOW) }];
+  setReviews([{ _id: 'r1', product: PRODUCT_A, store: STORE_A, rating: 4, body: 'Soft', createdAt: new Date(NOW) }]);
 
   const seen: unknown[] = [];
   const result = await purgeExpiredProducts(RETENTION_NOW, { beforePurge: async (item) => void seen.push(item._id) });
@@ -1275,11 +1278,11 @@ const movement = (id: string, store: string, product: string, variantId: string,
 });
 
 test('stock history reads this store only, can narrow to a variant, and says who made a change', async () => {
-  movements = [
+  setMovements([
     movement('65a0000000000000000000f1', STORE_A, SIZED_A, VARIANT_S, { actor: SELLER_A, reason: 'Stock count', delta: 2, quantity: 9 }),
     movement('65a0000000000000000000f2', STORE_A, SIZED_A, VARIANT_M),
     movement('65a0000000000000000000f3', STORE_B, SIZED_A, VARIANT_S),
-  ];
+  ]);
   const read = async (query: string): Promise<Array<{ id: string; actor: string | null; reason: string }>> => {
     const res = await historyGET(request('GET', '/api/inventory/history', { query }));
     assert.equal(res.status, 200);

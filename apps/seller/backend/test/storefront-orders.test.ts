@@ -36,12 +36,15 @@ before(async () => {
 /* ----------------------------- an in-memory world behind the models ----------------------------- */
 
 let storeRow: Record<string, any> | null;
+const setStoreRow = (value: typeof storeRow): typeof storeRow => (storeRow = value);
 let products: Map<string, Record<string, any>>;
 let orders: Array<Record<string, any>>;
 let movements: Array<Record<string, unknown>>;
 let reads: { staleOrderReads: number; afterProductFind?: () => void };
 let createError: Error | null;
+const setCreateError = (value: typeof createError): typeof createError => (createError = value);
 let connectFails: boolean;
+const setConnectFails = (value: typeof connectFails): typeof connectFails => (connectFails = value);
 let restore: () => void;
 
 /** connectSellerDb caches its first successful connection per process; an outage test has to drop that cache first. */
@@ -484,7 +487,7 @@ test('stock is never taken twice for one order, and never goes negative under co
 });
 
 test('if saving the order fails, the stock is given back and the client gets a 500', async () => {
-  createError = new Error('disk full');
+  setCreateError(new Error('disk full'));
   const original = console.error;
   console.error = () => {};
   try {
@@ -715,7 +718,7 @@ test('card payment is refused, and so is cash on delivery when the store turned 
   assert.equal(card.status, 422, 'Sprint 4 EP-04.US03: 422');
   assert.equal((await card.json()).error.code, 'PAYMENT_METHOD_UNAVAILABLE');
 
-  storeRow = activeStore({}, { codEnabled: false });
+  setStoreRow(activeStore({}, { codEnabled: false }));
   const cod = await order();
   assert.equal(cod.status, 422);
   assert.equal((await cod.json()).error.code, 'PAYMENT_METHOD_UNAVAILABLE');
@@ -727,14 +730,14 @@ test('card payment is refused, and so is cash on delivery when the store turned 
 
 test('a malformed or unknown store is 404 STORE_NOT_FOUND', async () => {
   assert.equal((await order({}, { 'idempotency-key': newKey() }, 'nope')).status, 404);
-  storeRow = null;
+  setStoreRow(null);
   const res = await order();
   assert.equal(res.status, 404);
   assert.equal((await res.json()).error.code, 'STORE_NOT_FOUND');
 });
 
 test('a store that is not active takes no orders', async () => {
-  storeRow = { ...activeStore(), status: 'pending' };
+  setStoreRow({ ...activeStore(), status: 'pending' });
   const res = await order();
   assert.equal(res.status, 403);
   const body = await res.json();
@@ -745,7 +748,7 @@ test('a store that is not active takes no orders', async () => {
 
 test('a database outage is 503', async () => {
   simulateOutage();
-  connectFails = true;
+  setConnectFails(true);
   assert.equal((await order()).status, 503);
 });
 
@@ -814,7 +817,7 @@ test('a wrong phone, an unknown order, and another store all give the same 404',
   assert.equal(a.error.code, 'ORDER_NOT_FOUND');
 
   // The same order id asked of another store.
-  storeRow = { ...activeStore(), _id: OTHER_STORE_ID };
+  setStoreRow({ ...activeStore(), _id: OTHER_STORE_ID });
   const foreign = await lookup({ orderId, phone: '03001234567' }, {}, OTHER_STORE_ID);
   assert.equal(foreign.status, 404);
   assert.deepEqual(await foreign.json(), a);
@@ -867,11 +870,11 @@ test('lookup is rate limited, so order ids cannot be walked', async () => {
 
 test('lookup follows the store rules: malformed id 404, inactive 403, outage 503', async () => {
   assert.equal((await lookup({ orderId: 'ORD-AAAAAAAA', phone: '03001234567' }, {}, 'nope')).status, 404);
-  storeRow = { ...activeStore(), status: 'archived' };
+  setStoreRow({ ...activeStore(), status: 'archived' });
   assert.equal((await lookup({ orderId: 'ORD-AAAAAAAA', phone: '03001234567' })).status, 403);
-  storeRow = activeStore();
+  setStoreRow(activeStore());
   simulateOutage();
-  connectFails = true;
+  setConnectFails(true);
   assert.equal((await lookup({ orderId: 'ORD-AAAAAAAA', phone: '03001234567' })).status, 503);
 });
 
@@ -1013,7 +1016,7 @@ test('the placement stock movement carries the id the order is saved with', asyn
 
 test('when saving fails, only the deducted lines are given back, and the release movement names the same order id', async () => {
   addSizedTop();
-  createError = new Error('disk full');
+  setCreateError(new Error('disk full'));
   const original = console.error;
   console.error = () => {};
   try {
@@ -1061,7 +1064,7 @@ test('a separate WhatsApp number is stored in the one form, and a blank one is n
 /* ------------------------------ Sprint 8 (S8-B1, D-118): store tax on the order ------------------------------ */
 
 const withTax = (rule: Record<string, unknown>): void => {
-  storeRow = activeStore({ tax: rule });
+  setStoreRow(activeStore({ tax: rule }));
 };
 const GST17 = { enabled: true, ratePercent: 17, mode: 'exclusive', label: 'GST' };
 

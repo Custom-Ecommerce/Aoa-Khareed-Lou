@@ -34,8 +34,11 @@ let stores: Record<string, Record<string, any>>;
 let audits: Array<Record<string, any>> = [];
 let purges: string[] = [];
 let publishedProduct = true;
+const setPublishedProduct = (value: typeof publishedProduct): typeof publishedProduct => (publishedProduct = value);
 let approvalRequired = false;
+const setApprovalRequired = (value: typeof approvalRequired): typeof approvalRequired => (approvalRequired = value);
 let emailVerified = true;
+const setEmailVerified = (value: typeof emailVerified): typeof emailVerified => (emailVerified = value);
 let tokenA = '';
 let tokenB = '';
 let tokenAdmin = '';
@@ -399,8 +402,8 @@ const complete = () => {
 
 test('readiness lists every missing item', async () => {
   stores[STORE_A]!.storefront = {};
-  publishedProduct = false;
-  emailVerified = false;
+  setPublishedProduct(false);
+  setEmailVerified(false);
   const result = await readiness();
   assert.equal(result.ready, false);
   assert.deepEqual(result.missing, ['profile', 'delivery', 'payout', 'product', 'email']);
@@ -436,7 +439,7 @@ test('Sprint 5: the buyable test is the storefront rule (no tracking, or stock a
 
 test('Sprint 5: with no published product at all there is the product item to fix, and no stock warning on top', async () => {
   complete();
-  publishedProduct = false;
+  setPublishedProduct(false);
   const result = (await readiness()) as { missing: string[]; warnings?: unknown };
   assert.deepEqual(result.missing, ['product']);
   assert.equal('warnings' in result, false);
@@ -482,7 +485,7 @@ test('Sprint 5: a store that is card only does not pass the payment check while 
 });
 
 test('go-live is refused with 422 and the missing items until the checklist passes', async () => {
-  publishedProduct = false;
+  setPublishedProduct(false);
   const res = await goLive();
   assert.equal(res.status, 422);
   const body = (await res.json()) as { code: string; missing: string[] };
@@ -503,7 +506,7 @@ test('go-live without approval required makes the store active at once and purge
 
 test('go-live with approval required keeps the store pending and says it waits for approval', async () => {
   complete();
-  approvalRequired = true;
+  setApprovalRequired(true);
   const res = await goLive();
   const body = (await res.json()) as { status: string; waitingForApproval: boolean };
   assert.deepEqual([body.status, body.waitingForApproval], ['pending', true]);
@@ -551,7 +554,7 @@ test('an approval request is reported to the admin backend as pending', async ()
   }) as typeof fetch;
   try {
     complete();
-    approvalRequired = true;
+    setApprovalRequired(true);
     await goLive();
     await settleAdminCalls();
     assert.ok(sent);
