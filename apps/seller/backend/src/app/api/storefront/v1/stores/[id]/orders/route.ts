@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
  * POST /api/storefront/v1/stores/:id/orders
  *
  * Public guest checkout. Body: { customer: { customerName, phone, address, city, email?, note? }, lines: [{ productId, qty }],
- * paymentMethod?, discountCode? }, with the retry key in the Idempotency-Key header (or body.idempotencyKey).
+ * paymentMethod?, discountCode?, expectedTotal? }, with the retry key in the Idempotency-Key header (or body.idempotencyKey).
  *
  * The server prices the order itself from the catalog: the body has no prices, and any that are sent are
  * ignored. Delivery, totals and stock are all decided here.
@@ -44,6 +44,9 @@ export const dynamic = 'force-dynamic';
  *   422 UNKNOWN_PRODUCT (productId)   unknown, other store, or unpublished
  *   422 PREVIEW_ORDER_BLOCKED   the request carries a preview credential, good or not: nothing is read or saved
  *   502 PAYMENT_NOT_STARTED   Stripe could not start the payment: the order was cancelled, and its stock and code use returned
+ *   409 PRICE_CHANGED (total, expectedTotal)  S12-B6 (D4): the body carried expectedTotal, the total the shopper was shown, and the server's total is another number.
+ *                          `total` is the new one. Nothing is created and no stock or code use moves. Without expectedTotal nothing is compared (API v1, POS, older pages).
+ *                          An order already placed with the same Idempotency-Key is still returned first (a retry), whatever the price is now.
  *   409 DISCOUNT_USED_UP (reason)   the code's last use is gone: no order exists
  *   422 DISCOUNT_REJECTED (reason)  any other reason the code cannot be used: no order exists
  *   429 RATE_LIMITED       503 STOREFRONT_UNAVAILABLE

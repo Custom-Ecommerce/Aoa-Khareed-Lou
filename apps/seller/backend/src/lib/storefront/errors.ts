@@ -21,6 +21,8 @@ export type StorefrontErrorCode =
   | 'PREVIEW_ORDER_BLOCKED'
   | 'DISCOUNT_REJECTED'
   | 'DISCOUNT_USED_UP'
+  // S12-B6 (D4): the shopper was shown a total that is not the total now. 409 with the new `total`; nothing was created.
+  | 'PRICE_CHANGED'
   | 'PAYMENT_NOT_STARTED'
   // Sprint 5 EP-11.US02: the phone or email is on the store's blocklist. The message never says so.
   | 'CONTACT_BLOCKED'
@@ -74,6 +76,10 @@ export const discountRefused = (reason: string, message: string): StorefrontHttp
   reason === 'used_up'
     ? new StorefrontHttpError(409, 'DISCOUNT_USED_UP', message, { reason, field: 'discountCode' })
     : new StorefrontHttpError(422, 'DISCOUNT_REJECTED', message, { reason, field: 'discountCode' });
+
+/** S12-B6 (D4): the total the shopper was shown is not the total now. Nothing is created and no stock moves; `total` is what the order costs now. */
+export const priceChanged = (expectedTotal: number, total: number): StorefrontHttpError =>
+  new StorefrontHttpError(409, 'PRICE_CHANGED', 'The price changed, please check your order.', { total, expectedTotal });
 
 /** An order sent from a seller's preview. Nothing is saved and no stock moves. */
 export const previewOrderBlocked = (): StorefrontHttpError =>

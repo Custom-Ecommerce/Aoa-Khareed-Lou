@@ -85,6 +85,8 @@ const submitBody = z.object({
   lines: z.array(storefrontOrderLineRequestSchema).max(STOREFRONT_ORDER_MAX_LINES),
   discountCode: storefrontDiscountCodeSchema.nullish(),
   paymentMethod: z.enum(["cod", "card"]).optional(),
+  /** S12-B6 (D4): the total the shopper was shown. Optional. */
+  expectedTotal: z.number().int().nonnegative().optional(),
 });
 
 const lookupBody = z.object({
@@ -248,6 +250,13 @@ export function rejectionToEnvelope(rejection: OrderRejection): {
       return { status: 403, code: "STORE_NOT_ACTIVE", message: "This store is not available.", extra: {} };
     case "contact_blocked":
       return { status: 422, code: "CONTACT_BLOCKED", message: rejection.message, extra: {} };
+    case "price_changed":
+      return {
+        status: 409,
+        code: "PRICE_CHANGED",
+        message: "The price changed, please check your order.",
+        extra: rejection.total === null ? {} : { total: rejection.total },
+      };
     case "payment_not_started":
       return { status: 502, code: "PAYMENT_NOT_STARTED", message: rejection.message, extra: {} };
     case "discount_rejected":
@@ -439,7 +448,7 @@ export function createBffRoutes(deps: BffDeps): BffRoutes {
       handle(request, context, submitBody, deps, { needsIdempotencyKey: true, outcomeMayBeUnknown: true }, async (transport, input, key) => ({
         kind: "data",
         status: 201,
-        data: await transport.submitOrder({ idempotencyKey: key, customer: input.customer, lines: input.lines, discountCode: input.discountCode, paymentMethod: input.paymentMethod }),
+        data: await transport.submitOrder({ idempotencyKey: key, customer: input.customer, lines: input.lines, discountCode: input.discountCode, paymentMethod: input.paymentMethod, expectedTotal: input.expectedTotal }),
       })),
 
     lookup: (request, context) =>

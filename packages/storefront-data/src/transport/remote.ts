@@ -184,7 +184,7 @@ export function toOrderRejection(body: unknown): OrderRejection | null {
   const parsed = WireRefusal.safeParse(body);
   if (!parsed.success) return null;
   const { code, message } = parsed.data.error;
-  const { productId, retryAfterSeconds, field, reason } = parsed.data;
+  const { productId, retryAfterSeconds, field, reason, total } = parsed.data;
   switch (code) {
     case "EMPTY_ORDER":
       return { code: "empty_order" };
@@ -214,6 +214,8 @@ export function toOrderRejection(body: unknown): OrderRejection | null {
       return { code: "payment_not_started", message: message ?? "The card payment could not be started." };
     case "CONTACT_BLOCKED":
       return { code: "contact_blocked", message: message ?? "We cannot take this order. Please contact the store." };
+    case "PRICE_CHANGED":
+      return { code: "price_changed", total: total ?? null };
     case "DISCOUNT_REJECTED":
     case "DISCOUNT_USED_UP":
       return { code: "discount_rejected", reason: code === "DISCOUNT_USED_UP" ? "used_up" : (reason ?? "unknown"), message: message ?? "This code cannot be used." };
@@ -426,6 +428,7 @@ function makeOrderTransport(
           lines: payload.lines,
           ...(payload.discountCode ? { discountCode: payload.discountCode } : {}),
           ...(payload.paymentMethod === "card" ? { paymentMethod: "card" } : {}),
+          ...(payload.expectedTotal === undefined ? {} : { expectedTotal: payload.expectedTotal }),
         },
         headers: { "idempotency-key": payload.idempotencyKey },
         retry: false,
