@@ -23,7 +23,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
 const invalid = (message: string, field?: string): StorefrontHttpError => new StorefrontHttpError(400, 'INVALID_REQUEST', message, field === undefined ? {} : { field });
 
-async function readBody<T>(request: NextRequest, schema: ZodType<T, unknown>): Promise<T> {
+/** The JSON body of a contact form: 16 KB at most (the text, not the declared length), a 400 INVALID_REQUEST naming the field. */
+export async function readContactBody<T>(request: NextRequest, schema: ZodType<T, unknown>): Promise<T> {
   const text = await request.text().catch(() => '');
   if (text.length > MAX_BODY_BYTES) throw invalid('The message is too long.', 'message');
   let raw: unknown;
@@ -56,7 +57,7 @@ export async function submitStoreContact(request: NextRequest, storeId: string):
   assertStoreId(storeId);
   await enforceRateLimit(CONTACT_LIMIT, storeId, request.headers);
   await loadActiveStore(storeId);
-  const body = await readBody(request, storeContactRequestSchema);
+  const body = await readContactBody(request, storeContactRequestSchema);
   // The honeypot: a filled hidden field is a bot. It is told "received" and nothing is stored, so it learns nothing from the answer.
   if (typeof body.website === 'string' && body.website.trim() !== '') return received(201);
 
@@ -81,7 +82,7 @@ export async function submitStoreContact(request: NextRequest, storeId: string):
 /** POST /api/storefront/v1/contact: the platform's own contact form. */
 export async function submitPlatformContact(request: NextRequest): Promise<NextResponse> {
   await enforceRateLimit(CONTACT_LIMIT, PLATFORM_SCOPE, request.headers);
-  const body = await readBody(request, platformContactRequestSchema);
+  const body = await readContactBody(request, platformContactRequestSchema);
   if (typeof body.website === 'string' && body.website.trim() !== '') return received(201);
 
   const created = await store(async () =>
