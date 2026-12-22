@@ -1,7 +1,8 @@
+import { formatRupeeAmount } from "@markaz/contracts/rupees";
 /** Shared display text for the seller dashboard. */
 
 /** Money on the orders screens: "Rs. 4,500". A fixed locale, so the server and the browser always print the same thing. */
-export const formatRs = (amount: number): string => `Rs. ${amount.toLocaleString("en-US")}`;
+export const formatRs = (amount: number): string => formatRupeeAmount(amount);
 
 // Sprint 15 phase 5 (C2): one way to write a date on the home and orders screens, always Pakistan time, whatever the computer or the server is set to.
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

@@ -1,3 +1,4 @@
+import { formatRupeeAmount, RUPEES_WHOLE_SIGNED } from "@markaz/contracts/rupees";
 /**
  * Sprint 4 EP-05.US03, US06 (D-088, D-090): the checks, labels and sentences of the payout screens. Pure: no I/O. The backend
  * checks everything again; these only keep a form from sending what cannot work and keep the wording in one place.
@@ -36,9 +37,7 @@ export const REPORT_PERIOD_LABELS: Record<ReportPeriodValue, string> = {
 
 /** "Rs. 12,500". A negative amount reads "-Rs. 500" (the seller owes the platform). */
 export function formatRupees(amount: number): string {
-  if (!Number.isFinite(amount)) return "-";
-  const whole = Math.round(amount);
-  return (whole < 0 ? "-" : "") + "Rs. " + Math.abs(whole).toLocaleString("en-US");
+  return formatRupeeAmount(amount, RUPEES_WHOLE_SIGNED);
 }
 
 /**

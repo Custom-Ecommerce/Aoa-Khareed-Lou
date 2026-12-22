@@ -1,4 +1,5 @@
 import type { AdminPayment } from "@markaz/contracts";
+import { formatRupeeAmount } from "@markaz/contracts/rupees";
 
 /**
  * Sprint 6 EP-14 (S6-B4, D-118): the wording, checks and requests of the Subscription payments page. Pure: no I/O, so a test can run it. Money is
@@ -75,7 +76,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = { bank: "Bank trans
 export const methodLabel = (method: string | null): string => (method === null ? "Not stated" : (PAYMENT_METHOD_LABELS[method] ?? method));
 
 /** "Rs. 2,500": whole rupees, a fixed locale, so the server and the browser print the same thing. */
-export const formatRs = (amount: number): string => "Rs. " + amount.toLocaleString("en-US");
+export const formatRs = (amount: number): string => formatRupeeAmount(amount);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Actions

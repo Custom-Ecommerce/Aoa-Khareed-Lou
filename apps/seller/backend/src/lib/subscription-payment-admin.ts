@@ -1,5 +1,6 @@
 import type { AdminPayment, AdminPaymentList, AdminPaymentListQuery, AdminPaymentWriteResponse, InternalConfirmPaymentRequest, InternalDecidePaymentRequest } from '@markaz/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
+import { formatRupeeAmount } from '@markaz/contracts/rupees';
 import { auditBestEffort, iso, revisionFilter, revisionOf, type PaymentRow, type SubscriptionRow } from '@/lib/subscription-payments';
 import { addMonthsUtc, computePaymentPeriod } from '@/lib/subscription-period';
 import { FREE_PLAN_KEY } from '@/lib/plan';
@@ -82,7 +83,7 @@ async function loadPayment(paymentId: string): Promise<PaymentRow> {
   return row;
 }
 
-const rupees = (amount: number): string => 'Rs. ' + amount.toLocaleString('en-US');
+const rupees = (amount: number): string => formatRupeeAmount(amount);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // List

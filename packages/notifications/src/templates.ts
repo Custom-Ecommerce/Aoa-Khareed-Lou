@@ -8,6 +8,7 @@
  */
 
 import { PLATFORM_NAME_DEFAULT } from '@markaz/contracts/brand';
+import { formatRupeeAmount, RUPEES_WHOLE_MESSAGE } from '@markaz/contracts/rupees';
 
 export const TEMPLATE_NAMES = [
   'order_placed_customer',
@@ -980,8 +981,7 @@ export function renderTemplate(name: TemplateName, vars: TemplateVars, options: 
 
 /** Whole rupees as the platform prints them: "Rs. 2,600". */
 export function formatRupees(amount: number): string {
-  const whole = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return 'Rs. ' + whole.toLocaleString('en-US');
+  return formatRupeeAmount(amount, RUPEES_WHOLE_MESSAGE);
 }
 
 export interface ItemLine {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
 import type { TaxSettings } from './tax';
+import { formatRupeeAmount } from './rupees';
 
 /*
  * Sprint 10 (EP-34.US02, D-124): the POS cashier settings, the manager PIN and the cash shift. Money is whole rupees. Every body is strict.
@@ -413,7 +414,7 @@ export interface PosSaleView {
   refunded: number;
 }
 
-const rupees = (n: number): string => 'Rs. ' + Math.round(n).toLocaleString('en-PK');
+const rupees = (n: number): string => formatRupeeAmount(n, { round: true, locale: 'en-PK' });
 
 /** The receipt as plain text (the WhatsApp message): one line per item, the totals, the payments. No phone number is put in it. */
 export function posReceiptText(receipt: PosReceipt): string {

@@ -1,5 +1,6 @@
 import type { AnalyticsChannel, AnalyticsChannelSales } from "@markaz/contracts/analytics";
 import { ORDER_CHANNEL_PAYMENT_LABELS } from "@markaz/contracts/sales-channel";
+import { formatRupeeAmount } from "@markaz/contracts/rupees";
 
 /**
  * Sprint 10 (S10-B5, EP-34.US05.T01): the analytics page's sales by channel, payment method, cashier and cash shift. Pure: words and numbers only. The
@@ -10,7 +11,7 @@ export const CHANNEL_LABELS: Readonly<Record<AnalyticsChannel, string>> = { onli
 
 export const CHANNEL_NOTE = "Revenue and tax leave out cancelled and returned orders. A counter sale paid two ways counts under the method that paid most of it; the CSV has every payment.";
 
-const pkr = (amount: number): string => "Rs. " + amount.toLocaleString("en-US");
+const pkr = (amount: number): string => formatRupeeAmount(amount);
 const orders = (count: number): string => count.toLocaleString("en-US") + (count === 1 ? " order" : " orders");
 
 export interface ChannelCard {
