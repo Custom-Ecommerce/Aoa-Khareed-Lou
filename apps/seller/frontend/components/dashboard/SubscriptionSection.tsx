@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAfterWrite } from "@markaz/web-query/react";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,9 +40,10 @@ import { formatRs } from "@/lib/format";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-async function send(path: string, body: unknown): Promise<{ ok: true } | { ok: false; problem: ReturnType<typeof readProblem> }> {
+/** One POST. Answered or failed, the server may have applied it, so what the cache holds of this store is dropped (`wrote`). */
+async function send(path: string, body: unknown, wrote: () => void): Promise<{ ok: true } | { ok: false; problem: ReturnType<typeof readProblem> }> {
   try {
-    const res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+    const res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).finally(wrote);
     if (res.ok) return { ok: true };
     return { ok: false, problem: readProblem(await res.json().catch(() => null), "Something went wrong. Please try again.") };
   } catch {
@@ -56,39 +59,28 @@ async function send(path: string, body: unknown): Promise<{ ok: true } | { ok: f
 export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = {}) {
   const settledRef = useRef(onSettled);
   settledRef.current = onSettled;
-  const [billing, setBilling] = useState<BillingData | null>(null);
-  const [plans, setPlans] = useState<PlanData[]>([]);
-  const [instructions, setInstructions] = useState<InstructionsData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const wrote = useAfterWrite();
+  // The plan, the plans and the payment instructions. A failed plans or instructions read is left out quietly (the page works without them); no read on tab focus (a claim form is on the page).
+  const billingQuery = useStoreQuery<unknown>("subscription", "/api/dashboard/subscription", { quiet: true });
+  const plansQuery = useStoreQuery<unknown>("plans", "/api/dashboard/plans", { quiet: true });
+  const instructionsQuery = useStoreQuery<unknown>("plans", "/api/dashboard/subscription/instructions", { quiet: true });
+  const billing: BillingData | null = billingQuery.data === null ? null : readBilling(billingQuery.data);
+  const plans: PlanData[] = useMemo(() => (plansQuery.data === null ? [] : readPlans(plansQuery.data)), [plansQuery.data]);
+  const instructions: InstructionsData | null = instructionsQuery.data === null ? null : readInstructions(instructionsQuery.data);
+  const loading = billingQuery.loading || plansQuery.loading || instructionsQuery.loading;
+  const failed = billingQuery.error !== null || (billingQuery.data !== null && billing === null);
   const [busy, setBusy] = useState<string | null>(null);
   const [exceeds, setExceeds] = useState<string[]>([]);
   const [form, setForm] = useState<ClaimForm>({ method: "", reference: "", proofUrl: "" });
   const [problems, setProblems] = useState<ClaimProblems>({});
 
-  const load = useCallback(async () => {
-    try {
-      const [b, p, i] = await Promise.all([
-        fetch("/api/dashboard/subscription", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/dashboard/plans", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/dashboard/subscription/instructions", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      ]);
-      const read = readBilling(b);
-      setBilling(read);
-      setPlans(readPlans(p));
-      setInstructions(readInstructions(i));
-      setFailed(read === null);
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-      settledRef.current?.();
-    }
-  }, []);
+  const load = async () => {
+    await Promise.all([billingQuery.refetch(), plansQuery.refetch(), instructionsQuery.refetch()]);
+  };
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!loading) settledRef.current?.();
+  }, [loading]);
 
   const nameOf = useMemo(() => {
     const byKey = new Map(plans.map((plan) => [plan.key, plan.name]));
@@ -98,7 +90,7 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
   async function act(label: string, path: string, body: unknown, success: string): Promise<boolean> {
     setBusy(label);
     setExceeds([]);
-    const result = await send(path, body);
+    const result = await send(path, body, wrote);
     setBusy(null);
     if (result.ok) {
       toast.success(success);

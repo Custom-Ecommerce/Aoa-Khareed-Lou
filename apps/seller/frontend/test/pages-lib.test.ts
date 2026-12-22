@@ -181,7 +181,8 @@ test("the pages screens reuse the markdown preview, ask before publishing a plac
   assert.ok(formSource.includes("pageFormToPayload(values, isEdit ? revision : undefined)"));
   assert.equal(/dangerouslySetInnerHTML/.test(formSource), false);
   const list = source("app/(dashboard)/s/[storeId]/pages/page.tsx");
-  assert.ok(list.includes("fetchPages(storeFetch)"));
+  assert.ok(list.includes('useStoreQuery<unknown>("pages", "/api/dashboard/storePages"'));
+  assert.ok(list.includes("readPageList(list.data)"));
   assert.ok(list.includes("createPageFromTemplate(storeFetch, key)"));
   assert.ok(list.includes("Create from template"));
 });

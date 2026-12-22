@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Copy } from "lucide-react";
 import type { ReferralOverview } from "@markaz/contracts/referral";
 import { FormAlert } from "@/components/auth/AccountCard";
@@ -9,7 +9,7 @@ import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "@/lib/dashboard-context";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { NO_LINK_TEXT, OWNER_ONLY_TEXT, earnedText, howItWorksText, joinedText, rewardText, shareText, statusText } from "@/lib/referrals-view";
 import { roleCan } from "@/lib/role-access";
 import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
@@ -21,29 +21,12 @@ import { usePlatformName } from "@/components/shared/PlatformName";
 export default function ReferralsPage() {
   const { activeStore } = useDashboard();
   const owner = roleCan(activeStore.role, "referrals.read");
-  const storeFetch = useStoreFetch();
-  const [data, setData] = useState<ReferralOverview | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch("/api/dashboard/referrals", { cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as (ReferralOverview & { error?: string }) | null;
-      if (!res.ok || !body?.code) {
-        setLoadError(body?.error ?? "Your referrals could not be loaded.");
-        return;
-      }
-      setData(body);
-    } catch {
-      setLoadError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch]);
-
-  useEffect(() => {
-    if (owner) void load();
-  }, [owner, load]);
+  const referrals = useStoreQuery<ReferralOverview & { error?: string }>("referrals", owner ? "/api/dashboard/referrals" : "");
+  const data = referrals.data?.code ? referrals.data : null;
+  const loadError = referrals.error ?? (referrals.data && !referrals.data.code ? "Your referrals could not be loaded." : null);
+  const load = () => referrals.refetch();
 
   async function copy() {
     if (data === null) return;

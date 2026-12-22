@@ -5,7 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PreviewStoreButton } from "@/components/dashboard/PreviewStoreButton";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { cn } from "@/lib/utils";
 import { unavailableThemeNotice } from "@/lib/theme-notice";
 import { SaveBar, useTabSave, type TabProps } from "./shared";
@@ -36,9 +36,10 @@ function ThemePreviewImage({ src }: { src: string }) {
 
 /** Theme: the themes a seller can choose from GET /api/themes (today Stiletto), a link to the existing store preview, and a save. */
 export function ThemeTab({ settings, save, onDirty }: TabProps) {
-  const storeFetch = useStoreFetch();
-  const [themes, setThemes] = useState<ThemeOption[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  // The list of themes the platform offers: kept for a long time, nothing here is typed. The chosen theme is part of the settings form below.
+  const themeList = useStoreQuery<{ themes?: ThemeOption[] }>("themes", "/api/proxy/themes");
+  const themes = Array.isArray(themeList.data?.themes) ? themeList.data.themes : null;
+  const loadError = themeList.error !== null || (themeList.data !== null && themes === null);
   const [active, setActive] = useState(settings.theme.activeTheme);
   const form = useTabSave(save);
 
@@ -50,24 +51,6 @@ export function ThemeTab({ settings, save, onDirty }: TabProps) {
   const savedConfigKey = JSON.stringify(savedConfig);
   useEffect(() => setConfig(savedConfig), [savedConfigKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const configDirty = isConfigDirty(savedConfig, config);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await storeFetch("/api/proxy/themes", { cache: "no-store" });
-        const data = (await res.json().catch(() => null)) as { themes?: ThemeOption[] } | null;
-        if (cancelled) return;
-        if (!res.ok || !Array.isArray(data?.themes)) setLoadError(true);
-        else setThemes(data.themes);
-      } catch {
-        if (!cancelled) setLoadError(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [storeFetch]);
 
   useEffect(() => setActive(settings.theme.activeTheme), [settings.theme.activeTheme]);
   const dirty = active !== settings.theme.activeTheme;

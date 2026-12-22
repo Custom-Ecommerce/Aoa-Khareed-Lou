@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,9 @@ import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { useRouter } from "next/navigation";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
-import { createPageFromTemplate, fetchPages, pageStatusLabel, type PageListAnswer } from "@/lib/pages";
+import { createPageFromTemplate, pageStatusLabel, readPageList } from "@/lib/pages";
 
 /**
  * Sprint 7 (S7-B3): the pages manager. The seller's pages with their status and footer setting, and the five default templates (about, contact, shipping,
@@ -23,23 +24,13 @@ export default function DashboardPagesPage() {
   const storeFetch = useStoreFetch();
   const href = useStoreHref();
   const router = useRouter();
-  const [data, setData] = useState<PageListAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const result = await fetchPages(storeFetch);
-    if (result.ok) {
-      setData(result.value);
-      setError(null);
-    } else {
-      setError(result.failure.message);
-    }
-  }, [storeFetch]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // A plain list: read again when the tab gets the focus.
+  const list = useStoreQuery<unknown>("pages", "/api/dashboard/storePages", { refreshOnFocus: true });
+  const data = list.data === null ? null : readPageList(list.data);
+  const error = list.error ?? (list.data !== null && data === null ? "Could not load your pages." : null);
+  const load = () => list.refetch();
 
   async function createFromTemplate(key: string) {
     setBusy(key);

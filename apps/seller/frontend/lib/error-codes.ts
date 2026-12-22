@@ -94,7 +94,7 @@ export function isDashboardAuthError(err: unknown): err is DashboardAuthError {
   return err instanceof DashboardAuthError;
 }
 
-/** Error surfaced to client code by `useDashboardFetch` (carries the §6.8 code). */
+/** Error surfaced to client code by `useStoreQuery` (carries the §6.8 code). */
 export class DashboardApiError extends Error {
   readonly code: ErrorCode | string | null;
   readonly status: number;

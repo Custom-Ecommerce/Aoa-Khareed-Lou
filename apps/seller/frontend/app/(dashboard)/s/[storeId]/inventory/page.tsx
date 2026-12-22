@@ -7,7 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { History, Minus, Plus, Search } from "lucide-react";
 
-import { useDashboardFetch, useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { refusalMessage } from "@/lib/product-actions";
@@ -106,7 +106,7 @@ export default function InventoryPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const listQuery = new URLSearchParams({ q: query, page: String(page), limit: String(PAGE_SIZE) });
-  const { data, loading, error, refetch } = useDashboardFetch<ListEnvelope<InventoryProduct>>(`/api/dashboard/inventory?${listQuery.toString()}`);
+  const { data, loading, error, refetch } = useStoreQuery<ListEnvelope<InventoryProduct>>("inventory", `/api/dashboard/inventory?${listQuery.toString()}`);
 
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<string>(DEFAULT_REASON);

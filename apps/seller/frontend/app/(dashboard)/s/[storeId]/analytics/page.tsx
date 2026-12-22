@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Coins, Eye, Receipt, ShoppingCart } from "lucide-react";
 import type { Analytics, AnalyticsPeriod } from "@markaz/contracts/analytics";
@@ -39,7 +39,7 @@ import {
   visitsSummary,
 } from "@/lib/analytics-view";
 import { useDashboard } from "@/lib/dashboard-context";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { roleCan } from "@/lib/role-access";
 import { periodRange } from "@/lib/sales-export";
 import { formatRs } from "@/lib/format";
@@ -80,33 +80,11 @@ function RankedList({ rows, empty }: { rows: Array<{ key: string; name: string; 
 export default function DashboardAnalyticsPage() {
   const { activeStore } = useDashboard();
   const allowed = roleCan(activeStore.role, "analytics.read");
-  const storeFetch = useStoreFetch();
-  const [data, setData] = useState<Analytics | null>(null);
   const [period, setPeriod] = useState<AnalyticsPeriod>("30d");
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const res = await storeFetch(`/api/dashboard/analytics?period=${period}`, { cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as (Analytics & { error?: string }) | null;
-      if (!res.ok || !body?.funnel) {
-        setErrorMessage(body?.error ?? "Your analytics could not be loaded.");
-        return;
-      }
-      setData(body);
-    } catch {
-      setErrorMessage("Could not reach the backend.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [period, storeFetch]);
-
-  useEffect(() => {
-    if (allowed) void load();
-  }, [allowed, load]);
+  // The key holds the store, the user and this URL, which holds the period: every range is cached on its own.
+  const query = useStoreQuery<Analytics & { error?: string }>("analytics", allowed ? `/api/dashboard/analytics?period=${period}` : "");
+  const data = query.data?.funnel ? query.data : null;
+  const errorMessage = query.error ?? (query.data && !query.data.funnel ? "Your analytics could not be loaded." : null);
 
   if (!allowed) {
     return (
@@ -141,8 +119,8 @@ export default function DashboardAnalyticsPage() {
       </Tabs>
 
       {errorMessage ? (
-        <ErrorState message={errorMessage} onRetry={() => void load()} />
-      ) : isLoading || !data ? (
+        <ErrorState message={errorMessage} onRetry={() => void query.refetch()} />
+      ) : query.loading || !data ? (
         <LoadingState variant="skeleton" />
       ) : (
         <div className="flex min-w-0 flex-col gap-6">

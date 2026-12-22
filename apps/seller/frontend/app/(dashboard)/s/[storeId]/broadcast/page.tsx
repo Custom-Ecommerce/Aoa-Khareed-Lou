@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2, MessageCircle } from "lucide-react";
 import type { BroadcastList, BroadcastPreview, BroadcastRow, CustomerList, CustomerRow } from "@markaz/contracts";
 import { whatsappLink } from "@markaz/notifications/whatsapp";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 
 const SUBJECT_MAX = 120;
@@ -41,64 +42,62 @@ export default function DashboardBroadcastPage() {
   const [busy, setBusy] = useState<"preview" | "send" | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const [history, setHistory] = useState<BroadcastRow[]>([]);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyPages, setHistoryPages] = useState(1);
-  const [historyError, setHistoryError] = useState<string | null>(null);
+  // The first page of each list is read through the cache (no refresh on tab focus: the page holds a form). "Show more" asks for the next page once, by hand.
+  const firstHistory = useStoreQuery<BroadcastList>("broadcast", `${base}/broadcast?page=1&limit=${PAGE}`);
+  const [moreHistory, setMoreHistory] = useState<{ docs: BroadcastRow[]; page: number; totalPages: number } | null>(null);
+  const [moreHistoryError, setMoreHistoryError] = useState<string | null>(null);
+  const history = [...(firstHistory.data?.docs ?? []), ...(moreHistory?.docs ?? [])];
+  const historyPage = moreHistory?.page ?? firstHistory.data?.page ?? 1;
+  const historyPages = moreHistory?.totalPages ?? firstHistory.data?.totalPages ?? 1;
+  const historyError = moreHistoryError ?? firstHistory.error;
 
-  const [customers, setCustomers] = useState<CustomerRow[]>([]);
-  const [customerPage, setCustomerPage] = useState(0);
-  const [customerPages, setCustomerPages] = useState(1);
+  const firstCustomers = useStoreQuery<CustomerList>("customers", `${base}/customers?page=1&limit=${PAGE}&phone=1`);
+  const [moreCustomers, setMoreCustomers] = useState<{ docs: CustomerRow[]; page: number; totalPages: number } | null>(null);
   const [customersBusy, setCustomersBusy] = useState(false);
-  const [customersError, setCustomersError] = useState<string | null>(null);
+  const [moreCustomersError, setMoreCustomersError] = useState<string | null>(null);
+  const customers = [...(firstCustomers.data?.docs ?? []), ...(moreCustomers?.docs ?? [])];
+  const customerPage = moreCustomers?.page ?? firstCustomers.data?.page ?? 1;
+  const customerPages = moreCustomers?.totalPages ?? firstCustomers.data?.totalPages ?? 1;
+  const customersError = moreCustomersError ?? firstCustomers.error;
 
-  const loadHistory = useCallback(
-    async (page: number) => {
-      setHistoryError(null);
-      try {
-        const res = await storeFetch(`${base}/broadcast?page=${page}&limit=${PAGE}`, { cache: "no-store" });
-        if (!res.ok) {
-          setHistoryError(await problemOf(res, "The history could not be loaded."));
-          return;
-        }
-        const data = (await res.json()) as BroadcastList;
-        setHistory((current) => (page === 1 ? data.docs : [...current, ...data.docs]));
-        setHistoryPage(data.page);
-        setHistoryPages(data.totalPages);
-      } catch {
-        setHistoryError("Could not reach the server. Please try again.");
+  async function loadHistory(page: number) {
+    if (page <= 1) {
+      setMoreHistory(null);
+      setMoreHistoryError(null);
+      await firstHistory.refetch();
+      return;
+    }
+    setMoreHistoryError(null);
+    try {
+      const res = await storeFetch(`${base}/broadcast?page=${page}&limit=${PAGE}`, { cache: "no-store" });
+      if (!res.ok) {
+        setMoreHistoryError(await problemOf(res, "The history could not be loaded."));
+        return;
       }
-    },
-    [base, storeFetch],
-  );
+      const data = (await res.json()) as BroadcastList;
+      setMoreHistory((current) => ({ docs: [...(current?.docs ?? []), ...data.docs], page: data.page, totalPages: data.totalPages }));
+    } catch {
+      setMoreHistoryError("Could not reach the server. Please try again.");
+    }
+  }
 
-  const loadCustomers = useCallback(
-    async (page: number) => {
-      setCustomersBusy(true);
-      setCustomersError(null);
-      try {
-        const res = await storeFetch(`${base}/customers?page=${page}&limit=${PAGE}&phone=1`, { cache: "no-store" });
-        if (!res.ok) {
-          setCustomersError(await problemOf(res, "The customers could not be loaded."));
-          return;
-        }
-        const data = (await res.json()) as CustomerList;
-        setCustomers((current) => (page === 1 ? data.docs : [...current, ...data.docs]));
-        setCustomerPage(data.page);
-        setCustomerPages(data.totalPages);
-      } catch {
-        setCustomersError("Could not reach the server. Please try again.");
-      } finally {
-        setCustomersBusy(false);
+  async function loadCustomers(page: number) {
+    setCustomersBusy(true);
+    setMoreCustomersError(null);
+    try {
+      const res = await storeFetch(`${base}/customers?page=${page}&limit=${PAGE}&phone=1`, { cache: "no-store" });
+      if (!res.ok) {
+        setMoreCustomersError(await problemOf(res, "The customers could not be loaded."));
+        return;
       }
-    },
-    [base, storeFetch],
-  );
-
-  useEffect(() => {
-    void loadHistory(1);
-    void loadCustomers(1);
-  }, [loadHistory, loadCustomers]);
+      const data = (await res.json()) as CustomerList;
+      setMoreCustomers((current) => ({ docs: [...(current?.docs ?? []), ...data.docs], page: data.page, totalPages: data.totalPages }));
+    } catch {
+      setMoreCustomersError("Could not reach the server. Please try again.");
+    } finally {
+      setCustomersBusy(false);
+    }
+  }
 
   const text = { subject: subject.trim(), message: message.trim() };
   const ready = text.subject !== "" && text.message !== "";

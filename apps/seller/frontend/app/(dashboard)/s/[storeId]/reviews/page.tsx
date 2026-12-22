@@ -3,7 +3,8 @@
 import type { SellerReview } from "@markaz/contracts";
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
-import { useCallback, useEffect, useState } from "react";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { FilterChips } from "@/components/dashboard/shared/FilterChips";
@@ -59,7 +60,7 @@ async function messageOf(res: Response): Promise<string> {
   return "Could not save the reply. Please try again.";
 }
 
-function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (updated: SellerReview) => void }) {
+function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: () => void }) {
   const storeFetch = useStoreFetch();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(review.reply?.text ?? "");
@@ -87,7 +88,7 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
         setProblem(await messageOf(res));
         return;
       }
-      onChanged((await res.json()) as SellerReview);
+      onChanged();
       setEditing(false);
     } catch {
       setProblem("Could not reach the server. Please try again.");
@@ -177,29 +178,14 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: (u
 
 export default function DashboardReviewsPage() {
   const storeFetch = useStoreFetch();
-  const [reviews, setReviews] = useState<SellerReview[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
 
-  const load = useCallback(() => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    storeFetch(`/api/dashboard/reviews?limit=100${filterQuery(filter)}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("not ok");
-        return res.json();
-      })
-      .then((data: PayloadFindResponse<SellerReview>) => setReviews(data.docs ?? []))
-      .catch(() => setErrorMessage("The reviews could not be loaded. Check your connection and try again."))
-      .finally(() => setIsLoading(false));
-  }, [filter, storeFetch]);
-
-  useEffect(load, [load]);
-
-  function replaceReview(updated: SellerReview) {
-    setReviews((current) => current.map((review) => (review.id === updated.id ? updated : review)));
-  }
+  // Reply forms on the cards: no refresh on tab focus. A reply is saved, then the list is read again.
+  const query = useStoreQuery<PayloadFindResponse<SellerReview>>("reviews", `/api/dashboard/reviews?limit=100${filterQuery(filter)}`);
+  const reviews = query.data?.docs ?? [];
+  const isLoading = query.loading;
+  const errorMessage = query.error ? "The reviews could not be loaded. Check your connection and try again." : null;
+  const load = () => void query.refetch();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -221,7 +207,7 @@ export default function DashboardReviewsPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {reviews.map((review) => (
-            <ReviewCard key={review.id} review={review} onChanged={replaceReview} />
+            <ReviewCard key={review.id} review={review} onChanged={load} />
           ))}
         </div>
       )}

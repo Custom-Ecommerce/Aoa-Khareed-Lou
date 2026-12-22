@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Loader2, UserPlus } from "lucide-react";
 import type { TeamListResponse, TeamMember } from "@markaz/contracts/team";
@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { announcePlanLimit } from "@/lib/plan-usage";
 import { canUse } from "@/lib/role-access";
@@ -58,8 +59,6 @@ export default function TeamPage() {
   const owner = canUse(activeStore.role, "team");
   const storeFetch = useStoreFetch();
   const base = `/api/proxy/stores/${encodeURIComponent(storeId)}/team`;
-  const [data, setData] = useState<TeamListResponse | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
@@ -70,24 +69,11 @@ export default function TeamPage() {
   const [dialogRefusal, setDialogRefusal] = useState<Refusal | null>(null);
   const [sending, setSending] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch(base, { cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as (TeamListResponse & { error?: string }) | null;
-      if (!res.ok || !body?.members) {
-        setLoadError(body?.error ?? "The team could not be loaded.");
-        return;
-      }
-      setData(body);
-    } catch {
-      setLoadError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, base]);
-
-  useEffect(() => {
-    if (owner) void load();
-  }, [owner, load]);
+  // Owner only. The invite form is on this page: no refresh on tab focus.
+  const members = useStoreQuery<TeamListResponse & { error?: string }>("team", owner ? base : "");
+  const data = members.data?.members ? members.data : null;
+  const loadError = members.error ?? (members.data && !members.data.members ? "The team could not be loaded." : null);
+  const load = () => members.refetch();
 
   /** One write, then the list again (so the revision of every row is current). */
   async function write(url: string, method: "POST" | "PATCH", body: unknown): Promise<{ ok: boolean; refusal: Refusal | null }> {

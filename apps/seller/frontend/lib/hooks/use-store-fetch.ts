@@ -10,7 +10,7 @@ import { useSessionWatch } from "@/lib/hooks/use-session-watch";
  * `fetch` with the active store injected as `x-store-id` (Blueprint §6.4 step 2).
  *
  * For one-shot calls (mutations, uploads, downloads) that don't go through
- * `useDashboardFetch`. Without the header the proxy can only resolve a store
+ * `useStoreQuery`. Without the header the proxy can only resolve a store
  * implicitly (single-store + `MULTISTORE_IMPLICIT_DEFAULT`) and otherwise
  * answers 400 `STORE_CONTEXT_REQUIRED`.
  *

@@ -8,7 +8,6 @@ import { SESSION_HEADER } from "@markaz/web-query/session-check";
 
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { DashboardApiError, ERROR_CODES, type ErrorCode } from "@/lib/error-codes";
-import { kindOfUrl } from "@/lib/query/kind-of-url";
 import { useSessionWatch } from "@/lib/hooks/use-session-watch";
 
 /**
@@ -175,6 +174,3 @@ export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQue
     refetch: query.refetch,
   };
 }
-
-/** `useStoreQuery` with the kind read from the URL (lib/query/kind-of-url.ts). The interface the pages have always used. */
-export const useDashboardFetch = <T,>(url: string): FetchResult<T> => useStoreQuery<T>(kindOfUrl(url), url);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { MessageCircle, ShoppingCart, Trash2 } from "lucide-react";
 import type { AbandonedCartList, SellerAbandonedCart } from "@markaz/contracts";
 import { whatsappLink } from "@markaz/notifications/whatsapp";
@@ -13,6 +13,7 @@ import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
 import { CART_TABS, cartErrorText, cartListQuery, cartWhatsappText, itemLine, minutesAgoText, type CartTab } from "@/lib/abandoned-carts-view";
 import { displayPhone } from "@/lib/customer-view";
 import { formatRs } from "@/lib/format";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { ClientPager } from "@/components/dashboard/shared/ClientPager";
 import { ConfirmDialog } from "@/components/dashboard/shared/ConfirmDialog";
@@ -33,27 +34,16 @@ export default function AbandonedCartsPage() {
   const base = `/api/proxy/stores/${encodeURIComponent(storeId)}/abandoned-carts`;
   const [tab, setTab] = useState<CartTab>("open");
   const [page, setPage] = useState(1);
-  const [list, setList] = useState<AbandonedCartList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<SellerAbandonedCart | null>(null);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch(`${base}?${cartListQuery(tab, page)}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("not ok");
-      setList((await res.json()) as AbandonedCartList);
-    } catch {
-      setLoadError("The carts could not be loaded. Check your connection and try again.");
-    }
-  }, [base, page, storeFetch, tab]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // A plain list, nothing typed on it: read again when the tab gets the focus.
+  const carts = useStoreQuery<AbandonedCartList>("carts", `${base}?${cartListQuery(tab, page)}`, { refreshOnFocus: true });
+  const list = carts.data;
+  const loadError = carts.error ? "The carts could not be loaded. Check your connection and try again." : null;
+  const load = () => carts.refetch();
 
   async function act(cart: SellerAbandonedCart, run: () => Promise<Response>, done: string) {
     setBusyId(cart.id);

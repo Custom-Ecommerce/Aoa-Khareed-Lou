@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
 import { Surface } from "@/components/shared/Surface";
@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { canFixReadiness, canUse, roleCan } from "@/lib/role-access";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import type { StoreReadiness } from "@markaz/contracts/store-settings";
 
@@ -48,25 +49,27 @@ export function OnboardingChecklist({ initial = null }: { initial?: StoreReadine
   // S8-B4: the checklist is for the owner and a manager (readiness is a settings read); Go live and the owner-only steps are the owner's.
   const role = useDashboard().activeStore.role;
   // The home page reads this on the server, so the card does not push the page down after it has loaded.
-  const [readiness, setReadiness] = useState<StoreReadiness | null>(initial);
+  const fallback = useStoreQuery<StoreReadiness>("readiness", initial === null && roleCan(role, "settings.read") ? `/api/proxy/stores/${encodeURIComponent(storeId)}/readiness` : "", { quiet: true });
+  // After a go-live attempt the home page's own copy is read once more, by hand; that answer replaces it.
+  const [fresh, setFresh] = useState<StoreReadiness | null>(null);
+  const readiness: StoreReadiness | null = fresh ?? fallback.data ?? initial;
   const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [resend, setResend] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = async () => {
+    if (initial === null) {
+      await fallback.refetch();
+      return;
+    }
     try {
       const res = await storeFetch(`/api/proxy/stores/${encodeURIComponent(storeId)}/readiness`, { cache: "no-store" });
-      if (!res.ok) return;
-      setReadiness((await res.json()) as StoreReadiness);
+      if (res.ok) setFresh((await res.json()) as StoreReadiness);
     } catch {
       // The card is a helper: when it cannot load, the dashboard simply goes without it.
     }
-  }, [storeFetch, storeId]);
-
-  useEffect(() => {
-    if (initial === null && roleCan(role, "settings.read")) void load();
-  }, [load, role, initial]);
+  };
 
   if (!roleCan(role, "settings.read") || readiness === null || readiness.status === "active") return null;
 

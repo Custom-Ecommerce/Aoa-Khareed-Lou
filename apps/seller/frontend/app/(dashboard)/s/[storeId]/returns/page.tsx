@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Undo2 } from "lucide-react";
 import type { SellerReturn, SellerReturnList } from "@markaz/contracts";
@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { displayPhone } from "@/lib/customer-view";
 import { formatDate, formatRs } from "@/lib/format";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import {
   RETURN_STATUS_LABEL,
@@ -69,30 +70,15 @@ export default function DashboardReturnsPage() {
   const base = `/api/proxy/stores/${encodeURIComponent(storeId)}/returns`;
   const [tab, setTab] = useState<ReturnStatusValue | "all">("requested");
   const [page, setPage] = useState(1);
-  const [list, setList] = useState<SellerReturnList | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [decisionText, setDecisionText] = useState<{ id: string; text: string } | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await storeFetch(`${base}?${listQuery(tab, page)}`, { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as (SellerReturnList & { error?: string }) | null;
-      if (!res.ok || !data?.docs) {
-        setError(typeof data?.error === "string" ? data.error : "The returns could not be loaded.");
-        return;
-      }
-      setList(data);
-    } catch {
-      setError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, base, tab, page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Money: each tab and page is cached on its own and read again after 10 seconds. Not read again on tab focus: the actions below open forms.
+  const returns = useStoreQuery<SellerReturnList & { error?: string }>("returns", `${base}?${listQuery(tab, page)}`);
+  const list = returns.data?.docs ? returns.data : null;
+  const error = returns.error ?? (returns.data && !returns.data.docs ? "The returns could not be loaded." : null);
+  const load = () => returns.refetch();
 
   /** Sends one action, then reads the list again from the server (no optimistic update). Returns the answer on success. */
   async function act(ret: SellerReturn, action: "approve" | "reject" | "receive" | "refund", body?: Record<string, unknown>): Promise<Record<string, unknown> | null> {

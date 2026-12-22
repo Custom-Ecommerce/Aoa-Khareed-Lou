@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import {
   ONLINE_STORE_TABS,
@@ -50,10 +51,6 @@ export function OnlineStoreView() {
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [saved, setSaved] = useState<OnlineStoreDraft | null>(null);
   const [draft, setDraft] = useState<OnlineStoreDraft | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [themes, setThemes] = useState<ThemeCardData[] | null>(null);
-  const [themesFailed, setThemesFailed] = useState(false);
-  const [pages, setPages] = useState<FooterPage[] | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -63,51 +60,28 @@ export function OnlineStoreView() {
 
   const settingsUrl = `/api/proxy/stores/${encodeURIComponent(storeId)}`;
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch(settingsUrl + "/settings", { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as { settings?: StoreSettings; error?: string } | null;
-      if (!res.ok || !data?.settings) {
-        setLoadError(data?.error ?? "Your online store could not be loaded.");
-        return;
-      }
-      const next = draftFromSettings(data.settings);
-      setSettings(data.settings);
-      setSaved(next);
-      setDraft(next);
-    } catch {
-      setLoadError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, settingsUrl]);
-
-  const loadThemes = useCallback(async () => {
-    setThemesFailed(false);
-    try {
-      const res = await storeFetch("/api/proxy/themes", { cache: "no-store" });
-      const list = res.ok ? readThemeList(await res.json()) : null;
-      if (list === null) setThemesFailed(true);
-      else setThemes(list);
-    } catch {
-      setThemesFailed(true);
-    }
-  }, [storeFetch]);
-
-  const loadPages = useCallback(async () => {
-    try {
-      const res = await storeFetch("/api/dashboard/storePages", { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as { docs?: unknown } | null;
-      if (res.ok && Array.isArray(data?.docs)) setPages(data.docs as FooterPage[]);
-    } catch {
-      /* The summaries say the pages could not be read. */
-    }
-  }, [storeFetch]);
-
+  // The settings are the form: read fresh each time the page opens, and used ONCE to start the draft. Nothing read later (a retry, a re-read) can replace what is typed.
+  const settingsQuery = useStoreQuery<{ settings?: StoreSettings; error?: string }>("storeSettings", settingsUrl + "/settings");
+  const started = useRef(false);
   useEffect(() => {
-    void load();
-    void loadThemes();
-    void loadPages();
-  }, [load, loadThemes, loadPages]);
+    const first = settingsQuery.data?.settings;
+    if (!first || started.current) return;
+    started.current = true;
+    const next = draftFromSettings(first);
+    setSettings(first);
+    setSaved(next);
+    setDraft(next);
+  }, [settingsQuery.data]);
+  const loadError = settingsQuery.error ?? (settingsQuery.data && !settingsQuery.data.settings ? "Your online store could not be loaded." : null);
+  const load = () => settingsQuery.refetch();
+
+  // Themes and pages are read-only here: kept for a while (themes are the platform's list, pages are the footer choices).
+  const themeQuery = useStoreQuery<unknown>("themes", "/api/proxy/themes");
+  const themes: ThemeCardData[] | null = themeQuery.data === null ? null : readThemeList(themeQuery.data);
+  const themesFailed = themeQuery.error !== null || (themeQuery.data !== null && themes === null);
+  const loadThemes = () => themeQuery.refetch();
+  const pageQuery = useStoreQuery<{ docs?: unknown }>("pages", "/api/dashboard/storePages", { quiet: true });
+  const pages: FooterPage[] | null = Array.isArray(pageQuery.data?.docs) ? (pageQuery.data.docs as FooterPage[]) : null;
 
   const body = useMemo(() => (saved && draft ? draftPatch(saved, draft) : null), [saved, draft]);
   const dirty = body !== null;

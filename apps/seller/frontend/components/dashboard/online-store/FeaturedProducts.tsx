@@ -2,7 +2,7 @@
 
 import { Loader2, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStoreHref } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 
@@ -32,27 +33,16 @@ const readRows = (body: unknown): Row[] =>
 export function FeaturedProducts() {
   const storeFetch = useStoreFetch();
   const href = useStoreHref();
-  const [featured, setFeatured] = useState<Row[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Row[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const res = await storeFetch("/api/dashboard/products?featured=1&limit=48", { cache: "no-store" });
-      if (!res.ok) throw new Error("refused");
-      setFeatured(readRows(await res.json()));
-    } catch {
-      setFailed(true);
-    }
-  }, [storeFetch]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // What is featured now: read again after each change here. The search box below is typed input, so no read on tab focus.
+  const featuredQuery = useStoreQuery<unknown>("products", "/api/dashboard/products?featured=1&limit=48", { quiet: true });
+  const featured: Row[] | null = featuredQuery.data === null ? null : readRows(featuredQuery.data);
+  const failed = featuredQuery.error !== null;
+  const load = () => featuredQuery.refetch();
 
   async function search(event: FormEvent) {
     event.preventDefault();

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
@@ -69,11 +70,9 @@ export default function DashboardDomainPage() {
   const storeFetch = useStoreFetch();
   const { store, storeId } = useDashboard();
   const href = useStoreHref();
-  const [state, setState] = useState<DomainState | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [domain, setDomain] = useState("");
   const [busy, setBusy] = useState<"connect" | "verify" | "disconnect" | "redirect" | null>(null);
-  const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
+  const [writeError, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
   const [confirmOff, setConfirmOff] = useState(false);
 
   const call = useCallback(
@@ -97,18 +96,11 @@ export default function DashboardDomainPage() {
     [storeFetch],
   );
 
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      const next = await call("/api/proxy/domain", { method: "GET", cache: "no-store" });
-      if (!live) return;
-      setState(next);
-      setLoaded(true);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [call]);
+  // The page holds a form: no refresh on tab focus. Every write below is followed by a new read, so what is shown is what the server holds.
+  const domainQuery = useStoreQuery<unknown>("domain", "/api/proxy/domain");
+  const state: DomainState | null = domainQuery.data === null ? null : readDomainState(domainQuery.data);
+  const loaded = !domainQuery.loading;
+  const error = writeError ?? (domainQuery.error ? { message: domainQuery.error, upgrade: false } : null);
 
   if (!store) {
     return (
@@ -129,8 +121,8 @@ export default function DashboardDomainPage() {
       body: JSON.stringify({ domain: domain.trim() }),
     });
     if (next) {
-      setState(next);
       setDomain("");
+      await domainQuery.refetch();
     }
     setBusy(null);
   }
@@ -139,7 +131,7 @@ export default function DashboardDomainPage() {
     setBusy("verify");
     setError(null);
     const next = await call("/api/proxy/domain/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-    if (next) setState(next);
+    if (next) await domainQuery.refetch();
     setBusy(null);
   }
 
@@ -148,8 +140,8 @@ export default function DashboardDomainPage() {
     setError(null);
     const next = await call("/api/proxy/domain/disconnect", { method: "POST" });
     if (next) {
-      setState(next);
       setConfirmOff(false);
+      await domainQuery.refetch();
     }
     setBusy(null);
   }
@@ -162,7 +154,7 @@ export default function DashboardDomainPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(redirectSettingBody(on)),
     }).catch(() => null);
-    if (res && res.ok) setState((current) => (current ? { ...current, redirectToCustomDomain: on } : current));
+    if (res && res.ok) await domainQuery.refetch();
     else setError({ message: "We could not save this. Please try again.", upgrade: false });
     setBusy(null);
   }

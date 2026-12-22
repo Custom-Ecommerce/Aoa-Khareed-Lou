@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { settingsTabsFor } from "@/lib/role-menu";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import type { StoreSettings } from "@markaz/contracts/store-settings";
 import { DeliveryTab } from "./DeliveryTab";
@@ -61,8 +62,6 @@ export function StoreSettingsView() {
   const params = useSearchParams();
   const requested = params.get("tab");
   const [tab, setTab] = useState<TabValue>(isTab(requested) && allowedTabs.includes(requested) ? requested : "profile");
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const dirtyRef = useRef(false);
   const [, force] = useState(0);
   const router = useRouter();
@@ -73,24 +72,12 @@ export function StoreSettingsView() {
     if (tab === "theme") router.replace(href("/online-store"));
   }, [tab, router, href]);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch(`/api/proxy/stores/${encodeURIComponent(storeId)}/settings`, { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as { settings?: StoreSettings; error?: string } | null;
-      if (!res.ok || !data?.settings) {
-        setLoadError(data?.error ?? "The settings could not be loaded.");
-        return;
-      }
-      setSettings(data.settings);
-    } catch {
-      setLoadError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, storeId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // A form: read fresh every time the page opens, never again on tab focus. What a save answers replaces the copy on screen.
+  const query = useStoreQuery<{ settings?: StoreSettings; error?: string }>("storeSettings", `/api/proxy/stores/${encodeURIComponent(storeId)}/settings`);
+  const [saved, setSaved] = useState<StoreSettings | null>(null);
+  const settings = saved ?? query.data?.settings ?? null;
+  const loadError = query.error ?? (query.data && !query.data.settings ? "The settings could not be loaded." : null);
+  const load = () => query.refetch();
 
   const save = useCallback(
     async (body: Record<string, unknown>): Promise<SaveResult> => {
@@ -104,7 +91,7 @@ export function StoreSettingsView() {
         if (!res.ok || !data?.settings) {
           return { ok: false, message: data?.error ?? "The settings could not be saved.", field: typeof data?.field === "string" ? data.field : null };
         }
-        setSettings(data.settings);
+        setSaved(data.settings);
         return { ok: true };
       } catch {
         return { ok: false, message: "Could not reach the server. Please try again.", field: null };

@@ -4,7 +4,7 @@ import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useState } from "react";
 
-import { useDashboardFetch } from "@/lib/hooks/use-dashboard-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
@@ -89,8 +89,8 @@ function errorText(body: unknown, fallback: string): string {
 
 export default function DashboardDiscountsPage() {
   const storeFetch = useStoreFetch();
-  const active = useDashboardFetch<PayloadFindResponse<DiscountDoc>>("/api/dashboard/discounts");
-  const archived = useDashboardFetch<PayloadFindResponse<DiscountDoc>>("/api/dashboard/discounts?archived=true");
+  const active = useStoreQuery<PayloadFindResponse<DiscountDoc>>("discounts", "/api/dashboard/discounts");
+  const archived = useStoreQuery<PayloadFindResponse<DiscountDoc>>("discounts", "/api/dashboard/discounts?archived=true");
   const discounts = active.data?.docs ?? [];
   const archivedDiscounts = archived.data?.docs ?? [];
 

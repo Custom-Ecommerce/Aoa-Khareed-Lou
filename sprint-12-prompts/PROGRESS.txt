@@ -3,3 +3,4 @@ SPRINT 12 - WEB CACHING LAYER - PROGRESS
 2026-12-19  S12-B1 done (measure and design, read-only): reports/S12-B1_REPORT.md. Estimate 31 points (not 20), 4 platform purge gaps. WAITING for owner approval and decisions D1-D4 before B2.
 2026-12-20  S12-B2 done (foundation: packages/web-query, keys, stale times, session context, wrappers; both portals on it): reports/S12-B2_REPORT.md. Next: B3.
 2026-12-20  S12-B3 done (seller lists and detail pages on the layer; cache clearing proven on sign-out, store switch and role change; D3 replaced): reports/S12-B3_REPORT.md. Next: B4.
+2026-12-22  S12-B4 done (rest of the seller portal on the layer: analytics, earnings, settings, Online store, account, billing, team, blog, pages and more; old alias removed; V-05 holds): reports/S12-B4_REPORT.md. Next: B5.

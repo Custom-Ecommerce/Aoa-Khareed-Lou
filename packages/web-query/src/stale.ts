@@ -21,6 +21,13 @@ export const KIND_CLASS = {
   orderDetail: 'live',
   customerDetail: 'live',
   productDetail: 'live',
+  articleDetail: 'live',
+  pageDetail: 'live',
+  readiness: 'live',
+  /** The store settings form: no revision on a save, so a copy that is not fresh could overwrite another device's change. */
+  storeSettings: 'live',
+  /** The signed-in user's own profile and notification switches: forms, read fresh each time the page opens. */
+  account: 'live',
   syncOps: 'live',
 
   orders: 'money',

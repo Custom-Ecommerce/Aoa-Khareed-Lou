@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Banknote, Coins, Percent, Scale, TrendingDown, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { MetricTile } from "@/components/dashboard/shared/MetricTile";
@@ -37,17 +37,9 @@ import {
   type EarningsPeriodValue,
   type EntryTypeValue,
 } from "@/lib/earnings";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 
 const shortDate = (iso: string): string => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Karachi" });
-
-/** The page says "an error" in the seller's words and keeps whatever the server said. */
-async function readError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown; errors?: Array<{ message?: unknown }> } | null;
-  if (typeof body?.error === "string") return body.error;
-  const first = body?.errors?.[0]?.message;
-  return typeof first === "string" ? first : "Could not load your earnings. Try again.";
-}
 
 const entryColumns = [
   {
@@ -112,66 +104,25 @@ const payoutColumns = [
  * paid out, the ledger rows and the payouts. Whole rupees. A custom range is asked for only once both days are valid.
  */
 export default function DashboardEarningsPage() {
-  const storeFetch = useStoreFetch();
   const [period, setPeriod] = useState<EarningsPeriodValue>("30");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const [type, setType] = useState<EntryTypeValue | "">("");
-  const [data, setData] = useState<EarningsData | null>(null);
-  const [rates, setRates] = useState<CommissionRates | null>(null);
-  // The rates are asked once, apart from the figures; the figures wait for the answer (or its failure) so the cards below never move when it lands.
-  const [ratesSettled, setRatesSettled] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
 
   const rangeProblem = period === "custom" ? customRangeProblem(from, to) : null;
 
-  useEffect(() => {
-    if (rangeProblem !== null) return;
-    let cancelled = false;
-    setLoading(true);
-    setErrorMessage(null);
-    storeFetch("/api/dashboard/earnings?" + earningsQuery({ period, from, to, page, type }))
-      .then(async (res) => {
-        if (cancelled) return;
-        if (!res.ok) {
-          setErrorMessage(await readError(res));
-          return;
-        }
-        setData((await res.json()) as EarningsData);
-      })
-      .catch(() => {
-        if (!cancelled) setErrorMessage("Could not reach the server. Check your connection and try again.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [period, from, to, page, type, tick, rangeProblem, storeFetch]);
+  // Money: the key holds the store, the user and this URL (period, range, page, type), so every view is cached on its own and read again after 10 seconds.
+  const ledger = useStoreQuery<EarningsData>("earnings", rangeProblem === null ? "/api/dashboard/earnings?" + earningsQuery({ period, from, to, page, type }) : "");
+  const data = ledger.data;
+  const loading = ledger.fetching;
+  const errorMessage = ledger.error;
+  const retry = () => void ledger.refetch();
 
-  // The rates that apply now (card and cash on delivery) are read once; a failure just hides that line.
-  useEffect(() => {
-    let cancelled = false;
-    storeFetch("/api/dashboard/commission")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: unknown) => {
-        const read = readCommissionRates(body);
-        if (!cancelled && read !== null) setRates(read);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setRatesSettled(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [storeFetch]);
-
-  const retry = useCallback(() => setTick((n) => n + 1), []);
+  // The rates that apply now (card and cash on delivery); a failure just hides that line. The figures wait for the answer (or its failure) so the cards below never move when it lands.
+  const commission = useStoreQuery<unknown>("commission", "/api/dashboard/commission", { quiet: true });
+  const rates: CommissionRates | null = commission.data ? readCommissionRates(commission.data) : null;
+  const ratesSettled = !commission.loading;
 
   const everythingEmpty =
     data !== null &&
