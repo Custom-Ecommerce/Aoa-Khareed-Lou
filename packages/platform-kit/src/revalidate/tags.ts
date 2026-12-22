@@ -10,6 +10,18 @@ export const REVALIDATE_PATH = "/api/revalidate";
 export const REVALIDATE_SECRET_HEADER = "x-revalidate-secret";
 export const REVALIDATE_MAX_TAGS = 50;
 
+/**
+ * S12-B6 (D12): the time window of the storefront's cached backend reads. Next.js keeps a cached read under a key made of the address and the headers;
+ * adding the window as a header makes the key change every CACHE_WINDOW_SECONDS, so a copy from an older window is a miss and is read again before the page
+ * renders. That is what bounds the age of what a shopper sees, even if a purge never arrives (Next's own time limit serves an old copy once after it ends).
+ * Tags still drop the current window's copy at once.
+ */
+export const CACHE_WINDOW_SECONDS = 60;
+export const CACHE_WINDOW_HEADER = "x-mz-window";
+export function cacheWindow(nowMs: number = Date.now()): number {
+  return Math.floor(nowMs / (CACHE_WINDOW_SECONDS * 1000));
+}
+
 /** S12-B6: the public plans of the pricing pages. Purged by the three plan write routes of the admin backend. */
 export const PUBLIC_PLANS_TAG = "public-plans";
 /** S12-B6: the platform banner. Its copy lives in the storefront process (no fetch tag can reach it), so a purge of this tag clears that copy. */

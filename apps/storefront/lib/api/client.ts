@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { z } from "zod";
+import { CACHE_WINDOW_HEADER, cacheWindow } from "@markaz/platform-kit/cache-tags";
 
 import {
   ProductNotFoundError,
@@ -65,7 +66,8 @@ function attempt(url: string, options: SellerGetOptions): Promise<Response> {
 
   return fetch(url, {
     method: "GET",
-    headers: { accept: "application/json", ...options.headers },
+    // A cached read carries the time window in its key (S12-B6): a copy from an older minute is a miss and is read again.
+    headers: { accept: "application/json", ...options.headers, ...(next ? { [CACHE_WINDOW_HEADER]: String(cacheWindow()) } : {}) },
     signal: AbortSignal.timeout(SELLER_TIMEOUT_MS),
     ...(next ? { next } : { cache: "no-store" as const }),
   });

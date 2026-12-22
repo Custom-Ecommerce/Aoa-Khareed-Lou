@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { storeTags } from "@markaz/platform-kit/cache-tags";
+import { CACHE_WINDOW_HEADER, cacheWindow, storeTags } from "@markaz/platform-kit/cache-tags";
 import { PREVIEW_CREDENTIAL_HEADER } from "@markaz/platform-kit/preview";
 import { ORDER_OUTCOME_UNKNOWN_CODE, OrderRejectedError, ReturnRefusedError, ReviewRefusedError, TransportUnavailableError } from "./errors";
 import type { ProductListPage, ProductQuery } from "./types";
@@ -269,6 +269,8 @@ function makeExchanger(options: {
             ...(request.body === undefined ? {} : { "content-type": "application/json" }),
             ...forwarded,
             ...request.headers,
+            // A cached read carries the time window in its key (S12-B6): a copy from an older minute is a miss. Never on a preview or an uncached read.
+            ...(request.cached && !options.previewToken ? { [CACHE_WINDOW_HEADER]: String(cacheWindow()) } : {}),
           },
           body: request.body === undefined ? undefined : JSON.stringify(request.body),
           signal: AbortSignal.timeout(request.timeoutMs ?? options.timeoutMs),
