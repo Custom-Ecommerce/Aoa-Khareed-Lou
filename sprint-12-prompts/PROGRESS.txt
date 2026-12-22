@@ -5,3 +5,4 @@ SPRINT 12 - WEB CACHING LAYER - PROGRESS
 2026-12-20  S12-B3 done (seller lists and detail pages on the layer; cache clearing proven on sign-out, store switch and role change; D3 replaced): reports/S12-B3_REPORT.md. Next: B4.
 2026-12-22  S12-B4 done (rest of the seller portal on the layer: analytics, earnings, settings, Online store, account, billing, team, blog, pages and more; old alias removed; V-05 holds): reports/S12-B4_REPORT.md. Next: B5.
 2026-12-22  S12-B5 done (Inbox and Support on the layer; the whole admin console on the layer: 32 reads named, every write clears the cache, new sign-in clears other tabs): reports/S12-B5_REPORT.md. Next: B6.
+2026-12-22  S12-B6 done (storefront: 4 platform purge gaps closed, 60 s time window in every cached read proven in a production build with the purge failing, D4 expected-total check on orders, feed headers, SETUP.md caching section): reports/S12-B6_REPORT.md. Next: B7.
