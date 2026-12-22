@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { ZodType } from 'zod';
 import { parseCodedBody } from '@/lib/coded-body';
+import { parseIntParam } from '@/lib/http';
 import { plainDoc, toWire } from '@/lib/seller-scope';
 
 /**
@@ -14,11 +15,7 @@ export async function parseSupportBody<T>(request: NextRequest, schema: ZodType<
 
 /** Page and limit from a query: whole numbers, clamped. */
 export function pageOf(params: URLSearchParams, defaultLimit = 20, maxLimit = 50): { page: number; limit: number } {
-  const num = (raw: string | null, fallback: number, min: number, max: number): number => {
-    const value = raw === null ? Number.NaN : Number.parseInt(raw, 10);
-    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
-  };
-  return { page: num(params.get('page'), 1, 1, 10000), limit: num(params.get('limit'), defaultLimit, 1, maxLimit) };
+  return { page: parseIntParam(params.get('page'), 1, 1, 10000), limit: parseIntParam(params.get('limit'), defaultLimit, 1, maxLimit) };
 }
 
 /**
