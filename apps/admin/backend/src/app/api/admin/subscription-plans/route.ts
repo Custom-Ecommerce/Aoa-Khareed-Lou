@@ -6,6 +6,7 @@ import { createPlan } from '@/lib/admin-plan-writes';
 import { authorizeAdmin, NO_STORE, requirePolicy } from '@/lib/admin-session';
 import { listEnvelope, type Doc } from '@/lib/admin-stores';
 import { assertCan, SubscriptionPlanModel } from '@/lib/workspace';
+import { PUBLIC_PLANS_TAG, purgeAfterWrite } from '@/lib/admin-storefront-purge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,7 @@ export async function POST(request: Request): Promise<Response> {
     requirePolicy(() => assertCan('admin', 'create', 'subscriptionPlans', PLAN_CREATE_FIELDS));
     const body = await readAdminBody(request, createPlanRequestSchema);
     const plan = await createPlan(userId, body);
+    await purgeAfterWrite([PUBLIC_PLANS_TAG]);
     return Response.json({ plan }, { status: 201, headers: NO_STORE });
   } catch (err) {
     return errorResponse(err);

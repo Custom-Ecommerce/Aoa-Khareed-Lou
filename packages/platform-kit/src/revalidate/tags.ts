@@ -9,6 +9,11 @@ import { STORE_SLUG_MAX_LENGTH, STORE_SLUG_MIN_LENGTH } from "../reservation";
 export const REVALIDATE_PATH = "/api/revalidate";
 export const REVALIDATE_SECRET_HEADER = "x-revalidate-secret";
 export const REVALIDATE_MAX_TAGS = 50;
+
+/** S12-B6: the public plans of the pricing pages. Purged by the three plan write routes of the admin backend. */
+export const PUBLIC_PLANS_TAG = "public-plans";
+/** S12-B6: the platform banner. Its copy lives in the storefront process (no fetch tag can reach it), so a purge of this tag clears that copy. */
+export const PLATFORM_BANNER_TAG = "platform-banner";
 /** Next.js ignores a longer tag. */
 export const REVALIDATE_MAX_TAG_LENGTH = 256;
 
@@ -28,6 +33,9 @@ const ALLOWED_TAG_PATTERNS: readonly RegExp[] = [
   /^site-content:[a-z]{3,20}(-[a-z]{3,20})?$/,
   // Sprint 15 phase 7: the platform's look (accent, font pairing, website theme) of the marketing site; purged when the owner saves a website theme.
   /^platform-theme$/,
+  // S12-B6: the public plans (pricing pages) and the platform banner. Both are written only by the admin backend.
+  /^public-plans$/,
+  /^platform-banner$/,
   // Canonical store-scoped tags (§4.7 table).
   new RegExp(`^store:${OBJECT_ID}:(static|settings|categories|products)$`),
   new RegExp(`^store:${OBJECT_ID}:product:${PRODUCT_SLUG}$`),

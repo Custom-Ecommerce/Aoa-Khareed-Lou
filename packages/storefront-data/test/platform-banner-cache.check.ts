@@ -109,6 +109,53 @@ check("a copy that could not be refreshed for hours is dropped", async () => {
   assert.equal(await s.get("x"), null);
 });
 
+check("defaults: 30 s fresh and a 60 s hard maximum (S12-B6)", async () => {
+  let time = 0;
+  let loads = 0;
+  const get = createStaleCache<string>({ load: async () => ((loads += 1), "A"), coldWaitMs: 20, now: () => time, inBackground: () => undefined });
+  assert.equal(await get("x"), "A");
+  time = 29_000;
+  assert.equal(await get("x"), "A");
+  assert.equal(loads, 1);
+  time = 31_000; // stale: answered at once, refreshed behind the page (the runner here does nothing)
+  assert.equal(await get("x"), "A");
+  assert.equal(loads, 1);
+  time = 61_000; // past the hard maximum: dropped and read again before answering
+  assert.equal(await get("x"), "A");
+  assert.equal(loads, 2);
+});
+
+check("clear() forgets the copy, and a load that began before it cannot put an older answer back", async () => {
+  let time = 0;
+  let answer = "old";
+  let release: (() => void) | null = null;
+  const get = createStaleCache<string>({
+    load: async () => {
+      const value = answer;
+      if (value === "slow") await new Promise<void>((resolve) => (release = resolve));
+      return value;
+    },
+    now: () => time,
+    inBackground: () => undefined,
+  });
+  assert.equal(await get("x"), "old");
+  get.clear();
+  answer = "new";
+  assert.equal(await get("x"), "new");
+  // A slow load starts, then the banner is purged and a new answer is read; when the slow one ends it is ignored.
+  get.clear();
+  answer = "slow";
+  const slow = get("x");
+  await tick();
+  get.clear();
+  answer = "newer";
+  assert.equal(await get("x"), "newer");
+  (release as (() => void) | null)?.();
+  await slow;
+  await tick();
+  assert.equal(await get("x"), "newer");
+});
+
 (async () => {
   let failed = 0;
   for (const [name, run] of checks) {
