@@ -151,3 +151,11 @@ test('nothing reads through the old alias or the old home-made cache', () => {
     assert.doesNotMatch(text, /dashboard-data-context|useDashboardFetch|kind-of-url|DashboardDataProvider/, file);
   }
 });
+
+test('signing in or signing up tells the other tabs who is signed in now, before the page moves on (S12-B8, gate V-05)', () => {
+  for (const page of ['app/login/page.tsx', 'app/signup/page.tsx']) {
+    const text = read(page);
+    assert.match(text, /import \{ announceSignedIn \} from "@markaz\/web-query";/, page);
+    assert.match(text, /announceSignedIn\(data\?\.user\?\.id\);[\s\S]*router\.push\(nextAfterAuth\(/, page);
+  }
+});

@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Loader2 } from "lucide-react";
+import { announceSignedIn } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { FormAlert } from "@/components/auth/AccountCard";
@@ -50,6 +51,8 @@ function LoginForm() {
         return;
       }
 
+      // S12-B8: another tab may still show the account that was signed in before; it forgets what it holds at once.
+      announceSignedIn(data?.user?.id);
       // ── API contract unchanged ──
       // S8-B2: an invitee who came from the accept-invite page returns to it; anything else goes to the dashboard.
       router.push(nextAfterAuth(window.location.search));

@@ -25,12 +25,26 @@ export function invalidateKinds(client: QueryClient, scope: KeyScope, kinds: rea
 const CHANNEL = 'mz-web-query';
 
 const SIGNED_OUT = 'signed-out';
+const SIGNED_IN = 'signed-in:';
 
 /** For a sign-out on a screen with no cache of its own (accept-invite): tells every tab of this browser to forget. */
 export function announceSignedOut(): void {
+  post(SIGNED_OUT);
+}
+
+/**
+ * For the sign-in and sign-up forms: the new session replaced the old cookie for every tab of this browser. A tab that holds another
+ * account's cache must forget it at once, not on its next request. A tab of the same account is left alone (it may hold a half-typed
+ * form after an expired session). An answer with no id tells every tab.
+ */
+export function announceSignedIn(userId: unknown): void {
+  post(typeof userId === 'string' && userId !== '' ? SIGNED_IN + userId : SIGNED_OUT);
+}
+
+function post(message: string): void {
   if (typeof BroadcastChannel === 'undefined') return;
   const channel = new BroadcastChannel(CHANNEL);
-  channel.postMessage(SIGNED_OUT);
+  channel.postMessage(message);
   channel.close();
 }
 
@@ -45,17 +59,19 @@ export interface Tabs {
 /**
  * A write in one tab drops the cache of the others of the same scope. What a tab already shows is left alone (it may hold a
  * half-typed form); anything it opens next is read again. A sign-out clears every tab's cache, whatever its store, and then
- * calls `onSignedOut`. Messages carry only the scope's ids, never data. Where BroadcastChannel is missing this does nothing.
+ * calls `onSignedOut`; so does a sign-in as someone else. Messages carry only the scope's ids, never data. Where BroadcastChannel is missing this does nothing.
  */
 export function connectTabs(client: QueryClient, scope: KeyScope, onSignedOut: () => void = () => {}): Tabs {
   if (typeof BroadcastChannel === 'undefined') return { announce: () => {}, signedOut: () => {}, close: () => {} };
   const channel = new BroadcastChannel(CHANNEL);
   const mine = scopeKey(scope).join(':');
+  const me = SIGNED_IN + (scope.app === 'seller' ? scope.userId : scope.adminId);
   channel.onmessage = (event: MessageEvent) => {
-    if (event.data === SIGNED_OUT) {
+    const message: unknown = event.data;
+    if (message === SIGNED_OUT || (typeof message === 'string' && message.startsWith(SIGNED_IN) && message !== me)) {
       client.clear();
       onSignedOut();
-    } else if (event.data === mine) dropAfterWrite(client, scope);
+    } else if (message === mine) dropAfterWrite(client, scope);
   };
   return {
     announce: () => channel.postMessage(mine),

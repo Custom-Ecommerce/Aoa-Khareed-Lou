@@ -5,7 +5,7 @@ import { createElement, type FunctionComponent } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { focusManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { announceSignedOut, connectTabs } from './invalidate';
+import { announceSignedIn, announceSignedOut, connectTabs } from './invalidate';
 import { queryKey, type KeyScope } from './keys';
 import { QueryProvider, useScopedQuery, useSessionCheck, useSignedOut, type Session } from './react';
 
@@ -125,6 +125,29 @@ test('sign-out clears this tab, and every other tab of the browser whatever its 
   bare.close();
   await here.unmount();
   await there.unmount();
+});
+
+test('a sign-in as someone else clears the other tabs at once; the same account keeps them', async () => {
+  const tab = await mount('s1', 'owner');
+  let told = 0;
+  const bare = connectTabs(tab.seen.client, seller('s9'), () => (told += 1));
+  fill(tab.seen.client, 's1');
+  announceSignedIn('u1');
+  await tick();
+  assert.equal(held(tab.seen.client), 1, 'the same person signed in again: a half-typed form stays');
+  assert.equal(told, 0);
+  announceSignedIn('u2');
+  await tick();
+  assert.equal(held(tab.seen.client), 0);
+  assert.equal(told, 1);
+  // An answer that does not say who: nobody keeps anything.
+  fill(tab.seen.client, 's1');
+  announceSignedIn(undefined);
+  await tick();
+  assert.equal(held(tab.seen.client), 0);
+  assert.equal(told, 2);
+  bare.close();
+  await tab.unmount();
 });
 
 /** How often a screen reads: once when it opens, and again on tab focus only if it asked for that. */

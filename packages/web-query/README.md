@@ -15,7 +15,8 @@ Rules: any write through `useStoreFetch` (seller) or `useAdminMutation` (admin) 
 so pages keep no list of affected keys. A write made any other way calls `invalidateKinds`. POS and checkout are never cached.
 
 When the cache is cleared: the signed-in user, store or role changes; the provider goes away; sign-out (`useSignedOut`, or
-`announceSignedOut` where there is no provider), which also clears every other tab; and an answer whose `x-mz-session` header
+`announceSignedOut` where there is no provider), which also clears every other tab; a sign-in or sign-up as someone else in
+another tab (`announceSignedIn`, which leaves the tabs of the same account alone); and an answer whose `x-mz-session` header
 names another user or role (`useSessionCheck`). The last one needs a request to happen: until then a list still fresh can be shown.
 
 Tab focus: `useScopedQuery(..., { refreshOnFocus: true })` for plain lists only, never for a screen with a form, editor or typed input.
