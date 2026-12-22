@@ -1,5 +1,4 @@
 import { TAX_LABEL_DEFAULT, TAX_LABEL_MAX, TAX_RATE_MAX, rateInHundredths, taxAmountOf, type TaxMode } from "@markaz/contracts/tax";
-import { formatRupeeAmount } from "@markaz/contracts/rupees";
 import { stableText } from "./store-settings-form";
 
 /**
@@ -102,7 +101,7 @@ export function taxBody(saved: TaxForm, current: TaxForm): { tax: Record<string,
   return Object.keys(tax).length === 0 ? null : { tax };
 }
 
-const rupees = (value: number): string => formatRupeeAmount(value, { locale: "en-PK" });
+const rupees = (value: number): string => "Rs. " + value.toLocaleString("en-PK");
 
 /** A worked example for the form ("Rs. 1,000 of items"), or null while the rate is not usable. It uses the same arithmetic as the order. */
 export function taxExample(form: TaxForm, items = 1000): string | null {

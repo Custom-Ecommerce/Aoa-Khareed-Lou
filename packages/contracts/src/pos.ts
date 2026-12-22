@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
 import type { TaxSettings } from './tax';
-import { formatRupeeAmount } from './rupees';
 
 /*
  * Sprint 10 (EP-34.US02, D-124): the POS cashier settings, the manager PIN and the cash shift. Money is whole rupees. Every body is strict.
@@ -340,7 +339,9 @@ export const POS_PAYMENT_PROBLEM_MESSAGES: Readonly<Record<PosPaymentProblem, st
 };
 
 /** The day of a moment in Pakistan (UTC+5, no daylight saving), as YYYY-MM-DD: a sale may be voided on the day it was made. */
-export { pakistanDayOf } from './pakistan-day';
+export function pakistanDayOf(at: Date): string {
+  return new Date(at.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
+}
 
 /** The register's code in a receipt number: letters and digits of the register name, upper case, at most 8 (POS-R1-000123). "Till 1" is TILL1. */
 export function registerCodeOf(register: string): string {
@@ -412,7 +413,7 @@ export interface PosSaleView {
   refunded: number;
 }
 
-const rupees = (n: number): string => formatRupeeAmount(n, { round: true, locale: 'en-PK' });
+const rupees = (n: number): string => 'Rs. ' + Math.round(n).toLocaleString('en-PK');
 
 /** The receipt as plain text (the WhatsApp message): one line per item, the totals, the payments. No phone number is put in it. */
 export function posReceiptText(receipt: PosReceipt): string {

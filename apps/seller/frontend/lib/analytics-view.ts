@@ -1,5 +1,4 @@
 import type { Analytics, AnalyticsFunnel, AnalyticsFunnelStep, AnalyticsPeriod } from "@markaz/contracts/analytics";
-import { formatRupeeAmount } from "@markaz/contracts/rupees";
 
 /**
  * Sprint 8 (S8-B7, D-118): the analytics page's words and small sums. Pure: no I/O. The funnel numbers are counters, not unique people, and the page says so.
@@ -95,14 +94,14 @@ export function kpiCards(data: Pick<Analytics, "totalOrders" | "avgOrderValue" |
   const visits = data.funnel.steps[0]?.count ?? 0;
   const noOrders = data.totalOrders === 0;
   return [
-    { key: "revenue", label: "Revenue", value: noOrders && revenue === 0 ? "—" : rupees(revenue), hint: noOrders ? "No orders in this period" : "Without cancelled and returned orders" },
+    { key: "revenue", label: "Revenue", value: noOrders && revenue === 0 ? "—" : `Rs. ${revenue.toLocaleString("en-US")}`, hint: noOrders ? "No orders in this period" : "Without cancelled and returned orders" },
     { key: "orders", label: "Orders", value: noOrders ? "—" : data.totalOrders.toLocaleString("en-US"), hint: noOrders ? "Orders appear here as they come in" : "Every status except cancelled" },
-    { key: "average", label: "Average order", value: data.avgOrderValue > 0 ? rupees(data.avgOrderValue) : "—", hint: data.avgOrderValue > 0 ? "Revenue per order" : "Needs at least one order" },
+    { key: "average", label: "Average order", value: data.avgOrderValue > 0 ? `Rs. ${data.avgOrderValue.toLocaleString("en-US")}` : "—", hint: data.avgOrderValue > 0 ? "Revenue per order" : "Needs at least one order" },
     { key: "visits", label: "Visits", value: visits > 0 ? visits.toLocaleString("en-US") : "—", hint: visits > 0 ? "Counted browser sessions" : "Counted once your store is live" },
   ];
 }
 
-const rupees = (amount: number): string => formatRupeeAmount(amount);
+const rupees = (amount: number): string => `Rs. ${amount.toLocaleString("en-US")}`;
 
 /** What a screen reader hears for the revenue chart: the total and the best day, in words. */
 export function revenueSummary(daily: readonly { date: string; amount: number }[]): string {

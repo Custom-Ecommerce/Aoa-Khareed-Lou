@@ -1,4 +1,3 @@
-import { formatRupeeAmount, RUPEES_WHOLE_SIGNED } from "@markaz/contracts/rupees";
 /**
  * Sprint 4 EP-05.US04 (D-090): the checks, labels and query of the seller's earnings page. Pure: no I/O.
  * Money is WHOLE RUPEES. The numbers come from the commission ledger through GET /api/stores/:id/earnings; nothing here
@@ -71,7 +70,9 @@ export interface CommissionRates {
 
 /** "Rs. 12,500". A negative amount reads "-Rs. 500". */
 export function formatPkr(amount: number): string {
-  return formatRupeeAmount(amount, RUPEES_WHOLE_SIGNED);
+  if (!Number.isFinite(amount)) return "-";
+  const whole = Math.round(amount);
+  return (whole < 0 ? "-" : "") + "Rs. " + Math.abs(whole).toLocaleString("en-US");
 }
 
 /** A signed amount for the entries table: "+Rs. 2,000" or "-Rs. 80". */
