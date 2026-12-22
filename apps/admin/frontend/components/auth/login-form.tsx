@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { announceSignedOut } from "@markaz/web-query";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -35,6 +36,8 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
         body: JSON.stringify({ email, password }),
       });
       if (response.ok) {
+        // The new session replaces the old cookie for every tab of this browser: a tab still showing another operator's data must forget it and sign in again.
+        announceSignedOut();
         router.replace(next);
         router.refresh();
         return;

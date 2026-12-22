@@ -2,6 +2,7 @@ import { CHECKOUT_FIELDS } from "../domain/checkout";
 import type { CheckoutField } from "../domain/checkout";
 import { OrderRejectedError, OrderUnconfirmedError } from "../transport/errors";
 import type { OrderRejection } from "../transport/types";
+import { toMoney } from "../domain/money";
 
 /**
  * Why checkout failed. Typed so a theme can say exactly what to fix. productTitle is filled from the cart
@@ -23,6 +24,8 @@ export type CheckoutFailure =
   | { kind: "payment_not_started"; message: string }
   /** The store cannot take this order (Sprint 5 EP-11.US02). message is neutral and written for the shopper. */
   | { kind: "contact_blocked"; message: string }
+  /** S12-B6 (D4): the total the shopper was shown is not the total now. No order was placed. `total` is the new total in whole rupees, or null when the server did not say. */
+  | { kind: "price_changed"; total: number | null }
   | { kind: "unavailable" }
   /** No clear answer even after checking with the same key. Trying again cannot place a second order (CO-03). */
   | { kind: "unconfirmed" };
@@ -77,6 +80,8 @@ export function checkoutFailureMessage(f: CheckoutFailure): string {
     // Sprint 5 EP-11.US02: the server's neutral sentence is shown as it is.
     case "contact_blocked":
       return f.message;
+    case "price_changed":
+      return "The price changed, please check your order." + (f.total === null ? "" : " The new total is " + toMoney(f.total).formatted + ".");
     case "unconfirmed":
       return "We could not confirm your order. Please try again; you will not be charged twice.";
     // discount_rejected is shown beside the code box (useCheckoutFlow's codeError), never in the banner.
@@ -138,6 +143,8 @@ export function toCheckoutFailure(error: unknown, lines: readonly CartLineRef[])
       return { kind: "payment_not_started", message: rejection.message };
     case "contact_blocked":
       return { kind: "contact_blocked", message: rejection.message };
+    case "price_changed":
+      return { kind: "price_changed", total: rejection.total };
     default: {
       const unhandled: never = rejection;
       void unhandled;

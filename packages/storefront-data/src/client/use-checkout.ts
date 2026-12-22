@@ -37,7 +37,7 @@ export interface UseCheckoutResult {
   subtotal: Money;
   setField: (field: CheckoutField, value: string) => void;
   /** Places the order. A theme that owns its own form passes the values here; without them the hook's own values are used. */
-  submit: (override?: CheckoutValues, options?: { paymentMethod?: PaymentMethod }) => Promise<void>;
+  submit: (override?: CheckoutValues, options?: { paymentMethod?: PaymentMethod; expectedTotal?: number }) => Promise<void>;
   /**
    * Sprint 5 EP-28: a theme that keeps its own phone and email boxes (and so never calls setField for them) reports them here on every change. The
    * hook then keeps the cart for the seller once the phone is valid (one debounced call, failures ignored). A theme that uses setField needs no call.
@@ -117,7 +117,7 @@ export function useCheckout(transportOverride?: OrderTransport): UseCheckoutResu
     return () => clearTimeout(timer);
   }, [contactPhone, contactEmail, lines, isHydrated, status, transport]);
 
-  const submit = useCallback(async (override?: CheckoutValues, options?: { paymentMethod?: PaymentMethod }) => {
+  const submit = useCallback(async (override?: CheckoutValues, options?: { paymentMethod?: PaymentMethod; expectedTotal?: number }) => {
     const submitted = override ?? values;
     // A second click while the first request is pending must not place a second order.
     if (inFlight.current || !isHydrated) return;
@@ -148,7 +148,8 @@ export function useCheckout(transportOverride?: OrderTransport): UseCheckoutResu
     try {
       const placed = await placeOrderWithCheck(
         transport,
-        { idempotencyKey, customer: submission, lines: payloadLines, discountCode, paymentMethod },
+        // S12-B6 (D4): the total the shopper was shown rides along when the theme knows it. It is not part of the attempt's signature: the same order keeps its key.
+        { idempotencyKey, customer: submission, lines: payloadLines, discountCode, paymentMethod, ...(options?.expectedTotal === undefined ? {} : { expectedTotal: options.expectedTotal }) },
         () => setIsChecking(true),
       );
       attempt.current = null;

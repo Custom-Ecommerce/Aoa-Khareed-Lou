@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, FolderTree, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useDashboardFetch } from "@/lib/hooks/use-dashboard-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import {
   CATEGORY_DESCRIPTION_MAX,
@@ -67,7 +67,7 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
 
 export default function DashboardCategoriesPage() {
   const storeFetch = useStoreFetch();
-  const { data, loading, error: fetchError, refetch } = useDashboardFetch<PayloadFindResponse<CategoryDoc>>(LIST_URL);
+  const { data, loading, error: fetchError, refetch } = useStoreQuery<PayloadFindResponse<CategoryDoc>>("categories", LIST_URL);
   const categories = data?.docs ?? [];
 
   const [editing, setEditing] = useState<CategoryDoc | null>(null);

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { RetentionRunResponse } from "@markaz/contracts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { ApiError, runRetentionNow } from "@/lib/api/client";
 import { canApply, retentionLines, retentionTotal } from "@/lib/sync-ops";
 
@@ -17,6 +18,7 @@ export function RetentionView() {
   const [run, setRun] = useState<RetentionRunResponse | null>(null);
   const [pending, setPending] = useState<"dry" | "apply" | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const wrote = useAfterWrite();
   const [error, setError] = useState<string | null>(null);
 
   async function go(apply: boolean) {
@@ -31,6 +33,8 @@ export function RetentionView() {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
     } finally {
       setPending(null);
+      // A real run removes old records; a dry run changes nothing, but dropping the cache is harmless.
+      wrote();
     }
   }
 

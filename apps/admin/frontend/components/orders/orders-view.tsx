@@ -37,7 +37,7 @@ export function OrdersView() {
     },
     [router, pathname],
   );
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listOrders(state, signal), [state.page, state.status, state.store, state.from, state.to, state.q]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listOrders(state, signal), [state.page, state.status, state.store, state.from, state.to, state.q], { kind: "orders", name: "orders", refreshOnFocus: true });
 
   function apply(event: FormEvent) {
     event.preventDefault();
@@ -133,7 +133,7 @@ function OrderCard({ order, onOpen }: { order: AdminOrderRow; onOpen: () => void
 }
 
 function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getOrder(id, signal), [id]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getOrder(id, signal), [id], { kind: "orderDetail", name: "order" });
   return (
     <Dialog open onClose={onClose} title={data ? orderTitle(data) : "Order"} description={data ? (data.storeName ?? data.storeId) + " · " + formatDateTime(data.createdAt) : undefined} className="sm:ml-auto sm:max-w-md">
       {loading && !data ? <Skeleton className="h-40 w-full" aria-busy /> : null}

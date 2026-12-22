@@ -213,6 +213,8 @@ export const WireRefusal = z.object({
   field: z.string().optional(),
   /** Why a discount code was refused. */
   reason: z.string().optional(),
+  /** S12-B6 (D4): what the order costs now, on a PRICE_CHANGED refusal. */
+  total: z.number().optional(),
 });
 /* @theme-integration-patch:wire */
 

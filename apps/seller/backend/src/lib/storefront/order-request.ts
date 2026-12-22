@@ -22,6 +22,8 @@ export interface ParsedOrderRequest {
   paymentMethod: 'cod' | 'card';
   /** In capitals. Null when the shopper used none. */
   discountCode: string | null;
+  /** S12-B6 (D4): the total the shopper was shown, whole rupees. Null or absent: no check (API v1, POS, older pages). Never part of the fingerprint: it is not what the order is. */
+  expectedTotal?: number | null;
   /** Merged by variant: the same variant twice is one line with the summed quantity. Null asks for the only variant. */
   lines: Array<{ productId: string; variantId: string | null; qty: number }>;
 }
@@ -62,8 +64,8 @@ const invalidQuantity = (productId: string, field: string): StorefrontHttpError 
  * Validates a create-order body and header into a normalised request. Every refusal is a typed
  * StorefrontHttpError, in this order: shape and customer details, idempotency key, cart contents.
  *
- * Nothing the client says about money is read: the schema has no price or total field and strips any that
- * are sent.
+ * No price is read from the client: the schema has no price field and strips any that are sent. The one number about money that is read is
+ * `expectedTotal` (S12-B6), and only to compare with the server's own total: it never sets one.
  */
 export function parseCreateOrderRequest(body: unknown, headerKey: string | null): ParsedOrderRequest {
   const parsed = storefrontCreateOrderRequestSchema.safeParse(body);
@@ -104,7 +106,15 @@ export function parseCreateOrderRequest(body: unknown, headerKey: string | null)
 
   const discountCode = input.discountCode || null;
 
-  return { idempotencyKey, fingerprint: fingerprintOf(customer, paymentMethod, lines, discountCode), customer, paymentMethod, discountCode, lines };
+  return {
+    idempotencyKey,
+    fingerprint: fingerprintOf(customer, paymentMethod, lines, discountCode),
+    customer,
+    paymentMethod,
+    discountCode,
+    expectedTotal: input.expectedTotal ?? null,
+    lines,
+  };
 }
 
 export function fingerprintOf(

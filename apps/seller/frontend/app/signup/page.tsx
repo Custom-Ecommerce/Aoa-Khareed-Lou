@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, User, Loader2 } from "lucide-react";
+import { announceSignedIn } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -90,6 +91,8 @@ export default function SignupPage() {
         return;
       }
 
+      // S12-B8: the new account's session replaced the old one for every tab of this browser.
+      announceSignedIn(data?.user?.id);
       // S8-B2: an invitee who came from the accept-invite page returns to it; anything else goes to the dashboard.
       router.push(nextAfterAuth(window.location.search));
       router.refresh();

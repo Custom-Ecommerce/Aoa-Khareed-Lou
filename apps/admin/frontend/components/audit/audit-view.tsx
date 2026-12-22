@@ -84,7 +84,7 @@ export function AuditView({ canExport = false }: { canExport?: boolean }) {
   }
 
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listAudit(state, signal), [state.page, state.q, state.action]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listAudit(state, signal), [state.page, state.q, state.action], { kind: "audit", name: "audit", refreshOnFocus: true });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { QueryKind } from "@markaz/web-query";
+import { useQueryClient, useScopedQuery, type ServerRead } from "@markaz/web-query/react";
+import { SESSION_HEADER } from "@markaz/web-query/session-check";
 
 import { useActiveStoreId } from "@/lib/dashboard-context";
-import { useDashboardData } from "@/lib/dashboard-data-context";
 import { DashboardApiError, ERROR_CODES, type ErrorCode } from "@/lib/error-codes";
+import { useSessionWatch } from "@/lib/hooks/use-session-watch";
 
 /**
  * Where each §6.8 code sends the user. `/stores` is the workspace portal and
@@ -26,10 +29,22 @@ interface FetchResult<T> {
   errorCode: ErrorCode | string | null;
   /** True for BACKEND_OFFLINE — show an offline state with `refetch` as the retry. */
   offline: boolean;
-  refetch: () => void;
+  /** The HTTP status of the last failure (0: the portal could not be reached); `null` when none. */
+  errorStatus: number | null;
+  /** True while a read is under way, also a re-read of what is already on screen. */
+  fetching: boolean;
+  refetch: () => Promise<void>;
 }
 
-const CACHE_TTL_MS = 5 * 60 * 1000;
+export interface StoreQueryOptions<T = unknown> {
+  /** Read again when the tab gets the focus. For plain lists only: never for a screen with a form, editor or typed input. */
+  refreshOnFocus?: boolean;
+  /** For a side panel the page works without: a refused read is not a reason to leave the page. An expired session still is. */
+  quiet?: boolean;
+  /** What the server already read for this very request (lib/server-seed.ts): the first render shows it instead of starting empty. */
+  seed?: ServerRead<T> | null;
+}
+
 const DEFAULT_ERROR = "An error occurred";
 
 /** Default messages for codes where a hard-coded fallback is better than a bare status. */
@@ -68,13 +83,35 @@ async function toApiError(res: Response): Promise<DashboardApiError> {
   return new DashboardApiError(messageFor(res.status, code, serverMessage), res.status, code, details);
 }
 
+/** One `GET` of the dashboard API for the active store. Every failure is a `DashboardApiError`, except an abort. */
+async function readDashboard<T>(url: string, storeId: string, signal: AbortSignal, seen: (header: string | null | undefined) => void): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { "x-store-id": storeId }, signal });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    // fetch() itself rejected → the browser could not reach the Next server.
+    // The browser's own words ("Failed to fetch") mean nothing to a seller.
+    throw new DashboardApiError("Could not reach the server. Please try again.", 0, ERROR_CODES.BACKEND_OFFLINE, undefined);
+  }
+  seen(res.headers?.get(SESSION_HEADER));
+  if (!res.ok) throw await toApiError(res);
+  const json: unknown = await res.json();
+  if (json && typeof json === "object" && "error" in json && json.error) {
+    const body = json as { error: unknown; code?: unknown; details?: unknown };
+    throw new DashboardApiError(String(body.error), 200, typeof body.code === "string" ? body.code : null, body.details);
+  }
+  return json as T;
+}
+
 /**
- * `GET url` against the dashboard API with the active store injected.
+ * `GET url` against the dashboard API with the active store injected, cached for as long as `kind` allows
+ * (packages/web-query/src/stale.ts).
  *
  * - Sends `x-store-id` (from `DashboardContext`) on every request.
- * - Cache keys include the store id, so a store switch can never show another store's data.
+ * - The cache belongs to one user and store (`QueryProvider` in the store layout), so a switch can never show another store's data.
  * - Maps the §6.8 error codes:
- *     UNAUTHENTICATED (401)                  → full navigation to /login?clear=1
+ *     UNAUTHENTICATED (401)                  → cache cleared, full navigation to /login?clear=1
  *     STORE_FORBIDDEN (403)                  → /stores
  *     STORE_CONTEXT_REQUIRED (400)           → "/" resolver
  *     STORE_PENDING | SUSPENDED | ARCHIVED   → `errorCode` set (banner state), server message shown
@@ -82,130 +119,61 @@ async function toApiError(res: Response): Promise<DashboardApiError> {
  *     STORE_MISMATCH (400)                   → logged as a bug, message shown
  *     anything else                          → the server's own message
  */
-export const useDashboardFetch = <T,>(url: string): FetchResult<T> => {
+export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQueryOptions<T> = {}): FetchResult<T> {
   const router = useRouter();
   const storeId = useActiveStoreId();
-  const { cache, setCacheData, refreshTrigger, setIsRefreshing } = useDashboardData();
+  const queryClient = useQueryClient();
+  const seen = useSessionWatch();
+  const query = useScopedQuery<T>(kind, [url], (signal) => readDashboard<T>(url, storeId, signal, seen), {
+    enabled: url !== "",
+    refreshOnFocus: options.refreshOnFocus,
+    seed: options.seed,
+  });
 
-  // `storeId` is part of the key: same URL on another store is a different entry.
-  const cacheKey = url ? `${storeId}::${url}` : "";
-
-  const initialCache = cacheKey ? cache[cacheKey] : undefined;
-  const initialIsValid = initialCache && Date.now() - initialCache.timestamp < CACHE_TTL_MS;
-
-  const [data, setData] = useState<T | null>(initialIsValid ? initialCache.data : null);
-  const [loading, setLoading] = useState<boolean>(!initialIsValid);
-  const [error, setError] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<ErrorCode | string | null>(null);
-  const [localTrigger, setLocalTrigger] = useState(0);
-
-  const lastTrigger = useRef(refreshTrigger + localTrigger);
-
-  const refetch = useCallback(() => {
-    setLocalTrigger((prev) => prev + 1);
-  }, []);
+  const failure = query.error instanceof DashboardApiError ? query.error : null;
+  const error = query.error ? (query.error instanceof Error && query.error.message) || DEFAULT_ERROR : null;
+  const errorCode = failure?.code ?? null;
 
   useEffect(() => {
-    if (!url) return;
-
-    const currentTrigger = refreshTrigger + localTrigger;
-    const isForced = currentTrigger !== lastTrigger.current;
-    lastTrigger.current = currentTrigger;
-
-    const cached = cache[cacheKey];
-    const isValidCache = cached && Date.now() - cached.timestamp < CACHE_TTL_MS;
-
-    // Not a forced refresh and cache is valid → use it.
-    if (!isForced && isValidCache) {
-      setData(cached.data);
-      setLoading(false);
-      setError(null);
-      setErrorCode(null);
-      return;
-    }
-
-    let mounted = true;
-    const controller = new AbortController();
-
-    const maybeRedirect = (target: string, hard = false) => {
+    if (!errorCode || (options.quiet && errorCode !== ERROR_CODES.UNAUTHENTICATED)) return;
+    const redirect = (target: string, hard = false) => {
       // Never redirect to the page we're already on (defensive: avoids a loop).
       if (window.location.pathname === target.split("?")[0]) return;
       if (hard) window.location.assign(target);
       else router.push(target);
     };
-
-    const handleApiError = (err: DashboardApiError) => {
-      setError(err.message || DEFAULT_ERROR);
-      setErrorCode(err.code);
-
-      switch (err.code) {
-        case ERROR_CODES.UNAUTHENTICATED:
-          // Hard navigation: `?clear=1` makes the middleware drop the stale cookie.
-          maybeRedirect(DASHBOARD_ROUTES.login, true);
-          break;
-        case ERROR_CODES.STORE_FORBIDDEN:
-          maybeRedirect(DASHBOARD_ROUTES.stores);
-          break;
-        case ERROR_CODES.STORE_CONTEXT_REQUIRED:
-          maybeRedirect(DASHBOARD_ROUTES.root);
-          break;
-        case ERROR_CODES.STORE_MISMATCH:
-          console.error("[useDashboardFetch] STORE_MISMATCH — client/store context out of sync", { url, storeId });
-          break;
-        default:
-          // STORE_PENDING / STORE_SUSPENDED / STORE_ARCHIVED, BACKEND_OFFLINE and
-          // everything else surface through `errorCode` + the server's message.
-          break;
-      }
-    };
-
-    if (isForced) setIsRefreshing(true);
-    if (!cached?.data) setLoading(true);
-    setError(null);
-    setErrorCode(null);
-
-    const headers: Record<string, string> = { "x-store-id": storeId };
-
-    fetch(url, { headers, signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw await toApiError(res);
-        return res.json();
-      })
-      .then((json) => {
-        if (!mounted) return;
-        if (json && typeof json === "object" && "error" in json && json.error) {
-          const code = typeof json.code === "string" ? json.code : null;
-          handleApiError(new DashboardApiError(String(json.error), 200, code, json.details));
-        } else {
-          setData(json);
-          setCacheData(cacheKey, json);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!mounted || (err instanceof DOMException && err.name === "AbortError")) return;
-        if (err instanceof DashboardApiError) {
-          handleApiError(err);
-        } else {
-          // fetch() itself rejected → the browser could not reach the Next server.
-          setError(err instanceof Error && err.message ? err.message : DEFAULT_ERROR);
-          setErrorCode(ERROR_CODES.BACKEND_OFFLINE);
-        }
-      })
-      .finally(() => {
-        if (mounted) {
-          setLoading(false);
-          if (isForced) setIsRefreshing(false);
-        }
-      });
-
-    return () => {
-      mounted = false;
-      controller.abort();
-    };
+    switch (errorCode) {
+      case ERROR_CODES.UNAUTHENTICATED:
+        queryClient.clear();
+        // Hard navigation: `?clear=1` makes the middleware drop the stale cookie.
+        redirect(DASHBOARD_ROUTES.login, true);
+        break;
+      case ERROR_CODES.STORE_FORBIDDEN:
+        redirect(DASHBOARD_ROUTES.stores);
+        break;
+      case ERROR_CODES.STORE_CONTEXT_REQUIRED:
+        redirect(DASHBOARD_ROUTES.root);
+        break;
+      case ERROR_CODES.STORE_MISMATCH:
+        console.error("[useStoreQuery] STORE_MISMATCH — client/store context out of sync", { url, storeId });
+        break;
+      default:
+        // STORE_PENDING / STORE_SUSPENDED / STORE_ARCHIVED, BACKEND_OFFLINE and
+        // everything else surface through `errorCode` + the server's message.
+        break;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cacheKey, refreshTrigger, localTrigger]);
+  }, [errorCode, query.errorUpdatedAt]);
 
-  const offline = errorCode === ERROR_CODES.BACKEND_OFFLINE;
-
-  return { data, loading, error, errorCode, offline, refetch };
-};
+  return {
+    data: query.data,
+    // As before: true only while there is nothing for this URL to show, not during a re-read of what is on screen.
+    loading: url === "" || (query.missing && query.fetching),
+    error,
+    errorCode,
+    errorStatus: failure?.status ?? null,
+    fetching: query.fetching,
+    offline: errorCode === ERROR_CODES.BACKEND_OFFLINE,
+    refetch: query.refetch,
+  };
+}

@@ -22,6 +22,7 @@ import { authorizeAdmin, NO_STORE, requirePolicy } from '@/lib/admin-session';
 import { NOT_SET_UP_MESSAGE } from '@/lib/admin-settings';
 import type { Doc } from '@/lib/admin-stores';
 import { adminCan, assertCan, PlatformSettingsModel } from '@/lib/workspace';
+import { PLATFORM_BANNER_TAG, purgeAfterWrite } from '@/lib/admin-storefront-purge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -132,6 +133,8 @@ export async function PUT(request: Request): Promise<Response> {
       throw new AdminHttpError(500, reverted ? BANNER_NOT_RECORDED : BANNER_NOT_UNDONE);
     }
 
+    // S12-B6: every store page shows this bar from a copy kept in the storefront: tell it to forget that copy (best effort; its own 60 s limit still holds).
+    await purgeAfterWrite([PLATFORM_BANNER_TAG]);
     return await view(applied[FIELD], admin);
   } catch (err) {
     return errorResponse(err);

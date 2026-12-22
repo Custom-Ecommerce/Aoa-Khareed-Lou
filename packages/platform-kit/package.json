@@ -25,7 +25,8 @@
     "./tenancy-host": "./src/tenancy-host.ts",
     "./signed-client-address": "./src/signed-client-address.ts",
     "./socket-address": "./src/socket-address.ts",
-    "./csv": "./src/csv.ts"
+    "./csv": "./src/csv.ts",
+    "./fetch-cache-cleanup": "./src/fetch-cache-cleanup.ts"
   },
   "scripts": {
     "lint": "tsc --noEmit",

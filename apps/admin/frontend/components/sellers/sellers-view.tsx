@@ -87,7 +87,7 @@ export function SellersView() {
   }
 
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listSellers(state, signal), [state.page, state.q]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listSellers(state, signal), [state.page, state.q], { kind: "sellers", name: "sellers", refreshOnFocus: true });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });
@@ -99,7 +99,7 @@ export function SellersView() {
   // Sprint 6 EP-14.US02.T08: the plan, status and usage of the sellers on this page, through a signed call to the seller backend. A separate
   // fetch: if it fails the list still shows, and the Plan column shows a dash.
   const ids = data ? sellerIdsOf(data.docs) : [];
-  const plansFetch = useAdminFetch(async (signal) => (ids.length === 0 ? null : getSellerPlans(ids, signal)), [ids.join(",")]);
+  const plansFetch = useAdminFetch(async (signal) => (ids.length === 0 ? null : getSellerPlans(ids, signal)), [ids.join(",")], { kind: "subscription", name: "sellerPlans" });
   const plans = useMemo(() => plansBySeller(plansFetch.data?.plans ?? []), [plansFetch.data]);
 
   // Sprint 4 EP-08.US03.T02: suspend or unsuspend, behind a confirm dialog.

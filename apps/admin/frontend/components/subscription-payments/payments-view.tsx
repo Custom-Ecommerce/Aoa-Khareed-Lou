@@ -61,7 +61,7 @@ export function PaymentsView() {
     [router, pathname],
   );
 
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listSubscriptionPayments(state, signal), [state.page, state.status]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listSubscriptionPayments(state, signal), [state.page, state.status], { kind: "subscription", name: "subscriptionPayments" });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, ExternalLink, Palette } from "lucide-react";
 import type { StoreReadiness } from "@markaz/contracts/store-settings";
@@ -10,7 +9,7 @@ import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { canFixReadiness, roleCan } from "@/lib/role-access";
 import { storeUrl } from "@/lib/store-url";
 import { cn } from "@/lib/utils";
@@ -25,30 +24,13 @@ const CHIP_TONE = {
 export function StoreOverview({ themeName, onChangeTheme }: { themeName: string; onChangeTheme: () => void }) {
   const storeId = useActiveStoreId();
   const href = useStoreHref();
-  const storeFetch = useStoreFetch();
   const { activeStore } = useDashboard();
   const role = activeStore.role;
   const canRead = roleCan(role, "settings.read");
-  const [readiness, setReadiness] = useState<StoreReadiness | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const res = await storeFetch(`/api/proxy/stores/${encodeURIComponent(storeId)}/readiness`, { cache: "no-store" });
-      if (!res.ok) {
-        setFailed(true);
-        return;
-      }
-      setReadiness((await res.json()) as StoreReadiness);
-    } catch {
-      setFailed(true);
-    }
-  }, [storeFetch, storeId]);
-
-  useEffect(() => {
-    if (canRead) void load();
-  }, [canRead, load]);
+  const readinessQuery = useStoreQuery<StoreReadiness>("readiness", canRead ? `/api/proxy/stores/${encodeURIComponent(storeId)}/readiness` : "", { quiet: true });
+  const readiness = readinessQuery.data;
+  const failed = readinessQuery.error !== null;
+  const load = () => readinessQuery.refetch();
 
   const address = storeUrl(activeStore.slug);
   const live = (readiness?.status ?? activeStore.status) === "active";

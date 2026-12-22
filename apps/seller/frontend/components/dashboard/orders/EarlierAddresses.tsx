@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { DashboardOrderDetail } from "@markaz/contracts";
 import { addressInsights, customerPath, type AddressEntryView } from "@/lib/customer-view";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { storeHref } from "@/lib/store-routes";
 
 /**
@@ -13,27 +12,13 @@ import { storeHref } from "@/lib/store-routes";
  * read, or the order has no customer key, nothing is shown (the order page never depends on it).
  */
 export function EarlierAddresses({ storeId, order }: { storeId: string; order: DashboardOrderDetail }) {
-  const storeFetch = useStoreFetch();
   const key = order.customerKey ?? null;
-  const [entries, setEntries] = useState<AddressEntryView[] | null>(null);
-
-  useEffect(() => {
-    if (key === null) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await storeFetch(`/api/proxy/stores/${encodeURIComponent(storeId)}/customers/${encodeURIComponent(key)}/addresses`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { addresses?: AddressEntryView[] };
-        if (!cancelled && Array.isArray(data.addresses)) setEntries(data.addresses);
-      } catch {
-        // Nothing is shown.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [key, storeFetch, storeId, order.id]);
+  const book = useStoreQuery<{ addresses?: AddressEntryView[] }>(
+    "customers",
+    key === null ? "" : `/api/proxy/stores/${encodeURIComponent(storeId)}/customers/${encodeURIComponent(key)}/addresses`,
+    { quiet: true },
+  );
+  const entries = Array.isArray(book.data?.addresses) ? book.data.addresses : null;
 
   if (key === null || entries === null) return null;
   const { repeat, others } = addressInsights(entries, order.address, order.city);

@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  PLATFORM_BANNER_TAG,
+  PUBLIC_PLANS_TAG,
   REVALIDATE_MAX_TAGS,
   buildRevalidateRequest,
   isAllowedRevalidateTag,
@@ -155,6 +157,17 @@ describe("Sprint 15 phase 3: the marketing site content tags", () => {
       assert.equal(isAllowedRevalidateTag(tag), true, tag);
     }
     for (const tag of ["site-content:", "site-content:HERO", "site-content:a", "site-content:hero:x", "site-contents", "site-content:legal-privacy-x-y", "site-content:../x", "other:site-content"]) {
+      assert.equal(isAllowedRevalidateTag(tag), false, tag);
+    }
+  });
+});
+
+describe("S12-B6: the public plans and the platform banner can be purged", () => {
+  it("accepts exactly those two names, and nothing that only looks like them", () => {
+    assert.equal(PUBLIC_PLANS_TAG, "public-plans");
+    assert.equal(PLATFORM_BANNER_TAG, "platform-banner");
+    for (const tag of [PUBLIC_PLANS_TAG, PLATFORM_BANNER_TAG]) assert.equal(isAllowedRevalidateTag(tag), true, tag);
+    for (const tag of ["public-plans:x", "public-plan", "platform-banners", "x:platform-banner", "Public-Plans", "platform-banner:"]) {
       assert.equal(isAllowedRevalidateTag(tag), false, tag);
     }
   });

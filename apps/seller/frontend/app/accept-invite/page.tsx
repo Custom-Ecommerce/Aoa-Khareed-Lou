@@ -19,6 +19,7 @@ import {
   type InviteRole,
 } from "@/lib/invite-view";
 import { storeBasePath } from "@/lib/store-routes";
+import { announceSignedOut } from "@markaz/web-query";
 
 /**
  * Sprint 8 (S8-B2, D-118): the link of the staff invite email. It opens with or without a session and says what to do next:
@@ -89,6 +90,8 @@ function AcceptInvite() {
     try {
       await fetch("/api/auth/logout", { method: "POST", redirect: "manual" });
     } finally {
+      // Other tabs may still hold this account's cached screens.
+      announceSignedOut();
       window.location.assign(inviteLoginHref(token));
     }
   }

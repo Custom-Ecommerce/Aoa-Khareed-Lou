@@ -7,7 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { History, Minus, Plus, Search } from "lucide-react";
 
-import { useDashboardFetch } from "@/lib/hooks/use-dashboard-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { refusalMessage } from "@/lib/product-actions";
@@ -38,27 +38,13 @@ const PAGE_SIZE = 50;
 
 /** The history of one variant, newest first, in a side panel so it opens next to the row that asked for it. */
 function StockHistory({ row, onClose }: { row: Row; onClose: () => void }) {
-  const storeFetch = useStoreFetch();
   const [page, setPage] = useState(1);
-  const [history, setHistory] = useState<ListEnvelope<StockHistoryEntry> | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const { product, variant } = row;
-
-  useEffect(() => {
-    let current = true;
-    const query = new URLSearchParams({ productId: product.id, variantId: variant.id, page: String(page), limit: "10" });
-    storeFetch(`/api/dashboard/inventory/history?${query.toString()}`)
-      .then(async (res) => {
-        const body: unknown = await res.json();
-        if (!current) return;
-        if (res.ok) setHistory(body as ListEnvelope<StockHistoryEntry>);
-        else setError(refusalMessage(body, "Could not load the history."));
-      })
-      .catch(() => current && setError("Could not reach the server."));
-    return () => {
-      current = false;
-    };
-  }, [storeFetch, product.id, variant.id, page]);
+  const params = new URLSearchParams({ productId: product.id, variantId: variant.id, page: String(page), limit: "10" });
+  // S12-B3: read through the cache layer. Stock: asked afresh every time the panel opens.
+  const query = useStoreQuery<ListEnvelope<StockHistoryEntry>>("inventory", `/api/dashboard/inventory/history?${params.toString()}`, { quiet: true });
+  const history = query.data;
+  const error = query.error;
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -120,7 +106,7 @@ export default function InventoryPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const listQuery = new URLSearchParams({ q: query, page: String(page), limit: String(PAGE_SIZE) });
-  const { data, loading, error, refetch } = useDashboardFetch<ListEnvelope<InventoryProduct>>(`/api/dashboard/inventory?${listQuery.toString()}`);
+  const { data, loading, error, refetch } = useStoreQuery<ListEnvelope<InventoryProduct>>("inventory", `/api/dashboard/inventory?${listQuery.toString()}`);
 
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<string>(DEFAULT_REASON);

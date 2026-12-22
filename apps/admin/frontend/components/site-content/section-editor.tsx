@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,6 +112,8 @@ export function SectionEditor({ initial, onReload }: { initial: SiteWriteResult;
   }, [dirty]);
 
   /** Runs one write: the pending name while it runs, the error (and its field problems) when it fails, null on failure. */
+  const wrote = useAfterWrite();
+
   async function act<T>(name: Exclude<Pending, null>, run: () => Promise<T>): Promise<T | null> {
     setPending(name);
     setError(null);
@@ -124,6 +127,8 @@ export function SectionEditor({ initial, onReload }: { initial: SiteWriteResult;
       return null;
     } finally {
       setPending(null);
+      // Saving, publishing, unpublishing and restoring change what the sections list shows.
+      wrote();
     }
   }
 

@@ -293,6 +293,12 @@ export const storefrontCreateOrderRequestSchema = z.object({
   paymentMethod: z.enum(STOREFRONT_PAYMENT_METHODS).optional(),
   /** One code per order. Empty counts as none. */
   discountCode: storefrontDiscountCodeSchema.nullish(),
+  /**
+   * S12-B6 (D4): the total, in whole rupees, the shopper was shown. OPTIONAL: API v1 clients, the POS and older pages leave it out and nothing changes. When it is
+   * present and is not the total the server works out, the order is refused with 409 PRICE_CHANGED (carrying the new `total`) and nothing is created. It is a check, never a price:
+   * the server still prices the order itself.
+   */
+  expectedTotal: price.optional(),
 });
 
 export const storefrontOrderCreatedSchema = z.object({

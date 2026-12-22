@@ -1,0 +1,113 @@
+SPRINT 12 - WEB CACHING LAYER (EP-36)  -  CONTEXT FILE
+Read this file completely before every batch of this sprint.
+
+PRODUCT
+AoaKhareedLou: "Shopify for Pakistan". The seller is our customer; shoppers are the seller's customers.
+Version 1 is the web platform only. Mobile apps, iOS and payment gateways are version 2 and are NOT touched in this sprint.
+V1 shoppers pay Cash on Delivery only.
+
+REPO
+pnpm 9 + turbo monorepo, Next.js 15.5, React 19, Tailwind v4, Mongoose 8, zod 4, Node 22.
+Seller backend 4001, admin backend 4010, admin frontend 4020, seller portal 3002, storefront 3000, theme lab 3100.
+Seller portal = apps/seller/frontend, admin console = apps/admin/frontend, storefront = apps/storefront.
+
+GOAL
+Seller portal, admin console and storefront read data through one caching layer with correct invalidation.
+Measured pages are faster, and the layer NEVER shows stale money or stale stock, and NEVER leaks data between stores, users or roles.
+
+OWNER DECISIONS (final, do not reopen)
+D-122  React Context carries only session, store and role. It is not a cache.
+       TanStack Query v5 carries server data in the two portals.
+       The storefront uses Next.js cache tags and revalidation.
+       Checkout always reads fresh price and stock.
+2026-12-19 (this plan):
+  1. Storefront freshness: a price, stock or theme change must show on the storefront within 60 seconds in the worst case
+     (the seller write route also purges the tags at once; 60 s is the safety net if a purge fails).
+  2. Scope: ALL portal and admin pages move to the new layer, through a compatibility wrapper
+     (useDashboardFetch / useStoreFetch keep their current interface, so the 63 + 20 caller files do not change shape).
+     Only the ten measured pages get tuning work.
+  3. After batch B1 you STOP and wait for the owner's approval before B2.
+
+WHAT EXISTS TODAY (audited read-only on 2026-12-19, re-check in B1)
+- Seller portal: 51 pages. 63 files fetch through useDashboardFetch / useStoreFetch (plain fetch + useEffect, 70 files use useEffect).
+  A home-made cache context lives in apps/seller/frontend/lib/dashboard-data-context.tsx (used by 3 files). No TanStack Query.
+- Admin console: 27 pages, 20 files fetch, 21 use useEffect.
+- Storefront: Next cache tags exist (store record 300 s; platform theme, banner, plans, site content 60 s).
+  POST /api/revalidate (secret in x-revalidate-secret) is called by the seller backend; purge hooks exist on some write routes
+  (categories, inventory adjust, mobile price and stock). Find the write routes that have NO purge (product create/edit/delete,
+  price, stock from orders, settings, theme config, reviews, domain/slug change, plan change) - that gap list is a B1 output.
+- packages/mobile-kit already uses @tanstack/react-query 5.108.4 (createQueryClient, shouldRetry). Use the SAME version on the web.
+  Reuse the idea, not the React Native code.
+- Open carry-over rows that touch this sprint: CO-53 (deploy env: STOREFRONT_URL, REVALIDATE_SECRET), CO-55, CO-67 (card option up to 300 s stale),
+  CO-162 (banner missing on first request after restart), CO-182 (banner 60 s cache), CO-200 (store record cache 300 s), CO-222 (one unreproduced hydration error #418).
+
+THE TEN PAGES TO MEASURE (before in B1, after in B7)
+Seller portal: Home, Orders list, Order detail, Products list, Analytics.
+Admin console: Overview, Commission table.
+Storefront: Home, Product page, Collection page.
+For each: requests per page, TTFB, page weight, and the number of repeated or waterfall calls. Same machine, same data, three runs, take the median.
+
+HARD RULES FOR CACHING
+1. Keys always contain the store id and the user id (admin: admin id and level). One factory builds every key; no string keys typed by hand in pages.
+2. Stale times by kind: money and stock short (seconds), orders short, lists medium, settings and themes longer. Write the table down in one file.
+3. Every mutation invalidates the keys it changes (list AND detail AND anything that shows a total). A mutation never leaves a stale list behind.
+4. Optimistic updates only where a wrong guess is harmless (status toggles, notes). Never for money, stock or order totals.
+5. Sign-out, store switch and role change clear the whole cache (queryClient.clear()). No cached data survives an admin sign-out.
+6. POS and checkout are never cached: always fresh.
+7. Never put secrets, tokens or full personal data into a cache key.
+8. Do not add a persistence layer on the web (no localStorage / IndexedDB cache). Memory only.
+9. Do not change backend response shapes. The only backend change allowed is adding revalidate purge calls on write routes.
+10. Do not make the unreproduced hydration error (CO-222) worse: after every batch load the main pages in the production build and read the browser console.
+
+STANDING CONSTRAINTS (always)
+- Claude Code makes LOCAL commits only. Never push, never force, never reset, never rebase, never delete a branch.
+- Never touch .env files, never print secrets. Never touch ara-* Docker containers (owner's other projects). The throwaway database is the mongo-verify container.
+- Servers: ALWAYS through  node sprint-15-prompts/tools/dev-throwaway.mjs <seller-backend|seller-portal|storefront|admin-backend|admin-frontend> [start|build]
+  (storefront: build, then start). Never plain pnpm dev/build inside apps. One server set at a time. Builds one at a time.
+  Stop everything with  bash sprint-15-prompts/tools/stop-servers.sh . This PC has 8 GB RAM: NODE_OPTIONS=--max-old-space-size=1536 (storefront 2048).
+- Owner's own files are not yours to edit, stage or commit: versions/, root index.html, csv-files/, sprint-15-prompts/ (read and run the tools there only), .claude/.
+- Never weaken or delete a test to make it pass. Fix the source. Run the tests of EVERY workspace after the LAST source edit.
+  Known flaky tests: auth totp-version, seller-backend marketing-payments rate limit, auth manager-PIN (random hex can contain the PIN digits). Re-run once; report it.
+- Keep .gitattributes (LF line endings). MOBILE_API_ENABLED stays default off.
+- Guards that must stay green: check:claims, check:tokens, check:contrast, check:page-wrappers, check:env, check:motion, check:brand.
+- Reports go to sprint-12-prompts/reports/. Each batch ends with a short report: what changed, files, commits, test counts, numbers, open questions.
+
+BRANCH
+Create sprint-12-caching from the current main. Before anything: run git log --oneline -5 and git status --short.
+main must contain the Sprint 15 clean-up merge (PR #9, "Sprint 15 cleanup"). If it does not, STOP and tell the owner.
+
+BATCHES
+B1 Measure and design (read-only, STOP after the report)   B2 Foundation: query kit, keys, stale times, SessionContext, wrapper
+B3 Seller portal: lists and detail pages                    B4 Seller portal: the rest (analytics, settings, Online store). POS stays uncached
+B5 Admin console                                            B6 Storefront tags, purge on every write route, headers, SETUP.md
+B7 Final check and after-numbers                            B8 Verification (7 gates) and the PR text
+GATES (verified in B8, in a real browser): V-01 build and CI green; V-02 before/after numbers improve; V-03 invalidation correct in two tabs and two roles;
+V-04 storefront freshness within 60 s and checkout fresh; V-05 no leaks across stores, users, roles, sign-out; V-06 mobile apps unchanged; V-07 full journey equal numbers.
+
+DECISIONS ADDED AFTER B2 (2026-12-20)
+- B2 is done (commit 6b030ad): shared cache in packages/web-query; any save clears the whole cache of that store (simple and safe, a few extra reads).
+- No automatic re-read of an open screen. From B3: refresh on tab focus is ON for plain lists only. It stays OFF on every page with a form, editor or unsaved input, and on POS and checkout.
+- B3 FIRST STEP, before moving any more pages: prove with tests and a browser check that the cache is cleared on sign-out, on store switch and on a role change
+  (two stores, two roles, one browser). If anything survives, fix it before continuing. This is gate V-05.
+- A failed read is retried twice (about 3 s). Show a loading state during the retries, never a blank screen. A 4xx answer is final at once (no retry).
+- Do not write the old product name in any file of this folder (check:brand scans it).
+
+DECISIONS ADDED AFTER B3 (2026-12-20)
+- B3 is done (commit 342dd02). Home, Orders, Order detail, Products, Customers and Inventory are on the layer (client components with a loading skeleton).
+  This replaces the earlier D3 choice to keep Home, Orders and Products server-rendered. It stays so until B7 measures it:
+  if the after-numbers of Home, Orders list or Products list are WORSE than the baseline, B7 must fix it (for example server prefetch and hydration into the cache) before the sprint closes.
+- DOCKER: never start Docker Desktop yourself (it also starts the owner's ara-* containers). If Docker or mongo-verify is not running, STOP and ask the owner to start it.
+- Role or account changes are noticed on the next request. That is accepted: the backend rejects with 403 anyway, the cache is only a view.
+- Pages with forms (settings, Online store, product editor): no focus refresh and no background reload that could wipe typed input; a save clears the store's cache.
+- Downloads and CSV exports are never cached.
+- Estimate after B1: 31 points (the tracker says 20), 4 platform purge gaps to close in B6.
+
+DECISIONS ADDED AFTER B4 (2026-12-22)
+- B4 is done (commit daa5a39). Settings, Online store, Account and the editors read fresh every time they open (a settings save sends a whole group without a revision, so a cached copy could overwrite another device's change). Accepted.
+- Left uncached on purpose: notification bell and message count (60 s poll), Media library and picker (uploads), POS and receipts.
+- Inbox and Support (plain lists) move onto the layer at the START of B5, with tab-focus refresh on for them.
+- D4 (decided): the order endpoint refuses an order when the total differs from the total the shopper was shown. Built in B6, as its own small story:
+  the storefront checkout sends the total it showed; if the server total is different the server answers 409 with a clear code and the NEW total, the page shows
+  "The price changed, please check your order" with the new total, and the shopper must confirm again. The field is OPTIONAL: when it is missing (API v1 clients, POS, old pages)
+  the behaviour is unchanged. Cash on Delivery only, so a surprise total at the door must never happen.
+- Later (not this sprint): a revision field on settings saves, so settings pages could use the cache safely. Tracked as a carry-over row.

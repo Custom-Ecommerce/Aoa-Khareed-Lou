@@ -26,8 +26,20 @@ test('only the hash is stored: salted, never the PIN, and two hashes of one PIN 
   const one = await hashManagerPin('4826');
   const two = await hashManagerPin('4826');
   assert.notEqual(one, two);
-  assert.doesNotMatch(one, /4826/);
+  // CO-226: the salt and the hash are random hex, so "does the PIN appear anywhere in the string" fails by chance about once in a few hundred runs (4826 is a hex string too).
+  // The same property, with no chance in it: the string is exactly `scheme$salt$hash` with a salt of 16 bytes and a hash of 32 bytes, so there is no place the PIN can be kept
+  // (it is not the scheme, and neither random field has the room or the shape of a 4 to 6 digit PIN), and the hash only verifies for the PIN it was made from.
   assert.match(one, /^scrypt1\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+  const [scheme, salt, hash] = one.split('$');
+  assert.equal(scheme, 'scrypt1');
+  assert.equal(scheme!.includes('4826'), false);
+  for (const field of [salt!, hash!]) {
+    assert.notEqual(field, '4826');
+    assert.ok(field.length >= 32, 'a PIN is at most 6 digits; a field this long holds no plain PIN');
+    assert.notEqual(Buffer.from(field, 'hex').toString('utf8'), '4826', 'not the PIN as bytes either');
+  }
+  assert.equal(await verifyManagerPin('4826', one), true, 'it was made from the PIN');
+  assert.equal(await verifyManagerPin('4827', one), false, 'and from no other');
   await assert.rejects(() => hashManagerPin('12'), /4 to 6 digits/);
 });
 

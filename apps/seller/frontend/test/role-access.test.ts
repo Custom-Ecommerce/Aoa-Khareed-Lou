@@ -99,7 +99,7 @@ test("a store the user works in as a member shows their role there; their own st
 });
 
 test("the dashboard home table fits a phone: customer and city columns are for wide screens, the name sits under the order number", () => {
-  const home = readFileSync(join(process.cwd(), "app", "(dashboard)", "s", "[storeId]", "page.tsx"), "utf8");
+  const home = readFileSync(join(process.cwd(), "components", "dashboard", "home", "HomeView.tsx"), "utf8");
   for (const header of ["Customer", "City", "Date"]) assert.match(home, new RegExp("header: \"" + header + "\"[^]{0,300}?hidden sm:table-cell"), header);
   assert.match(home, /sm:hidden">\{o\.customerName\}/);
 });

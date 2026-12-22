@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Copy, Loader2 } from "lucide-react";
 import type { ApiKeyCreateResponse, ApiKeyListResponse, ApiKeyScope, ApiKeyView } from "@markaz/contracts/api-keys";
@@ -37,6 +37,7 @@ import {
   toggleScope,
 } from "@/lib/api-keys-view";
 import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { announcePlanLimit } from "@/lib/plan-usage";
 import { canUse } from "@/lib/role-access";
@@ -55,8 +56,6 @@ export default function ApiKeysPage() {
   const storeFetch = useStoreFetch();
   const base = `/api/proxy/stores/${encodeURIComponent(storeId)}/api-keys`;
   const billingHref = storeHref(storeId, "/billing");
-  const [data, setData] = useState<ApiKeyListResponse | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<ApiKeyScope[]>(["products:read"]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -67,24 +66,11 @@ export default function ApiKeysPage() {
   const [revoking, setRevoking] = useState<ApiKeyView | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await storeFetch(base, { cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as (ApiKeyListResponse & { error?: string }) | null;
-      if (!res.ok || !body?.keys) {
-        setLoadError(body?.error ?? "The keys could not be loaded.");
-        return;
-      }
-      setData(body);
-    } catch {
-      setLoadError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, base]);
-
-  useEffect(() => {
-    if (owner) void load();
-  }, [owner, load]);
+  // Owner only: anyone else asks for nothing. Never focus-refreshed: the page holds a form and a secret that is shown once.
+  const keys = useStoreQuery<ApiKeyListResponse>("apiKeys", owner ? base : "");
+  const data = keys.data?.keys ? keys.data : null;
+  const loadError = keys.error ?? (keys.data && !keys.data.keys ? "The keys could not be loaded." : null);
+  const load = () => keys.refetch();
 
   async function create(event: React.FormEvent) {
     event.preventDefault();

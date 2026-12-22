@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { QueryProvider } from "@markaz/web-query/react";
 import { CapabilitiesProvider, CapabilityGate } from "@/components/dashboard/capabilities";
 import { Header } from "@/components/dashboard/header";
 import { Sidebar } from "@/components/dashboard/sidebar";
@@ -17,7 +18,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (session.status === "unauthorized") redirect("/login?reason=expired");
   if (session.status === "unavailable") redirect("/login?reason=unavailable");
 
+  const { user, adminLevel } = session;
+
   return (
+    // One in-memory cache per admin and level; signing in as someone else starts an empty one.
+    <QueryProvider
+      scope={{ app: "admin", adminId: user.id, level: adminLevel }}
+      session={{ user: { id: user.id, name: user.name, email: user.email }, store: null, role: adminLevel }}
+    >
     <CapabilitiesProvider capabilities={session.capabilities}>
     <div className="flex min-h-dvh w-full bg-background">
       <a
@@ -39,5 +47,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
     </div>
     </CapabilitiesProvider>
+    </QueryProvider>
   );
 }

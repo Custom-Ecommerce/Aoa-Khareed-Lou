@@ -36,7 +36,7 @@ export function ContactView() {
     },
     [router, pathname],
   );
-  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessages(state)), [state.page, state.status]);
+  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessages(state)), [state.page, state.status], { kind: "inbox", name: "contact", refreshOnFocus: true });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -117,7 +117,7 @@ function ContactCard({ message, onOpen }: { message: ContactRow; onOpen: () => v
 }
 
 function ContactDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessage(id)), [id]);
+  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessage(id)), [id], { kind: "adminDetail", name: "contactMessage" });
   return (
     <Dialog open onClose={onClose} title={data ? data.name : "Message"} description={data ? data.email + (data.createdAt ? ", sent " + formatDateTime(data.createdAt) : "") : undefined} className="sm:ml-auto sm:max-w-md">
       {loading && !data ? <Skeleton className="h-40 w-full" aria-busy /> : null}

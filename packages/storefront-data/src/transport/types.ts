@@ -121,6 +121,8 @@ export interface SubmitOrderPayload {
   discountCode?: string | null;
   /** Left out means cash on delivery. */
   paymentMethod?: PaymentMethod;
+  /** S12-B6 (D4): the total, whole rupees, the shopper was shown. The server refuses the order (price_changed) when its own total is another number. Left out: no check. */
+  expectedTotal?: number;
 }
 
 export interface SubmitOrderResult {
@@ -323,7 +325,9 @@ export type OrderRejection =
   | { code: "discount_rejected"; reason: string; message: string }
   | { code: "payment_not_started"; message: string }
   /** Sprint 5 EP-11.US02: the order was refused. The message is neutral and never says the contact is blocked. */
-  | { code: "contact_blocked"; message: string };
+  | { code: "contact_blocked"; message: string }
+  /** S12-B6 (D4): the total the shopper was shown is not the total now. Nothing was created. `total` is the new total in whole rupees (null if the server did not say). */
+  | { code: "price_changed"; total: number | null };
 
 import type { StorefrontCartQuoteDto, StorefrontCartQuoteIssue, StorefrontCartQuoteLine } from "@markaz/contracts/checkout";
 import type { StorefrontArticle, StorefrontArticleList, StorefrontPageLink, StorefrontPageLookup } from "./content-types";

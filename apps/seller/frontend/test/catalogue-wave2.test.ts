@@ -58,7 +58,7 @@ test("the product form: categories have a loading state and a retry, and the for
   const form = read("components/dashboard/ProductForm.tsx");
   assert.ok(form.includes("Loading categories"), "a loading state for the categories");
   assert.ok(form.includes("Could not load your categories"), "a failed state");
-  assert.ok(form.includes("setCategoriesTry"), "with a way to try again");
+  assert.ok(form.includes("onClick={() => void categoryList.refetch()}"), "with a way to try again");
   assert.ok(form.includes("<SaveBar"), "the sticky save bar");
   assert.ok(form.includes("beforeunload"), "closing the tab with unsaved changes asks first");
   assert.equal(/Live on/.test(form), false, "the raw channel name is not shown");

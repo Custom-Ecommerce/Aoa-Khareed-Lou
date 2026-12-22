@@ -48,7 +48,7 @@ export function ReferralsView() {
 
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
   const problem = rangeProblem(state.from, state.to);
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listReferrals(state, signal), [state.page, state.status, state.q, state.from, state.to]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listReferrals(state, signal), [state.page, state.status, state.q, state.from, state.to], { kind: "referrals", name: "referrals", refreshOnFocus: true });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

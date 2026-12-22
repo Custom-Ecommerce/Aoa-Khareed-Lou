@@ -6,6 +6,7 @@ import { PLAN_WRITE_FIELDS } from '@/lib/admin-plans';
 import { updatePlan } from '@/lib/admin-plan-writes';
 import { authorizeAdmin, NO_STORE, requirePolicy } from '@/lib/admin-session';
 import { assertCan } from '@/lib/workspace';
+import { PUBLIC_PLANS_TAG, purgeAfterWrite } from '@/lib/admin-storefront-purge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     if (!mongoose.isValidObjectId(id)) throw new AdminHttpError(404, 'Plan not found');
     const plan = await updatePlan(userId, id, body);
+    await purgeAfterWrite([PUBLIC_PLANS_TAG]);
     return Response.json({ plan }, { headers: NO_STORE });
   } catch (err) {
     return errorResponse(err);

@@ -82,7 +82,7 @@ export function PayoutsPanel({ state, go }: PanelProps) {
   const [paying, setPaying] = useState<PayoutBalanceRow | null>(null);
   const [reporting, setReporting] = useState<PayoutBalanceRow | null>(null);
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listPayoutBalances(state.page, state.q, signal), [state.page, state.q]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listPayoutBalances(state.page, state.q, signal), [state.page, state.q], { kind: "payouts", name: "payoutBalances" });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

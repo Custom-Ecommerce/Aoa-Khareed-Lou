@@ -1,0 +1,33 @@
+{
+  "name": "@markaz/web-query",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The one client data layer of the seller portal and the admin console: TanStack Query setup, keys, stale times, invalidation and the session context.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.tsx",
+    "./session-check": "./src/session-check.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-test-renderer": "19.3.1",
+    "react": "^19.0.0",
+    "react-test-renderer": "19.3.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.5.4"
+  }
+}

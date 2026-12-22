@@ -11,7 +11,7 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   // S11-B9c: storefront-data only for its platform banner component (the console's preview is the storefront's own bar).
-  transpilePackages: ['@markaz/contracts', '@markaz/platform-kit', '@markaz/storefront-data', '@markaz/design-tokens'],
+  transpilePackages: ['@markaz/contracts', '@markaz/platform-kit', '@markaz/storefront-data', '@markaz/design-tokens', '@markaz/web-query'],
   async headers() {
     // Phase 5: the platform's font files live in a versioned folder (a changed file gets a new one), so a browser may keep them for a year.
     return [

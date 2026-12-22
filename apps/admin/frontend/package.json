@@ -14,6 +14,7 @@
     "@markaz/design-tokens": "workspace:*",
     "@markaz/platform-kit": "workspace:*",
     "@markaz/storefront-data": "workspace:*",
+    "@markaz/web-query": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",

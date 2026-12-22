@@ -9,7 +9,7 @@ import { FormAlert } from "@/components/auth/AccountCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRs } from "@/lib/format";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { fontCards, fontPairingNotice, readSampleProduct, shownFontPairing, type FontCard } from "@/lib/online-store-form";
 import { STORE_OWN_FONTS } from "@/lib/store-own-fonts";
 import { FONT_LABELS, THEME_FONT_FAMILIES } from "@/lib/theme-config-form";
@@ -26,24 +26,11 @@ type Sample = { title: string; price: number | null; real: boolean };
 
 /** The store's first product, for the samples. Null while loading; the neutral words when there is none or it cannot be read. */
 function useSampleProduct(): Sample | null {
-  const storeFetch = useStoreFetch();
-  const [sample, setSample] = useState<Sample | null>(null);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      try {
-        const res = await storeFetch("/api/dashboard/products?limit=1", { cache: "no-store" });
-        const product = res.ok ? readSampleProduct(await res.json()) : null;
-        if (live) setSample(product ? { ...product, real: true } : { ...NEUTRAL, real: false });
-      } catch {
-        if (live) setSample({ ...NEUTRAL, real: false });
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [storeFetch]);
-  return sample;
+  const query = useStoreQuery<unknown>("products", "/api/dashboard/products?limit=1", { quiet: true });
+  if (query.error !== null) return { ...NEUTRAL, real: false };
+  if (query.data === null) return null;
+  const product = readSampleProduct(query.data);
+  return product ? { ...product, real: true } : { ...NEUTRAL, real: false };
 }
 
 function stacksOf(theme: string, card: FontCard): { heading: string; text: string } {

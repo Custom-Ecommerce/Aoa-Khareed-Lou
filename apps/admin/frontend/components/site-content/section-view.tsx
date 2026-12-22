@@ -31,6 +31,7 @@ export function SectionView({ sectionKey }: { sectionKey: SiteSectionKey }) {
   const { data, error, loading, refetch } = useAdminFetch(
     (signal) => getSiteSection(sectionKey, signal),
     [sectionKey],
+    { kind: "adminForm", name: "siteSection" },
   );
 
   if (data !== null)

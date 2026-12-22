@@ -3,6 +3,7 @@ import { loadSitemapData } from "@markaz/storefront-data/server";
 import { resolveStore } from "@/lib/tenancy/resolve-store";
 import { resolveTransport } from "@/lib/sources";
 import { requestOrigin } from "@/lib/request-origin";
+import { FEED_CACHE_CONTROL } from "@/lib/feed-cache";
 
 /**
  * Sprint 7 (S7-B3): the sitemap of one store, on the store's own host (the middleware rewrites /sitemap.xml here). It lists the home page, the catalogue,
@@ -20,5 +21,5 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
   if (!transport) return new Response("Not found", { status: 404 });
   const xml = buildStoreSitemapXml({ origin: feedOrigin(await requestOrigin()), ...(await loadSitemapData(transport)) });
   if (xml === null) return new Response("Not found", { status: 404 });
-  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, s-maxage=300, stale-while-revalidate=600" } });
+  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": FEED_CACHE_CONTROL } });
 }

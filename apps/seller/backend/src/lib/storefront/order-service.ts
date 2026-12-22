@@ -9,7 +9,7 @@ import { Order, Product } from '@/lib/services';
 import { CARD_SESSION_LIFETIME_MS } from '@/lib/storefront/card-config';
 import { claimDiscountUse, findDiscountRule, returnDiscountUse } from '@/lib/storefront/discount-service';
 import { countOrder } from '@/lib/storefront-stats';
-import { StorefrontHttpError, discountRefused, productUnavailable } from '@/lib/storefront/errors';
+import { StorefrontHttpError, discountRefused, priceChanged, productUnavailable } from '@/lib/storefront/errors';
 import { isLiveProduct, type LiveFlags } from '@/lib/storefront/live-product';
 import { generateOrderId } from '@/lib/storefront/order-id';
 import { phoneKeyOf } from '@/lib/storefront/order-phone';
@@ -193,6 +193,8 @@ export async function placeOrder(
   if (existing) return replay(existing, request.fingerprint);
 
   const { lines, totals, applied, taxRatePercent } = await priceOrder(storeId, commerce, request);
+  // S12-B6 (D4): the shopper was shown a total. If the server's is not that one, nothing is created: this is before the risk check, the discount use and the stock.
+  if (request.expectedTotal != null && request.expectedTotal !== totals.total) throw priceChanged(request.expectedTotal, totals.total);
   // Sprint 5 EP-11: the risk rules, on the priced total. Nothing is reserved yet, so this can take as long as it needs.
   const assessment = options.assess ? await options.assess({ total: totals.total, subtotal: totals.subtotal }) : null;
 

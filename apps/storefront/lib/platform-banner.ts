@@ -30,8 +30,16 @@ const inBackground = (work: () => Promise<void>): void => {
   }
 };
 
-/** One copy per store, about a minute old at most (platform-banner-cache: a slow or failed read never delays the page or drops a cached banner). */
+/**
+ * One copy per store: fresh for 30 seconds, never served after 60 (platform-banner-cache: a slow or failed read never delays the page). S12-B6: it was 60 s and 6 h.
+ * A purge of the platform-banner tag (the admin saved the banner) clears every copy at once.
+ */
 const cached = createStaleCache<PublicPlatformBanner>({ load: (storeId) => readBanner(storeId, null), inBackground });
+
+/** The admin saved the banner: forget every copy, so the next page reads the new one. */
+export function forgetPlatformBanners(): void {
+  cached.clear();
+}
 
 /**
  * The banner this store may show now, or null. A seller's preview is read fresh and is never kept, with the same short wait.

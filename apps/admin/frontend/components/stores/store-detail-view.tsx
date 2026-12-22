@@ -174,7 +174,7 @@ function Detail({ store, onChanged }: { store: AdminStoreDetail; onChanged: () =
 }
 
 export function StoreDetailView({ id }: { id: string }) {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getStore(id, signal), [id]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getStore(id, signal), [id], { kind: "adminDetail", name: "store" });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

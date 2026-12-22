@@ -10,22 +10,17 @@ import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { ARTICLE_STATUS_FILTERS, articleListUrl, articleStatusLabel, formatArticleDate, type ArticleListItem } from "@/lib/articles";
 import { cn } from "@/lib/utils";
 
 /** Sprint 7 (S7-B2): the blog list, with a status filter (all, drafts, published) and a title search. No plan limit applies to it. */
 export default function DashboardBlogPage() {
-  const storeFetch = useStoreFetch();
   const href = useStoreHref();
-  const [articles, setArticles] = useState<ArticleListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<"" | "draft" | "published">("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [attempt, setAttempt] = useState(0);
 
   // The search waits for a pause in typing before it asks the backend.
   useEffect(() => {
@@ -33,25 +28,11 @@ export default function DashboardBlogPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    storeFetch(articleListUrl({ status, q: query }), { cache: "no-store" })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => null)) as { docs?: ArticleListItem[]; error?: string } | null;
-        if (cancelled) return;
-        if (!res.ok || !Array.isArray(data?.docs)) setError(data?.error ?? "Could not load your articles.");
-        else {
-          setArticles(data.docs);
-          setError(null);
-        }
-      })
-      .catch(() => !cancelled && setError("Could not reach the backend. Please try again."))
-      .finally(() => !cancelled && setIsLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [storeFetch, status, query, attempt]);
+  // Typed search and a filter: no refresh on tab focus. The key holds the URL, so each filter and search is cached on its own.
+  const list = useStoreQuery<{ docs?: ArticleListItem[] }>("articles", articleListUrl({ status, q: query }));
+  const articles = list.data?.docs ?? [];
+  const isLoading = list.loading;
+  const error = list.error ?? (list.data && !Array.isArray(list.data.docs) ? "Could not load your articles." : null);
 
   const filtered = status !== "" || query.trim() !== "";
 
@@ -87,7 +68,7 @@ export default function DashboardBlogPage() {
       {isLoading ? (
         <TableSkeleton rows={4} withToolbar={false} label="Loading your articles" />
       ) : error ? (
-        <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState message={error} onRetry={() => void list.refetch()} />
       ) : articles.length === 0 ? (
         <EmptyState
           title={filtered ? "No article matches" : "No articles yet"}

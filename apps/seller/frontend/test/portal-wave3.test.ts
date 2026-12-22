@@ -112,7 +112,7 @@ test("threads are shown as text on a timeline, never as markup", () => {
 test("a customer that is not found gets an empty state with the way back, not a bare notice", () => {
   const detail = page("customers/[key]");
   assert.match(detail, /<PageHeader title="Customer not found" \/>/);
-  assert.match(detail, /res\.status === 404 \|\| res\.status === 400/);
+  assert.match(detail, /query\.errorStatus === 404 \|\| query\.errorStatus === 400/);
   assert.match(detail, /Back to customers/);
 });
 

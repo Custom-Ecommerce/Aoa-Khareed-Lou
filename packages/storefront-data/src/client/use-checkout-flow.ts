@@ -123,13 +123,25 @@ export function useCheckoutFlow({ shippingCity = "", navigate }: UseCheckoutFlow
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkout.status, checkout.orderId, checkout.checkoutUrl, checkout.accessToken]);
 
+  // S12-B6 (D4): the server refused the order because the total the shopper was shown is not the total now. Nothing was placed. The cart is priced again at once, so the
+  // amounts on the page become the new ones, and the banner (orderError) says so with the new total. The shopper has to press "Place order" again: that press is the
+  // fresh confirmation, and it carries the new total. Delivery reads "working" meanwhile, so the button stays off until the new prices are in.
+  const priceChangedFailure = checkout.failure?.kind === "price_changed" ? checkout.failure : null;
+  useEffect(() => {
+    if (priceChangedFailure !== null) retryDelivery();
+    // One re-pricing per refusal: the failure object is new for each one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceChangedFailure]);
+
   const place = useCallback(
     async (values: CheckoutValues, paymentMethod: PaymentMethod = "cod") => {
       // S11-B9d2: never an order while the shopper has not been shown what it costs (a button that is switched off, and this).
       if (delivery !== "ready") return;
-      await checkout.submit(values, { paymentMethod });
+      // S12-B6 (D4), cash on delivery: the order carries the total the shopper is looking at. If the server's total is another number it answers 409, creates nothing, and
+      // the shopper is told (priceChanged) and sees the new total once the cart is priced again; the next click on "Place order" is the fresh confirmation.
+      await checkout.submit(values, { paymentMethod, ...(paymentMethod === "cod" && priced !== null ? { expectedTotal: priced.total.amount } : {}) });
     },
-    [checkout, delivery],
+    [checkout, delivery, priced],
   );
 
   const applyCode = useCallback(

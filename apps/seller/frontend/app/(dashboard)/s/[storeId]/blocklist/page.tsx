@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import type { BlockedContactList, BlockedContactRow } from "@markaz/contracts";
@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { customerPath, displayPhone } from "@/lib/customer-view";
 import { BLOCK_REASON_MAX, BLOCKLIST_MAX, blockProblem } from "@/lib/fraud-view";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { storeHref } from "@/lib/store-routes";
 import { formatDate } from "@/lib/format";
@@ -40,8 +41,6 @@ export default function BlocklistPage() {
   const storeId = useActiveStoreId();
   const storeFetch = useStoreFetch();
   const url = `/api/proxy/stores/${encodeURIComponent(storeId)}/blocklist`;
-  const [rows, setRows] = useState<BlockedContactRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<"phone" | "email">("phone");
   const [value, setValue] = useState("");
   const [reason, setReason] = useState("");
@@ -50,23 +49,10 @@ export default function BlocklistPage() {
   const [removing, setRemoving] = useState<BlockedContactRow | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await storeFetch(url, { cache: "no-store" });
-      if (!res.ok) {
-        setError(await problemOf(res, "The blocklist could not be loaded."));
-        return;
-      }
-      setRows(((await res.json()) as BlockedContactList).docs);
-    } catch {
-      setError("Could not reach the server. Please try again.");
-    }
-  }, [storeFetch, url]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const list = useStoreQuery<BlockedContactList>("blocklist", url);
+  const rows = list.data?.docs ?? null;
+  const error = list.error;
+  const load = () => list.refetch();
 
   const problem = value.trim() === "" && reason === "" ? null : blockProblem({ kind, value, reason });
 

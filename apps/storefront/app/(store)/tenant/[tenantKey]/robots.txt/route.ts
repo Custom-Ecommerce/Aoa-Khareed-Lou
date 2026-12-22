@@ -1,6 +1,7 @@
 import { buildStoreRobotsTxt, feedOrigin } from "@markaz/storefront-data";
 import { resolveStore } from "@/lib/tenancy/resolve-store";
 import { requestOrigin } from "@/lib/request-origin";
+import { FEED_CACHE_CONTROL } from "@/lib/feed-cache";
 
 /**
  * Sprint 7 (S7-B3): the robots.txt of one store, on the store's own host. A live store is open and points to its sitemap; a store that is not live, a store
@@ -13,6 +14,6 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
   if (result.outcome === "error") return new Response("Temporarily unavailable", { status: 503, headers: { "retry-after": "30", "cache-control": "no-store" } });
   const live = result.outcome === "ok" && result.store.status === "active" && result.previewToken === null;
   return new Response(buildStoreRobotsTxt({ origin: feedOrigin(await requestOrigin()), live }), {
-    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, s-maxage=300, stale-while-revalidate=600" },
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": FEED_CACHE_CONTROL },
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { Loader2, LogOut } from "lucide-react";
 import { FormAlert, readApiError } from "@/components/auth/AccountCard";
 import { AppearanceCard } from "@/components/appearance/AppearanceCard";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 
 /*
  * Sprint 4 EP-08.US04.T02: the seller's own account. Three forms (profile, password, email) and "Sign out of all other
@@ -57,12 +59,14 @@ function useSubmit() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Every save here goes straight to the portal; answered or failed, the store's cache is dropped (the server may have applied it).
+  const wrote = useAfterWrite();
   const run = useCallback(async (url: string, method: "POST" | "PATCH", body: unknown, success: string): Promise<unknown | null> => {
     setBusy(true);
     setFeedback(null);
     setFieldErrors({});
     try {
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }).finally(wrote);
       if (res.ok) {
         setFeedback({ tone: "success", text: success });
         return (await res.json().catch(() => ({}))) as unknown;
@@ -77,7 +81,7 @@ function useSubmit() {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [wrote]);
   return { busy, feedback, fieldErrors, setFieldErrors, run };
 }
 
@@ -254,33 +258,22 @@ const PREF_ROWS: Array<{ key: PrefKey; label: string; text: string }> = [
 
 /** Sprint 4 EP-07.US03.T03: the two email switches. In-app alerts cannot be switched off. Each switch saves at once. */
 function NotificationPrefsCard() {
-  const [prefs, setPrefs] = useState<Prefs | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  // A form of switches: read fresh each time the page opens, never on tab focus. What a save answers replaces the copy on screen.
+  const query = useStoreQuery<{ prefs?: Partial<Prefs> }>("account", "/api/account/notification-prefs");
+  const [saved, setSaved] = useState<Prefs | null>(null);
+  const read = query.data?.prefs;
+  const prefs: Prefs | null = saved ?? (read ? { emailNewOrder: read.emailNewOrder !== false, emailLowStock: read.emailLowStock !== false } : null);
+  const loadError = query.error !== null || (query.data !== null && !read);
+  const load = () => query.refetch();
   const form = useSubmit();
-
-  const load = useCallback(async () => {
-    setLoadError(false);
-    try {
-      const res = await fetch("/api/account/notification-prefs", { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as { prefs?: Partial<Prefs> } | null;
-      if (!res.ok || !data?.prefs) throw new Error(String(res.status));
-      setPrefs({ emailNewOrder: data.prefs.emailNewOrder !== false, emailLowStock: data.prefs.emailLowStock !== false });
-    } catch {
-      setLoadError(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function change(key: PrefKey, on: boolean) {
     if (prefs === null) return;
     const before = prefs;
-    setPrefs({ ...prefs, [key]: on });
+    setSaved({ ...prefs, [key]: on });
     const done = (await form.run("/api/account/notification-prefs", "PATCH", { [key]: on }, "Saved.")) as { prefs?: Partial<Prefs> } | null;
-    if (done === null) setPrefs(before);
-    else if (done.prefs) setPrefs({ emailNewOrder: done.prefs.emailNewOrder !== false, emailLowStock: done.prefs.emailLowStock !== false });
+    if (done === null) setSaved(before);
+    else if (done.prefs) setSaved({ emailNewOrder: done.prefs.emailNewOrder !== false, emailLowStock: done.prefs.emailLowStock !== false });
   }
 
   return (
@@ -318,31 +311,18 @@ function NotificationPrefsCard() {
 }
 
 export default function AccountPage() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [loadError, setLoadError] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoadError(false);
-    try {
-      const res = await fetch("/api/account/me", { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { user?: Partial<Me> & { email?: string } };
-      const user = data.user ?? {};
-      setMe({
-        name: user.name ?? "",
-        email: user.email ?? "",
-        phone: user.phone ?? null,
-        pendingEmail: user.pendingEmail ?? null,
-        emailVerified: user.emailVerified === true,
-      });
-    } catch {
-      setLoadError(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // The profile is a form: read fresh each time the page opens. What a save answers replaces the copy on screen.
+  const query = useStoreQuery<{ user?: Partial<Me> & { email?: string } }>("account", "/api/account/me");
+  const [local, setLocal] = useState<Me | null>(null);
+  const user = query.data ? (query.data.user ?? {}) : null;
+  const me: Me | null =
+    local ??
+    (user === null
+      ? null
+      : { name: user.name ?? "", email: user.email ?? "", phone: user.phone ?? null, pendingEmail: user.pendingEmail ?? null, emailVerified: user.emailVerified === true });
+  const setMe = setLocal;
+  const loadError = query.error !== null;
+  const load = () => query.refetch();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

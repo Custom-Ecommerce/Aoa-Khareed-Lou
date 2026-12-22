@@ -1,37 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageForm } from "@/components/dashboard/PageForm";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { LoadingState } from "@/components/dashboard/shared/LoadingState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import type { PageDetail } from "@/lib/pages";
 
 export default function EditPagePage() {
-  const storeFetch = useStoreFetch();
   const params = useParams<{ id: string }>();
-  const [page, setPage] = useState<PageDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  return <EditPage key={params.id} id={params.id} />;
+}
 
-  useEffect(() => {
-    storeFetch(`/api/dashboard/storePages/${params.id}`, { cache: "no-store" })
-      .then((res) => res.json().catch(() => null))
-      .then((data) => {
-        if (data?.id) setPage(data);
-        else setError(typeof data?.error === "string" ? data.error : "Page not found.");
-      })
-      .catch(() => setError("Could not reach the backend."))
-      .finally(() => setLoading(false));
-  }, [params.id, storeFetch]);
+/** Keyed by the page: opening another one starts from nothing. Read afresh every time it opens (it holds a form), never on tab focus. */
+function EditPage({ id }: { id: string }) {
+  const query = useStoreQuery<PageDetail>("pageDetail", `/api/dashboard/storePages/${id}`);
+  const page = query.data?.id ? query.data : null;
+  const error = query.error ?? (query.data && !query.data.id ? "Page not found." : null);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Edit page" />
-      {loading && <LoadingState />}
-      {error && <ErrorState message={error} />}
+      {query.loading && <LoadingState />}
+      {error && <ErrorState message={error} onRetry={() => void query.refetch()} />}
       {page && <PageForm page={page} />}
     </div>
   );

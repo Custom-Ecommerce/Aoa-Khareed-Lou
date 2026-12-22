@@ -1,7 +1,6 @@
 "use client";
 
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
-import { useEffect, useState } from "react";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useParams } from "next/navigation";
 import { ArticleForm } from "@/components/dashboard/ArticleForm";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
@@ -12,28 +11,22 @@ import type { ArticleDetail } from "@/lib/articles";
 type ArticleApiResponse = ArticleDetail & { coverImageUrl?: string | null };
 
 export default function EditArticlePage() {
-  const storeFetch = useStoreFetch();
   const params = useParams<{ id: string }>();
-  const [article, setArticle] = useState<ArticleApiResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  return <EditArticle key={params.id} id={params.id} />;
+}
 
-  useEffect(() => {
-    storeFetch(`/api/dashboard/storeArticles/${params.id}`, { cache: "no-store" })
-      .then((res) => res.json().catch(() => null))
-      .then((data) => {
-        if (data?.id) setArticle(data);
-        else setError(typeof data?.error === "string" ? data.error : "Article not found.");
-      })
-      .catch(() => setError("Could not reach the backend."))
-      .finally(() => setLoading(false));
-  }, [params.id, storeFetch]);
+/** Keyed by the article: opening another one starts from nothing. Read afresh every time it opens (it holds a form), never on tab focus. */
+function EditArticle({ id }: { id: string }) {
+  const query = useStoreQuery<ArticleApiResponse>("articleDetail", `/api/dashboard/storeArticles/${id}`);
+  const article = query.data?.id ? query.data : null;
+  const error = query.error ?? (query.data && !query.data.id ? "Article not found." : null);
+  const loading = query.loading;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Edit Article" />
       {loading && <LoadingState />}
-      {error && <ErrorState message={error} />}
+      {error && <ErrorState message={error} onRetry={() => void query.refetch()} />}
       {article && <ArticleForm article={article} />}
     </div>
   );
