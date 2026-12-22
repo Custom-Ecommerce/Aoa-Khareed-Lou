@@ -6,7 +6,7 @@ import { QueryObserver } from '@tanstack/react-query';
 import { createWebQueryClient, shouldRetry } from './client';
 import { connectTabs, dropAfterWrite, invalidateKinds } from './invalidate';
 import { queryKey, scopeKey, type KeyScope } from './keys';
-import { isTooOld, KIND_CLASS, STALE_CLASSES, timesFor } from './stale';
+import { isTooOld, KIND_CLASS, seedUpdatedAt, STALE_CLASSES, timesFor } from './stale';
 
 const seller: KeyScope = { app: 'seller', userId: 'u1', storeId: 's1' };
 const otherStore: KeyScope = { app: 'seller', userId: 'u1', storeId: 's2' };
@@ -134,4 +134,43 @@ test('tabs of the same user and store hear each other; another store does not', 
   stranger.close();
   reader.close();
   cache.done();
+});
+
+test('a server-read answer: fresh from now for the page\'s own first render, with its own age when replayed later', () => {
+  assert.equal(seedUpdatedAt(1_000, 40_000, false), 40_000, 'first render of the document: the server read it for this very page');
+  assert.equal(seedUpdatedAt(1_000, 40_000, true), 1_000, 'replayed later: it keeps the age the server gave it');
+  assert.equal(seedUpdatedAt(90_000, 40_000, true), 40_000, 'never in the future (the two clocks differ)');
+});
+
+test('a query that starts from a server-read answer shows it without reading, and a replayed old copy is read again', async () => {
+  const client = createWebQueryClient();
+  let reads = 0;
+  const queryFn = async () => `read ${(reads += 1)}`;
+  const now = Date.now();
+  const fresh = new QueryObserver(client, {
+    queryKey: queryKey(seller, 'orders', 'seeded'),
+    queryFn,
+    initialData: 'from the server',
+    initialDataUpdatedAt: seedUpdatedAt(now - 2_000, now, false),
+    staleTime: timesFor('orders').staleTime,
+  });
+  const stopFresh = fresh.subscribe(() => {});
+  await tick();
+  assert.equal(fresh.getCurrentResult().data, 'from the server');
+  assert.equal(reads, 0, 'the seeded answer is within its stale time: no read');
+  stopFresh();
+
+  const old = new QueryObserver(client, {
+    queryKey: queryKey(seller, 'orders', 'replayed'),
+    queryFn,
+    initialData: 'a minute ago',
+    initialDataUpdatedAt: seedUpdatedAt(now - 60_000, now, true),
+    staleTime: timesFor('orders').staleTime,
+  });
+  const stopOld = old.subscribe(() => {});
+  await tick();
+  assert.equal(reads, 1, 'an old replayed copy is read again at once');
+  assert.equal(old.getCurrentResult().data, 'read 1');
+  stopOld();
+  client.clear();
 });

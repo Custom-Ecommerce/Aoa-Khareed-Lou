@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Download, PackagePlus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolveStorePage } from "@/lib/resolve-store-page";
+import { seedFromApi } from "@/lib/server-seed";
 import { roleCan } from "@/lib/role-access";
 import { storeHref } from "@/lib/store-routes";
 
 import { ProductFilters } from "@/components/dashboard/ProductFilters";
-import { ProductsList } from "@/components/dashboard/ProductsList";
-import { PRODUCT_SORT_LABEL as SORT_LABEL, readProductFilters, productsQuery, type ProductFilters as Filters } from "@/lib/product-list-url";
+import { ProductsList, type ProductList } from "@/components/dashboard/ProductsList";
+import { PRODUCT_SORT_LABEL as SORT_LABEL, productsApiUrl, readProductFilters, productsQuery, type ProductFilters as Filters } from "@/lib/product-list-url";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { ActiveFilters, type FilterChip } from "@/components/dashboard/shared/ActiveFilters";
 import { SegmentedLinks, type SegmentItem } from "@/components/dashboard/shared/SegmentedLinks";
@@ -31,6 +32,8 @@ export default async function DashboardProductsPage({
   const canExport = roleCan(role, "products.export");
 
   const filters = readProductFilters(await searchParams);
+  // The list is read here for the document itself (lib/server-seed.ts); moving between pages is answered by the cache.
+  const seed = await seedFromApi<ProductList>(resolved.ctx.token, storeId, productsApiUrl(filters));
   const base = storeHref(storeId, "/products");
   const hrefOf = (change: Partial<Filters>): string => {
     const query = productsQuery({ ...filters, ...change });
@@ -75,7 +78,7 @@ export default async function DashboardProductsPage({
       <ProductFilters basePath={base} q={filters.q} status={filters.status} sort={filters.sort} stock={filters.stock} />
       <ActiveFilters chips={chips} clearHref={filters.stock || filters.status !== "all" ? hrefOf({ q: "", sort: "newest", page: 1 }) : base} />
 
-      <ProductsList key={productsQuery(filters)} storeId={storeId} filters={filters} canWrite={canWrite} />
+      <ProductsList key={productsQuery(filters)} storeId={storeId} filters={filters} canWrite={canWrite} seed={seed} />
     </div>
   );
 }

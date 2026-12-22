@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { QueryKind } from "@markaz/web-query";
-import { useQueryClient, useScopedQuery } from "@markaz/web-query/react";
+import { useQueryClient, useScopedQuery, type ServerRead } from "@markaz/web-query/react";
 import { SESSION_HEADER } from "@markaz/web-query/session-check";
 
 import { useActiveStoreId } from "@/lib/dashboard-context";
@@ -36,11 +36,13 @@ interface FetchResult<T> {
   refetch: () => Promise<void>;
 }
 
-export interface StoreQueryOptions {
+export interface StoreQueryOptions<T = unknown> {
   /** Read again when the tab gets the focus. For plain lists only: never for a screen with a form, editor or typed input. */
   refreshOnFocus?: boolean;
   /** For a side panel the page works without: a refused read is not a reason to leave the page. An expired session still is. */
   quiet?: boolean;
+  /** What the server already read for this very request (lib/server-seed.ts): the first render shows it instead of starting empty. */
+  seed?: ServerRead<T> | null;
 }
 
 const DEFAULT_ERROR = "An error occurred";
@@ -117,7 +119,7 @@ async function readDashboard<T>(url: string, storeId: string, signal: AbortSigna
  *     STORE_MISMATCH (400)                   → logged as a bug, message shown
  *     anything else                          → the server's own message
  */
-export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQueryOptions = {}): FetchResult<T> {
+export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQueryOptions<T> = {}): FetchResult<T> {
   const router = useRouter();
   const storeId = useActiveStoreId();
   const queryClient = useQueryClient();
@@ -125,6 +127,7 @@ export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQue
   const query = useScopedQuery<T>(kind, [url], (signal) => readDashboard<T>(url, storeId, signal, seen), {
     enabled: url !== "",
     refreshOnFocus: options.refreshOnFocus,
+    seed: options.seed,
   });
 
   const failure = query.error instanceof DashboardApiError ? query.error : null;

@@ -1,6 +1,7 @@
 "use client";
 
 import type { DashboardOrderListItem, DashboardOrderListResponse } from "@markaz/contracts";
+import type { ServerRead } from "@markaz/web-query/react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { storeHref } from "@/lib/store-routes";
@@ -175,8 +176,8 @@ function OrdersLoading() {
  * Tabs, list and pager (S12-B3: read through the cache layer). Key it on the filters, so a change starts from the loading state. A plain list: it is read
  * again when the tab gets the focus, and a re-read that fails leaves what is on screen.
  */
-export function OrdersList({ storeId, filters }: { storeId: string; filters: OrderFilters }) {
-  const query = useStoreQuery<DashboardOrderListResponse>("orders", ordersApiUrl(filters), { refreshOnFocus: true });
+export function OrdersList({ storeId, filters, seed }: { storeId: string; filters: OrderFilters; seed?: ServerRead<DashboardOrderListResponse> | null }) {
+  const query = useStoreQuery<DashboardOrderListResponse>("orders", ordersApiUrl(filters), { refreshOnFocus: true, seed });
   const list = query.data?.counts ? query.data : null;
 
   // The skeleton also stays up while a failed read is tried again.

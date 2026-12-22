@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { X } from "lucide-react";
+import type { DashboardOrderListResponse } from "@markaz/contracts";
 import { resolveStorePage } from "@/lib/resolve-store-page";
+import { seedFromApi } from "@/lib/server-seed";
 import { storeHref } from "@/lib/store-routes";
 import { formatDate } from "@/lib/format";
-import { CHANNEL_LABEL, ORDER_SEARCH_MAX, ordersHref, ordersQuery, readOrderFilters, type OrderFilters, type OrderSearchParams } from "@/lib/order-list-url";
+import { CHANNEL_LABEL, ORDER_SEARCH_MAX, ordersApiUrl, ordersHref, ordersQuery, readOrderFilters, type OrderFilters, type OrderSearchParams } from "@/lib/order-list-url";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +63,8 @@ export default async function DashboardOrdersPage({
   const resolved = await resolveStorePage(storeId);
   if (!resolved.ok) return resolved.view;
     const filters = readOrderFilters(await searchParams);
+  // The list is read here for the document itself (lib/server-seed.ts); moving between pages is answered by the cache.
+  const seed = await seedFromApi<DashboardOrderListResponse>(resolved.ctx.token, storeId, ordersApiUrl(filters));
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -108,7 +112,7 @@ export default async function DashboardOrdersPage({
 
       <ActiveFilters storeId={storeId} filters={filters} />
 
-      <OrdersList key={ordersQuery(filters)} storeId={storeId} filters={filters} />
+      <OrdersList key={ordersQuery(filters)} storeId={storeId} filters={filters} seed={seed} />
     </div>
   );
 }

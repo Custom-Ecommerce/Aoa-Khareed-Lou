@@ -12,9 +12,16 @@ import { createWebQueryClient } from './client';
 import { connectTabs, dropAfterWrite, type Tabs } from './invalidate';
 import { queryKey, scopeKey, type KeyScope } from './keys';
 import { isSessionChanged } from './session-check';
-import { isTooOld, timesFor, type QueryKind } from './stale';
+import { isTooOld, seedUpdatedAt, timesFor, type QueryKind } from './stale';
 
 export { useQueryClient };
+
+/**
+ * True once the document has been hydrated and a screen opened after that. A page's own first render uses the server's answer as fresh
+ * from now (it was read for this very document, and a slow phone may take a while to start); a copy of that page's payload that the
+ * browser replays later (the back button) must not: it keeps the age the server gave it.
+ */
+let documentHydrated = false;
 
 export interface Session {
   user: { id: string; name: string; email: string };
@@ -54,6 +61,8 @@ export function QueryProvider({ scope, session, children }: { scope: KeyScope; s
 
   const inUse = useRef(new Set<QueryClient>());
   useEffect(() => {
+    // After the first commit: the screens of this document have taken their first render.
+    documentHydrated = true;
     const clients = inUse.current;
     const { client } = held;
     clients.add(client);
@@ -157,6 +166,13 @@ export function useRefresh(): { refresh: () => void; isRefreshing: boolean } {
   return { refresh, isRefreshing };
 }
 
+/** An answer the server already read for this very request (S12-B7), handed to the first render so the page does not start empty. */
+export interface ServerRead<T> {
+  data: T;
+  /** When the server read it (ms since 1970). */
+  readAt: number;
+}
+
 export interface ScopedQuery<T> {
   /** The answer; while a different page or filter is loading, the previous one; null when there is none or it is too old to show. */
   data: T | null;
@@ -175,7 +191,7 @@ export function useScopedQuery<T>(
   kind: QueryKind,
   parts: readonly unknown[],
   read: (signal: AbortSignal) => Promise<T>,
-  options: { enabled?: boolean; refreshOnFocus?: boolean } = {},
+  options: { enabled?: boolean; refreshOnFocus?: boolean; seed?: ServerRead<T> | null } = {},
 ): ScopedQuery<T> {
   const { scope } = useScoped();
   const key = queryKey(scope, kind, ...parts);
@@ -188,6 +204,9 @@ export function useScopedQuery<T>(
       return value === undefined ? (null as T) : value;
     },
     enabled: options.enabled ?? true,
+    // Used only when the cache has no entry for this key yet; an entry that is already there always wins.
+    initialData: options.seed ? options.seed.data : undefined,
+    initialDataUpdatedAt: options.seed ? seedUpdatedAt(options.seed.readAt, Date.now(), documentHydrated) : undefined,
     staleTime,
     gcTime,
     // Only for plain lists: a screen with a form or typed input is never read again behind the person's back.

@@ -96,3 +96,12 @@ export function isTooOld(
   if (openedAt - answer.dataUpdatedAt <= staleTime) return false;
   return !answer.isFetchedAfterMount || answer.isError;
 }
+
+/**
+ * When a server-read answer counts as having been read. For a page's own first render (`hydrated` false) it is now: the answer was read for this
+ * very document, however long a slow phone took to start. For a copy of a payload the browser replays later (the back button) it is the time the
+ * server gave, never in the future, so an old copy is read again instead of being shown as fresh.
+ */
+export function seedUpdatedAt(readAt: number, now: number, hydrated: boolean): number {
+  return hydrated ? Math.min(readAt, now) : now;
+}

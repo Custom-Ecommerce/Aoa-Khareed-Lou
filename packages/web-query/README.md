@@ -19,3 +19,9 @@ When the cache is cleared: the signed-in user, store or role changes; the provid
 names another user or role (`useSessionCheck`). The last one needs a request to happen: until then a list still fresh can be shown.
 
 Tab focus: `useScopedQuery(..., { refreshOnFocus: true })` for plain lists only, never for a screen with a form, editor or typed input.
+
+A server-read first answer (S12-B7): `useScopedQuery(..., { seed: { data, readAt } })` starts a query from an answer the server already read for this very
+document, so the page arrives with its content instead of an empty shape. It is used only when the cache has no entry for the key. For the page's own
+first render the seed counts as fresh from that moment; a copy of a payload the browser replays later (the back button) keeps the age the server gave it
+(`seedUpdatedAt`) and is read again at once. The seller portal reads on the server only for the document request itself (`apps/seller/frontend/lib/server-seed.ts`:
+`Sec-Fetch-Dest: document`), never for a move between pages, which the cache answers.

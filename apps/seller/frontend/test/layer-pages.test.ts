@@ -6,6 +6,7 @@ import { NextRequest } from 'next/server';
 import { GET as homeGET } from '../app/api/dashboard/home/route';
 import { GET as ordersGET } from '../app/api/dashboard/orders/route';
 import { ordersApiUrl, ordersQuery, readOrderFilters } from '../lib/order-list-url';
+import { productsApiUrl, readProductFilters } from '../lib/product-list-url';
 
 // S12-B3: the lists and detail pages read through the cache layer. Which screens are read again on tab focus, and Home's one request.
 const read = (path: string): string => readFileSync(join(process.cwd(), ...path.split('/')), 'utf8').replace(/\r\n/g, '\n');
@@ -115,4 +116,37 @@ test('the order list route passes the filters on to the backend and keeps a refu
   assert.equal(asked[0]!.path, '/api/orders?status=pending&limit=20');
   backend('owner', () => true);
   assert.equal((await get(ordersGET, '/api/dashboard/orders')).status, 500);
+});
+
+// S12-B7: Home, Orders and Products are read on the server for the document itself and handed to the cache, so the first load is not an empty shape.
+test('Home, Orders and Products are seeded on the server for the document, and the seed reaches the cache entry the screen reads', () => {
+  const pages: Array<[string, RegExp, string, RegExp]> = [
+    [`${STORE}/page.tsx`, /await seedHome\(/, 'components/dashboard/home/HomeView.tsx', /useStoreQuery<HomeData>\([^)]*\{ seed \}/],
+    [`${STORE}/orders/page.tsx`, /await seedFromApi<DashboardOrderListResponse>\([^)]*ordersApiUrl\(filters\)/, 'components/dashboard/orders/OrdersList.tsx', /refreshOnFocus: true, seed/],
+    [`${STORE}/products/page.tsx`, /await seedFromApi<ProductList>\([^)]*productsApiUrl\(filters\)/, 'components/dashboard/ProductsList.tsx', /refreshOnFocus: true, seed/],
+  ];
+  for (const [page, call, view, use] of pages) {
+    assert.match(read(page), call, page);
+    assert.match(read(page), /seed=\{seed\}/, page);
+    assert.match(read(view), use, view);
+  }
+});
+
+test('the server read is for the document only: moving between pages of the portal is answered by the cache', () => {
+  const source = read('lib/server-seed.ts');
+  assert.match(source, /sent\.get\("sec-fetch-dest"\) === "document" && !sent\.get\("next-router-state-tree"\)/);
+  assert.equal((source.match(/if \(!\(await isDocumentRequest\(\)\)\) return null;/g) ?? []).length, 2, 'both readers stop at once for a page move');
+  assert.match(source, /catch \{\n\s+return null;/, 'a failed read is null: the screen then reads for itself');
+});
+
+test('the product list reads twenty at a time at one address, shared by the screen and the server read', () => {
+  const filters = readProductFilters({ q: 'lawn', status: 'draft', page: '2' });
+  const url = productsApiUrl(filters);
+  assert.match(url, /^\/api\/dashboard\/products\?/);
+  const query = new URL(url, 'http://x').searchParams;
+  assert.equal(query.get('limit'), '20');
+  assert.equal(query.get('q'), 'lawn');
+  assert.equal(query.get('status'), 'draft');
+  assert.equal(query.get('page'), '2');
+  assert.equal(url.replace('/api/dashboard/', '/api/').startsWith('/api/products?'), true, 'the backend address is the same query');
 });

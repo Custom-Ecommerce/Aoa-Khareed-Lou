@@ -47,3 +47,12 @@ export function productsQuery(filters: { q: string; status: string; sort: string
   if (filters.page && filters.page > 1) query.set("page", String(filters.page));
   return query.toString();
 }
+
+export const PRODUCT_PAGE_SIZE = 20;
+
+/** What the list reads: the page's filters and the page size. The client list and the server's first read use the same address, so they share one cache entry. */
+export function productsApiUrl(filters: ProductFilters): string {
+  const query = new URLSearchParams({ q: filters.q, status: filters.status, sort: filters.sort, page: String(filters.page), limit: String(PRODUCT_PAGE_SIZE) });
+  if (filters.stock) query.set("stock", filters.stock);
+  return `/api/dashboard/products?${query.toString()}`;
+}

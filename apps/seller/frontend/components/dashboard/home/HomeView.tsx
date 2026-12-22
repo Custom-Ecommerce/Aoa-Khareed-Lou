@@ -1,6 +1,7 @@
 "use client";
 
 import type { Order as PayloadOrderDoc } from "@markaz/contracts";
+import type { ServerRead } from "@markaz/web-query/react";
 import Link from "next/link";
 import { CalendarDays, DollarSign, ShoppingCart } from "lucide-react";
 import { OnboardingChecklist } from "@/components/dashboard/OnboardingChecklist";
@@ -88,11 +89,13 @@ export interface HomeViewProps {
   seesOrders: boolean;
   /** S8-B4: money summaries are the owner's (earnings). */
   seesMoney: boolean;
+  /** What the server read for this document (S12-B7), or null when it did not (moving between pages, or the read failed). */
+  seed?: ServerRead<HomeData> | null;
 }
 
 /** What needs attention, today's and this month's figures, the recent orders and the plan. A dashboard, not a list: not re-read on tab focus. */
-export function HomeView({ storeId, storeName, url, role, live, activeTheme, seesOrders, seesMoney }: HomeViewProps) {
-  const query = useStoreQuery<HomeData>("overview", `/api/dashboard/home?live=${live ? 1 : 0}`);
+export function HomeView({ storeId, storeName, url, role, live, activeTheme, seesOrders, seesMoney, seed }: HomeViewProps) {
+  const query = useStoreQuery<HomeData>("overview", `/api/dashboard/home?live=${live ? 1 : 0}`, { seed });
   const data = query.data;
 
   if (data === null) {
