@@ -837,5 +837,5 @@ How to check a deploy: change a product's price in the seller portal, then open 
 ### Reading the cache's state
 
 - A purge that cannot be sent is logged by the backend as a failure **without the address or the secret**; the page changes anyway within 60 seconds.
-- `.next/cache` on the storefront grows by one small file per kept URL per minute while it is being visited, and Next removes the old ones (the numbers measured in Sprint 12 are in `sprint-12-prompts/reports/S12-B6_REPORT.md`).
+- `.next/cache/fetch-cache` on a self-hosted storefront gets one small file per kept URL for each minute it is visited (about 4.4 KB; the numbers are in `sprint-12-prompts/reports/S12-B6_REPORT.md`), and Next never removes them. The storefront therefore cleans the folder itself (S12-B7): **every 10 minutes it deletes the entries last written more than 30 minutes ago** (their minute is over, so nothing can read them). It starts with the server, does nothing when `VERCEL` is set, never stops the server (one failure is logged once, then it tries again quietly) and touches only regular files of that folder. **`FETCH_CACHE_CLEANUP=off`** switches it off (optional; in the storefront's `.env.example`).
 - The web apps' own (browser-side) query cache is memory only: it is cleared on sign-out and on a store switch, and nothing of it is written to the browser's storage.

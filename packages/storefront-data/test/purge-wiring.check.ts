@@ -33,3 +33,9 @@ for (const path of ["app/(store)/tenant/[tenantKey]/sitemap.xml/route.ts", "app/
   assert.match(source, /"cache-control": "no-store"/, path + ": a backend that cannot be reached is never kept");
 }
 console.log("ok   sitemap.xml and robots.txt lifetime");
+
+// S12-B7: the storefront starts the fetch cache clean-up with the server.
+const instrumentation = app("instrumentation.ts");
+assert.match(instrumentation, /startFetchCacheCleanup\(\{ env: process\.env \}\);/);
+assert.match(instrumentation, /process\.env\.NEXT_RUNTIME === "nodejs"/, "only in the Node runtime");
+console.log("ok   the clean-up starts with the storefront server");
