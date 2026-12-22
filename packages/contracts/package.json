@@ -36,7 +36,8 @@
     "./claim-rules": "./src/claim-rules.ts",
     "./site-content": "./src/site-content.ts",
     "./site-content-seed": "./src/site-content-seed.ts",
-    "./rupees": "./src/rupees.ts"
+    "./rupees": "./src/rupees.ts",
+    "./pakistan-day": "./src/pakistan-day.ts"
   },
   "scripts": {
     "build": "tsc",
