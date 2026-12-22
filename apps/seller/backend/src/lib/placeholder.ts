@@ -1,17 +1,14 @@
 import { NextResponse } from 'next/server';
 import type { ZodType } from 'zod';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 
 export type BodyResult<T> = { ok: true; data: T } | { ok: false; response: NextResponse };
 
 /** Parses the JSON body against a contract. A malformed body is a 400; a contract violation is a 422. */
 export async function parseBody<T>(request: Request, schema: ZodType<T, unknown>): Promise<BodyResult<T>> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return { ok: false, response: NextResponse.json({ error: 'Body must be JSON' }, { status: 400 }) };
-  }
-  const result = schema.safeParse(raw);
+  const read = await readRequestJson(request);
+  if (!read.ok) return { ok: false, response: NextResponse.json({ error: 'Body must be JSON' }, { status: 400 }) };
+  const result = schema.safeParse(read.value);
   if (!result.success) {
     return {
       ok: false,

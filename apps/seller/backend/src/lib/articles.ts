@@ -3,6 +3,7 @@ import type { ZodType } from 'zod';
 import * as markdownNs from '@markaz/platform-kit/content-markdown';
 import { unwrapCjs } from '@/lib/cjs';
 import { ARTICLE_INVALID, ARTICLE_SLUG_MAX } from '@/lib/contracts';
+import { parseCodedBody } from '@/lib/coded-body';
 import { HttpError } from '@/lib/http';
 import { slugFromText } from '@/lib/categories';
 import { Media } from '@/lib/services';
@@ -21,20 +22,7 @@ const invalid = (field: string, message: string): HttpError => new HttpError(400
  * the field (the form marks it): the first field in error, or the unknown field the body carried.
  */
 export async function parseArticleBody<T>(request: NextRequest, schema: ZodType<T, unknown>): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw invalid('body', 'Body must be JSON');
-  }
-  const parsed = schema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  if (issue?.code === 'unrecognized_keys') {
-    const key = String(issue.keys[0] ?? 'body');
-    throw invalid(key, 'The field ' + key + ' cannot be set here.');
-  }
-  throw invalid(String(issue?.path[0] ?? 'body'), issue?.message ?? 'The article is not valid.');
+  return parseCodedBody(request, schema, ARTICLE_INVALID, 'The article is not valid.');
 }
 
 /** A web address for the article from its title, or '' when the title has no Latin letter or digit (an Urdu title: the seller types one). */

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import type { ZodType } from 'zod';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import { platformContactRequestSchema, storeContactRequestSchema } from '@/lib/contracts';
 import { notifyPlatformContact, notifyStoreContact } from '@/lib/contact';
 import { connectSellerDb } from '@/lib/mongo';
@@ -25,15 +26,10 @@ const invalid = (message: string, field?: string): StorefrontHttpError => new St
 
 /** The JSON body of a contact form: 16 KB at most (the text, not the declared length), a 400 INVALID_REQUEST naming the field. */
 export async function readContactBody<T>(request: NextRequest, schema: ZodType<T, unknown>): Promise<T> {
-  const text = await request.text().catch(() => '');
-  if (text.length > MAX_BODY_BYTES) throw invalid('The message is too long.', 'message');
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    throw invalid('Body must be JSON.');
-  }
-  const parsed = schema.safeParse(raw);
+  // Only the text is measured (not the declared length); a body that cannot be read counts as empty, so it is "not JSON".
+  const read = await readRequestJson(request, { maxChars: MAX_BODY_BYTES, readErrorAsEmpty: true });
+  if (!read.ok) throw read.reason === 'too_large' ? invalid('The message is too long.', 'message') : invalid('Body must be JSON.');
+  const parsed = schema.safeParse(read.value);
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   const field = issue?.code === 'unrecognized_keys' ? String(issue.keys[0] ?? '') : String(issue?.path[0] ?? '');

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import {
   STOREFRONT_IDEMPOTENCY_KEY_PATTERN,
   STOREFRONT_ORDER_MAX_QTY,
@@ -32,16 +33,10 @@ const invalid = (message: string): StorefrontHttpError => new StorefrontHttpErro
 
 /** Reads a JSON body with a size cap. Malformed JSON is a 400, never a 500. */
 export async function readJsonBody(request: Request): Promise<unknown> {
-  const declared = Number.parseInt(request.headers.get('content-length') ?? '', 10);
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw invalid('Request body is too large.');
-
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) throw invalid('Request body is too large.');
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw invalid('Request body must be valid JSON.');
-  }
+  // The declared length is refused first, then the text itself; a failure to read the text is not caught here.
+  const read = await readRequestJson(request, { maxChars: MAX_BODY_BYTES, checkContentLength: true });
+  if (read.ok) return read.value;
+  throw invalid(read.reason === 'too_large' ? 'Request body is too large.' : 'Request body must be valid JSON.');
 }
 
 /**

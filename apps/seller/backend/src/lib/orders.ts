@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import type {
   DashboardOrderCounts,
   DashboardOrderDisplayStatus,
@@ -89,13 +90,9 @@ interface BodySchema<T> {
 
 /** Parses a JSON request body with a contract schema. Anything wrong is 400 ORDER_BODY_INVALID naming the field. */
 export async function readOrderBody<T>(request: Request, schema: BodySchema<T>): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
-  }
-  const parsed = schema.safeParse(raw);
+  const read = await readRequestJson(request);
+  if (!read.ok) throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
+  const parsed = schema.safeParse(read.value);
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   const field = issue?.path.length ? String(issue.path[0]) : null;

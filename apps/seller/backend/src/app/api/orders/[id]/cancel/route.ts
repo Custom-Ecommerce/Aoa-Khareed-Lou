@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
-import type { OrderCancelRequest } from '@markaz/contracts';
 import { authenticate, auditActorOf } from '@/lib/auth';
 import { cancelRefusal, canCancel, nextStatuses, ORDER_CANCEL_REFUSAL_MESSAGES, orderCancelRequestSchema } from '@/lib/contracts';
 import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { HttpError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { cancelOrder } from '@/lib/order-cancel';
-import { handleOrderError, OrderRequestError, toDashboardOrderDetail } from '@/lib/orders';
+import { handleOrderError, OrderRequestError, readOrderBody, toDashboardOrderDetail } from '@/lib/orders';
 import { assertCan, ORDER_ACTIONS } from '@/lib/services';
 import { expireCardSession } from '@/lib/storefront/card-payment';
 
@@ -18,22 +17,6 @@ export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 const notFound = (): HttpError => new HttpError(404, 'Order not found');
-
-async function readBody(request: NextRequest): Promise<OrderCancelRequest> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
-  }
-  const parsed = orderCancelRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const field = issue?.path.length ? String(issue.path[0]) : null;
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', (field ? field + ': ' : '') + (issue?.message ?? 'Invalid body.'), { field });
-  }
-  return parsed.data;
-}
 
 function illegal(status: string, paidCard = false): OrderRequestError {
   const reason = paidCard ? 'card_paid' : (cancelRefusal(status) ?? 'unknown_status');
@@ -63,7 +46,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     assertCan(ctx.actor, operation, collection, ['reason']);
     const { id } = await context.params;
 
-    const body = await readBody(request);
+    const body = await readOrderBody(request, orderCancelRequestSchema);
     // The keys that survived parsing: unknown keys were dropped, so they are neither checked nor stored.
     assertCan(ctx.actor, operation, collection, Object.keys(body));
 

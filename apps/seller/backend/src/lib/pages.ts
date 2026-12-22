@@ -4,6 +4,7 @@ import * as markdownNs from '@markaz/platform-kit/content-markdown';
 import * as templatesNs from '@markaz/platform-kit/page-templates';
 import { unwrapCjs } from '@/lib/cjs';
 import { PAGE_INVALID, PAGE_SLUG_RESERVED, isReservedPageSlug } from '@/lib/contracts';
+import { parseCodedBody } from '@/lib/coded-body';
 import { HttpError } from '@/lib/http';
 import { Media } from '@/lib/services';
 import { plainDoc, toWire } from '@/lib/seller-scope';
@@ -19,20 +20,7 @@ const invalid = (field: string, message: string): HttpError => new HttpError(400
 
 /** The JSON body of a write, checked against a strict contract. A 400 PAGE_INVALID names the field (the form marks it). */
 export async function parsePageBody<T>(request: NextRequest, schema: ZodType<T, unknown>): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw invalid('body', 'Body must be JSON');
-  }
-  const parsed = schema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  if (issue?.code === 'unrecognized_keys') {
-    const key = String(issue.keys[0] ?? 'body');
-    throw invalid(key, 'The field ' + key + ' cannot be set here.');
-  }
-  throw invalid(String(issue?.path[0] ?? 'body'), issue?.message ?? 'The page is not valid.');
+  return parseCodedBody(request, schema, PAGE_INVALID, 'The page is not valid.');
 }
 
 /** A reserved word (products, cart, blog ...) cannot be the web address of a page: 400 PAGE_SLUG_RESERVED, field slug. */

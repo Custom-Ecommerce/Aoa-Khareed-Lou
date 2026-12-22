@@ -8,6 +8,7 @@ import {
 } from "@markaz/contracts/checkout";
 import { MAX_LINE_QTY } from "../domain/cart";
 import { storefrontBrowserEventSchema } from "@markaz/contracts/storefront-events";
+import { readRequestJson } from "@markaz/platform-kit/http-body";
 import { ORDER_OUTCOME_UNKNOWN_CODE, OrderRejectedError, TransportUnavailableError, ReturnRefusedError, ReviewRefusedError } from "../transport/errors";
 import type { OrderRejection, OrderTransport } from "../transport/types";
 import { FAVOURITES_PAGE_SIZE } from "../domain/favourites";
@@ -310,19 +311,10 @@ type ReadBody = { ok: true; value: unknown } | { ok: false; response: Response }
 
 /** Reads a JSON body with a size cap. Malformed JSON is a 400, never a 500. */
 async function readJson(request: Request): Promise<ReadBody> {
-  const declared = Number.parseInt(request.headers.get("content-length") ?? "", 10);
-  if (Number.isFinite(declared) && declared > BFF_MAX_BODY_BYTES) {
-    return { ok: false, response: errorResponse(400, "INVALID_REQUEST", "Request body is too large.") };
-  }
-  const raw = await request.text();
-  if (raw.length > BFF_MAX_BODY_BYTES) {
-    return { ok: false, response: errorResponse(400, "INVALID_REQUEST", "Request body is too large.") };
-  }
-  try {
-    return { ok: true, value: JSON.parse(raw) };
-  } catch {
-    return { ok: false, response: errorResponse(400, "INVALID_REQUEST", "Request body must be valid JSON.") };
-  }
+  // The declared length is refused first, then the text itself (S13-B2: the platform-kit reader, same answers).
+  const read = await readRequestJson(request, { maxChars: BFF_MAX_BODY_BYTES, checkContentLength: true });
+  if (read.ok) return { ok: true, value: read.value };
+  return { ok: false, response: errorResponse(400, "INVALID_REQUEST", read.reason === "too_large" ? "Request body is too large." : "Request body must be valid JSON.") };
 }
 
 type Outcome =

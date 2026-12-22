@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import type { ZodType } from 'zod';
-import { HttpError } from '@/lib/http';
+import { parseCodedBody } from '@/lib/coded-body';
 import { plainDoc, toWire } from '@/lib/seller-scope';
 
 /**
@@ -9,20 +9,7 @@ import { plainDoc, toWire } from '@/lib/seller-scope';
 
 /** The JSON body of a write, checked against a strict contract. A 400 carries the contract's code and names the field. */
 export async function parseSupportBody<T>(request: NextRequest, schema: ZodType<T, unknown>, code: string): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new HttpError(400, 'Body must be JSON', code, 'body');
-  }
-  const parsed = schema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  if (issue?.code === 'unrecognized_keys') {
-    const key = String(issue.keys[0] ?? 'body');
-    throw new HttpError(400, 'The field ' + key + ' cannot be set here.', code, key);
-  }
-  throw new HttpError(400, issue?.message ?? 'The request is not valid.', code, String(issue?.path[0] ?? 'body'));
+  return parseCodedBody(request, schema, code, 'The request is not valid.');
 }
 
 /** Page and limit from a query: whole numbers, clamped. */
