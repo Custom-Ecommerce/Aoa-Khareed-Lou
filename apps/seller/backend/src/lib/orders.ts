@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import { readRequestJson } from '@markaz/platform-kit/http-body';
+import { pakistanDayStart } from '@markaz/contracts/pakistan-day';
 import type {
   DashboardOrderCounts,
   DashboardOrderDisplayStatus,
@@ -150,15 +151,10 @@ function queryError(field: string, raw: Record<string, string>): OrderRequestErr
 // ---------------------------------------------------------------------------------------------------------------------
 // Filters
 
-/** Pakistan Standard Time has no daylight saving: always UTC+05:00. */
-const PAKISTAN_OFFSET_MS = 5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The instant a Pakistan calendar day (YYYY-MM-DD) starts. */
-export function pakistanDayStart(day: string): Date {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d) - PAKISTAN_OFFSET_MS);
-}
+/** The instant a Pakistan calendar day (YYYY-MM-DD) starts (S13-B2: the contracts Pakistan-day helper; the sales report imports it from here). */
+export { pakistanDayStart };
 
 /** createdAt bounds for an inclusive from..to in Pakistan time, or null when neither is set. */
 export function createdAtRange(from?: string, to?: string): Record<string, Date> | null {

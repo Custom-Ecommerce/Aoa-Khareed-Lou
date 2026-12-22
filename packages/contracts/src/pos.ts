@@ -340,9 +340,7 @@ export const POS_PAYMENT_PROBLEM_MESSAGES: Readonly<Record<PosPaymentProblem, st
 };
 
 /** The day of a moment in Pakistan (UTC+5, no daylight saving), as YYYY-MM-DD: a sale may be voided on the day it was made. */
-export function pakistanDayOf(at: Date): string {
-  return new Date(at.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
-}
+export { pakistanDayOf } from './pakistan-day';
 
 /** The register's code in a receipt number: letters and digits of the register name, upper case, at most 8 (POS-R1-000123). "Till 1" is TILL1. */
 export function registerCodeOf(register: string): string {

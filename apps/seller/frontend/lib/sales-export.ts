@@ -1,4 +1,5 @@
 import { SALES_REPORT_CHANNELS, SALES_REPORT_METHODS, SALES_REPORT_ROW_CAP, SALES_REPORT_STATUSES } from "@markaz/contracts/sales-report";
+import { PAKISTAN_OFFSET_MS } from "@markaz/contracts/pakistan-day";
 
 /**
  * Sprint 8 (S8-B7, D-118): the sales report download of the analytics and orders pages. Pure: the address, the file name and the words. The file holds no
@@ -23,7 +24,6 @@ export const EXPORT_CHANNEL_OPTIONS: ReadonlyArray<{ value: string; label: strin
 ];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const PAKISTAN_OFFSET_MS = 5 * 3_600_000;
 
 export function salesExportHref(storeId: string, filters: SalesExportFilters): string {
   const params = new URLSearchParams();

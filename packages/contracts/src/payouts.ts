@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { PAKISTAN_OFFSET_MS, pakistanDayOf, pakistanDayStartOf } from './pakistan-day';
 import { containsHtmlTag } from './product';
 import { moderationReasonSchema } from './moderation';
 import { PAYOUT_METHODS } from './store-settings';
@@ -40,7 +41,7 @@ export const PAYOUT_CODES = {
 // ----------------------------------------------------------------------------------------------------------- periods
 
 /** Pakistan Standard Time is UTC+5 all year (no daylight saving), so a day boundary is a fixed offset from UTC. */
-export const KARACHI_OFFSET_MS = 5 * 60 * 60 * 1000;
+export const KARACHI_OFFSET_MS = PAKISTAN_OFFSET_MS;
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const EARNINGS_PERIODS = ['today', '7', '30', '90', 'custom'] as const;
 export type EarningsPeriod = (typeof EARNINGS_PERIODS)[number];
@@ -48,8 +49,7 @@ export const EARNINGS_CUSTOM_MAX_DAYS = 366;
 
 /** The instant the Asia/Karachi calendar day of `instant` began. */
 export function karachiDayStart(instant: Date): Date {
-  const shifted = instant.getTime() + KARACHI_OFFSET_MS;
-  return new Date(Math.floor(shifted / DAY_MS) * DAY_MS - KARACHI_OFFSET_MS);
+  return pakistanDayStartOf(instant);
 }
 
 /** "YYYY-MM-DD" read as an Asia/Karachi calendar day: the instant it begins, or null when it is not a real date. */
@@ -66,7 +66,7 @@ export function parseKarachiDay(value: string): Date | null {
 
 /** "YYYY-MM-DD" of the Asia/Karachi day an instant falls in. */
 export function karachiDayLabel(instant: Date): string {
-  return new Date(instant.getTime() + KARACHI_OFFSET_MS).toISOString().slice(0, 10);
+  return pakistanDayOf(instant);
 }
 
 export interface PeriodInput {

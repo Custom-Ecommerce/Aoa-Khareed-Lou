@@ -1,4 +1,5 @@
 import { formatRupeeAmount } from "@markaz/contracts/rupees";
+import { PAKISTAN_OFFSET_MS, pakistanDayOf } from "@markaz/contracts/pakistan-day";
 /** Shared display text for the seller dashboard. */
 
 /** Money on the orders screens: "Rs. 4,500". A fixed locale, so the server and the browser always print the same thing. */
@@ -6,7 +7,6 @@ export const formatRs = (amount: number): string => formatRupeeAmount(amount);
 
 // Sprint 15 phase 5 (C2): one way to write a date on the home and orders screens, always Pakistan time, whatever the computer or the server is set to.
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-const PAKISTAN_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 /** The moment moved to Pakistan time (no daylight saving there), to be read with the getUTC functions. Null for a value that is not a date. */
 function inPakistan(value: string | Date): Date | null {
@@ -31,7 +31,7 @@ export function formatDateTime(value: string | Date): string {
 
 /** Today in Pakistan as YYYY-MM-DD, the form the order list's from and to take. */
 export function pakistanToday(now: Date): string {
-  return new Date(now.getTime() + PAKISTAN_OFFSET_MS).toISOString().slice(0, 10);
+  return pakistanDayOf(now);
 }
 
 const STOCK_STATUS_LABELS: Record<string, string> = {

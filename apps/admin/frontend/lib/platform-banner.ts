@@ -5,6 +5,7 @@ import {
   platformBannerReachCount,
 } from "@/lib/contracts";
 import type { PlatformBanner, PlatformBannerReach, PlatformBannerState, PlatformBannerUpdateRequest, PublicPlatformBanner } from "@markaz/contracts";
+import { PAKISTAN_OFFSET_MS as PKT_OFFSET_MS } from "@markaz/contracts/pakistan-day";
 
 /** The pure parts of the Platform banner page: the form's values, what a save sends, the same rules the backend enforces, and the words shown. */
 
@@ -32,7 +33,6 @@ export type BannerFormErrors = Partial<Record<BannerFormField, string>>;
 const FIELDS: readonly string[] = ["textEn", "textUr", "linkUrl", "buttonEn", "buttonUr", "startsAt", "endsAt", "audience", "reason"];
 
 /** Pakistan has one time zone and no summer time. */
-const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 export function pktInputValue(iso: string | null): string {
   if (iso === null) return "";
