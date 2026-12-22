@@ -72,7 +72,7 @@
    "reason": "Payout method values of the store settings. True: where the platform pays the seller."
   },
   {
-   "file": "apps/seller/frontend/app/(dashboard)/s/[storeId]/orders/[id]/page.tsx",
+   "file": "apps/seller/frontend/components/dashboard/orders/detail/courier-form.ts",
    "rules": [
     "courier-names"
    ],
