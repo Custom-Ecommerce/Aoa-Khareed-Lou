@@ -22,3 +22,14 @@ assert.equal(isAllowedRevalidateTag(PUBLIC_PLANS_TAG), true);
 const banner = app("lib/platform-banner.ts");
 assert.match(banner, /export function forgetPlatformBanners\(\): void \{\s*cached\.clear\(\);/);
 console.log("ok   purge wiring on the storefront side");
+
+// S12-B6: the two feeds are kept for 60 s (+30 s stale), and nothing else of the storefront is made cacheable by this batch.
+const feed = app("lib/feed-cache.ts");
+assert.match(feed, /export const FEED_CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=30";/);
+for (const path of ["app/(store)/tenant/[tenantKey]/sitemap.xml/route.ts", "app/(store)/tenant/[tenantKey]/robots.txt/route.ts"]) {
+  const source = app(path);
+  assert.match(source, /"cache-control": FEED_CACHE_CONTROL/, path);
+  assert.equal(/s-maxage=300|stale-while-revalidate=600/.test(source), false, path + ": the old lifetime is gone");
+  assert.match(source, /"cache-control": "no-store"/, path + ": a backend that cannot be reached is never kept");
+}
+console.log("ok   sitemap.xml and robots.txt lifetime");

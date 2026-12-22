@@ -384,12 +384,12 @@ The **dry run only reads** (SB-6): the script switches Mongoose `autoCreate` and
 | App | Secrets |
 | --- | --- |
 | Seller backend | `SELLER_MONGODB_URI`, `SELLER_AUTH_SECRET`, `PREVIEW_TOKEN_SECRET`, `REVALIDATE_SECRET`, `ORDER_ACCESS_SECRET`, `CLIENT_ADDRESS_SIGNING_SECRET`, `MODERATION_API_SECRET`, `SYNC_KEY_ID_CURRENT`, `SYNC_SECRET_CURRENT`, `RETENTION_CRON_SECRET`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_ORDER_WEBHOOK_SECRET`, `OUTBOX_CRON_SECRET`, `UNSUBSCRIBE_SIGNING_SECRET`, `RESEND_API_KEY` or `SMTP_PASS` |
-| Admin backend | `MONGODB_URI`, `ADMIN_AUTH_SECRET`, `MODERATION_API_SECRET`, `SYNC_KEY_ID_CURRENT`, `SYNC_SECRET_CURRENT`, `SYNC_HMAC_SECRET`, `CRON_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OUTBOX_CRON_SECRET`, `RESEND_API_KEY` or `SMTP_PASS` |
+| Admin backend | `MONGODB_URI`, `ADMIN_AUTH_SECRET`, `REVALIDATE_SECRET`, `MODERATION_API_SECRET`, `SYNC_KEY_ID_CURRENT`, `SYNC_SECRET_CURRENT`, `SYNC_HMAC_SECRET`, `CRON_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OUTBOX_CRON_SECRET`, `RESEND_API_KEY` or `SMTP_PASS` |
 | Storefront | `CLIENT_ADDRESS_SIGNING_SECRET`, `REVALIDATE_SECRET` |
 | Seller frontend, admin frontend | none (only backend URLs) |
 
-Secrets that two apps share must hold the same value on both: `REVALIDATE_SECRET` and `CLIENT_ADDRESS_SIGNING_SECRET`
-(storefront and seller backend), and `MODERATION_API_SECRET` and the `SYNC_*` pair (seller backend and admin backend).
+Secrets that two apps share must hold the same value on both: `REVALIDATE_SECRET` (storefront, seller backend **and admin backend**, Sprint 12) and
+`CLIENT_ADDRESS_SIGNING_SECRET` (storefront and seller backend), and `MODERATION_API_SECRET` and the `SYNC_*` pair (seller backend and admin backend).
 
 ## 6. package.json scripts that pointed to missing files (EP-06.US04)
 
@@ -802,3 +802,40 @@ The platform is called **AoaKhareedLou** (one word, capital A, K and L). The bui
 - **What is NOT the brand and is kept on purpose** (`pnpm check:brand --list` shows the guard's allow-list): the npm scope `@markaz/*`, package and folder names, the cookie names `mz-*`, database and collection names, environment variable names, internal route names, the repository name.
 - **Guard:** `pnpm check:brand` fails when the previous name (in any capitalisation of the brand, or the bare previous word) appears in user-facing source.
 - **Owner TODO (never invented here):** the real domain (the code still uses the placeholder `markazify.com` and its subdomains for the platform host, the DNS TXT label `_markazify-verify` and the CNAME target `cname.markazify.com`), the support and sender e-mail addresses (`name@markazify.com` placeholders and the sender example in both `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.
+
+
+## 16. Caching: what is kept, for how long, and what to set (Sprint 12, S12-B6)
+
+### Settings that make the cache work (carry-over CO-53)
+
+Without these three the storefront still works, but every "purge" is silently skipped and a change shows only when its time runs out (60 seconds, see below). Set them in every deployed environment and check them after a deploy.
+
+| Setting | Where | What it does |
+| --- | --- | --- |
+| `STOREFRONT_URL` | seller backend **and admin backend** | The storefront's own address (for example `https://shop.example.com`, no path). The backends send `POST {STOREFRONT_URL}/api/revalidate` after every save that shoppers can see. **Unset: no purge is sent, and nothing is logged as an error.** |
+| `REVALIDATE_SECRET` | storefront, seller backend **and admin backend**, the SAME value | Sent as the header `x-revalidate-secret`. The storefront refuses a purge without it (401). Unset on the storefront: every purge is refused. A secret, never put in a page or a log. |
+| `TRUSTED_PROXY_HOPS` | storefront, seller frontend, admin frontend (`1` on Vercel) | How many proxies sit in front of the app, so the shopper's real address is read for the per-IP limits (and the signed client address). Not a cache setting, but without it all shoppers share one address and one rate-limit bucket (see "Per-IP limits"). Use `TRUSTED_CLIENT_IP_HEADER` instead only behind a proxy that always sets that header itself. |
+
+How to check a deploy: change a product's price in the seller portal, then open the storefront product page. It must show the new price at once. If it takes up to a minute, `STOREFRONT_URL` or `REVALIDATE_SECRET` is missing or different on one side (the time window below is what is saving you).
+
+### The design in one page
+
+- **The shopper's page is never cached as a page.** Store pages read the shopper's cookies and headers (preview, colour mode, the banner closed) and differ per host, so they are `private, no-store`. The cart quote, the checkout, the order, tracking, returns and every preview carry `Cache-Control: no-store` and no cache tag; they are always read fresh.
+- **What the storefront server keeps is the backend's catalogue reads**, in Next.js's data cache, each under tags: the store record (300 s), the product list, a product, the categories (600 s; a search 60 s), the blog and pages, the store's settings and theme, and the platform banner, plans and theme. The seller backend (and, for the platform's own content, the admin backend) purges those tags on every save: a price, a stock figure, a theme, a page. Tags drop the copy **at once**.
+- **A time window is in the key of every kept read.** The storefront adds `x-mz-window: floor(now / 60 s)` to each cached backend request, so a copy from an older minute is never used: it is read again before the page renders. This is the worst case if a purge never arrives (a wrong secret, a down storefront, a failed network call): **a change shows within 60 seconds**. Cost: at most one extra backend read per kept URL per minute. Previews, quotes, favourites and orders carry no window because they are never kept.
+- **The platform banner** is an in-process copy in each storefront server (it cannot be reached by tags): fresh for 30 seconds and never used after 60 seconds (it was 6 hours). The admin's banner save purges the `platform-banner` tag, which clears that copy at once.
+- **The public plans** (pricing pages) are kept under the tag `public-plans`; creating, editing or archiving a plan in the admin console purges it.
+- **Money and stock are safe from the cache.** The order is always priced on the server from the live catalogue, and the stock is taken with a conditional write (`stockQuantity >= quantity`), so a sold-out product cannot be bought from an old page. The order may also carry `expectedTotal`, the total the shopper was shown (cash on delivery, sent by the storefront checkout): if the server's total is another number it answers `409 PRICE_CHANGED` with the new `total` and creates nothing; the checkout says "The price changed, please check your order." with the new total and needs a fresh press of Place order. Without the field (API v1, the POS, older pages) nothing changes.
+
+### Headers and a CDN
+
+- **Store pages (HTML, RSC):** `private, no-store`. Do not add a CDN rule that caches them.
+- **`sitemap.xml` and `robots.txt` of a store:** `public, s-maxage=60, stale-while-revalidate=30` (they list products, so they follow the catalogue closely). A CDN that keeps them **must vary by `Host`**: a store's own domain is another store, and a cache keyed only on the path would serve one store's sitemap on another's host.
+- **Pictures:** product and store pictures come from the image host (Cloudinary) on versioned addresses, so they keep long caching (a replaced picture gets a new address; confirm the image host's own `Cache-Control` before putting a CDN in front). The platform's fonts are in a versioned folder (`immutable`, one year); the product film keeps its name when replaced, so it is kept one day.
+- **Any CDN note:** vary by `Host` for everything it keeps; never keep a response that has a `Set-Cookie`, an `Authorization` header or a preview cookie; never keep `/api/*`.
+
+### Reading the cache's state
+
+- A purge that cannot be sent is logged by the backend as a failure **without the address or the secret**; the page changes anyway within 60 seconds.
+- `.next/cache` on the storefront grows by one small file per kept URL per minute while it is being visited, and Next removes the old ones (the numbers measured in Sprint 12 are in `sprint-12-prompts/reports/S12-B6_REPORT.md`).
+- The web apps' own (browser-side) query cache is memory only: it is cleared on sign-out and on a store switch, and nothing of it is written to the browser's storage.
