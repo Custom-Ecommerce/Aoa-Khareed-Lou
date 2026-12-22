@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listFailedEmails, retryFailedEmails } from "@/lib/api/client";
 import { formatRelative } from "@/lib/format";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { failedEmailIds, kindLabel, retryResultText } from "@/lib/sync-ops";
 
@@ -15,8 +16,9 @@ import { failedEmailIds, kindLabel, retryResultText } from "@/lib/sync-ops";
  * all on the page (at most 100); the backend checks sync.manage, so a level without it simply sees the message below and no buttons that work.
  */
 export function FailedEmailsSection() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listFailedEmails(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listFailedEmails(signal), [], { kind: "syncOps", name: "failedEmails" });
   const [busy, setBusy] = useState(false);
+  const wrote = useAfterWrite();
 
   async function retry(ids: string[]) {
     setBusy(true);
@@ -27,6 +29,7 @@ export function FailedEmailsSection() {
       toast.error(err instanceof Error ? err.message : "Could not retry.");
     } finally {
       setBusy(false);
+      wrote();
     }
   }
 

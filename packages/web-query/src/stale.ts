@@ -29,6 +29,10 @@ export const KIND_CLASS = {
   /** The signed-in user's own profile and notification switches: forms, read fresh each time the page opens. */
   account: 'live',
   syncOps: 'live',
+  /** Admin: one opened record (store, ticket, message). Read fresh each time it opens. */
+  adminDetail: 'live',
+  /** Admin: a form's source (platform settings, appearance, banner, a store limit, a site section). Forms are read fresh when they open, and never on tab focus. */
+  adminForm: 'live',
 
   orders: 'money',
   products: 'money',

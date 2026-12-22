@@ -15,6 +15,7 @@ import { retryButtonText, retryResultText, retryableEventIds } from "@/lib/sync-
 import { toast } from "sonner";
 import type { AdminSyncEvent, AdminSyncOutbox } from "@/lib/contracts";
 import { formatDateTime, formatRelative, shortId } from "@/lib/format";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { SYNC_STATUS_LABELS, SYNC_STATUS_VALUES, parseSyncListState, syncHealth, syncStateToQuery, type SyncListState, type SyncStatusValue } from "@/lib/sync";
 import { cn } from "@/lib/utils";
@@ -137,8 +138,9 @@ export function SyncView() {
     router.replace(query === "" ? pathname : pathname + "?" + query);
   }
 
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getSyncOutbox(state, signal), [state.page, state.status]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getSyncOutbox(state, signal), [state.page, state.status], { kind: "syncOps", name: "syncOutbox" });
   const [retrying, setRetrying] = useState(false);
+  const wrote = useAfterWrite();
   const retryIds = state.status === "dead" ? retryableEventIds(data?.events.docs ?? []) : [];
 
   async function retry(ids: string[]) {
@@ -150,6 +152,7 @@ export function SyncView() {
       toast.error(err instanceof Error ? err.message : "Could not retry.");
     } finally {
       setRetrying(false);
+      wrote();
     }
   }
 

@@ -210,7 +210,7 @@ function OverviewBody({ overview }: { overview: AdminOverview }) {
 
 /** The overview at /: three headline tiles and two breakdowns, all from one backend call. Loading, error with retry, refresh. */
 export function OverviewView() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getOverview(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getOverview(signal), [], { kind: "overview", name: "overview" });
   const platformName = usePlatformName();
 
   return (

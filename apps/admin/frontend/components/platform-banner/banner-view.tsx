@@ -27,7 +27,7 @@ function BannerSkeleton() {
 
 /** /platform-banner: loading skeleton, error with retry, then the form. */
 export function BannerView() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getPlatformBanner(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getPlatformBanner(signal), [], { kind: "adminForm", name: "banner" });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

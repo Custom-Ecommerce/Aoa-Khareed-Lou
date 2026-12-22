@@ -52,6 +52,7 @@ export function ProductsView() {
   const { data, error, loading, refetch } = useAdminFetch(
     (signal) => listModerationProducts(state, signal),
     [state.page, state.q, state.status, state.storeId],
+    { kind: "products", name: "products", refreshOnFocus: true },
   );
 
   useEffect(() => {

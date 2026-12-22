@@ -186,8 +186,11 @@ const json = (method: string, payload: unknown): RequestInit => ({ method, heade
 const ticketOf = (body: unknown): TicketItem | null => (isTicket(body) ? body : null);
 const contactOf = (body: unknown): ContactMessage | null => (isContactMessage(body) ? body : null);
 
+/** The addresses of the two lists: the inbox and the tickets (the pages read them through the cache layer). */
+export const contactListUrl = (status: string, page: number): string => "/api/dashboard/contactMessages?" + supportQuery(CONTACT_STATUS_LIST, status, page);
+
 export const fetchContactMessages = (storeFetch: StoreFetch, status: string, page: number) =>
-  call(storeFetch, "/api/dashboard/contactMessages?" + supportQuery(CONTACT_STATUS_LIST, status, page), undefined, (b) => readList(b, isContactMessage), "Could not load your inbox.");
+  call(storeFetch, contactListUrl(status, page), undefined, (b) => readList(b, isContactMessage), "Could not load your inbox.");
 
 export const fetchContactMessage = (storeFetch: StoreFetch, id: string) => call(storeFetch, "/api/dashboard/contactMessages/" + encodeURIComponent(id), undefined, contactOf, "Could not load this message.");
 
@@ -221,8 +224,10 @@ export const replyToContact = (storeFetch: StoreFetch, id: string, revision: num
     "Could not send your reply.",
   );
 
+export const ticketListUrl = (status: string, page: number): string => "/api/dashboard/tickets?" + supportQuery(TICKET_STATUS_LIST, status, page);
+
 export const fetchTickets = (storeFetch: StoreFetch, status: string, page: number) =>
-  call(storeFetch, "/api/dashboard/tickets?" + supportQuery(TICKET_STATUS_LIST, status, page), undefined, (b) => readList(b, isTicket), "Could not load your tickets.");
+  call(storeFetch, ticketListUrl(status, page), undefined, (b) => readList(b, isTicket), "Could not load your tickets.");
 
 export const fetchTicket = (storeFetch: StoreFetch, id: string) => call(storeFetch, "/api/dashboard/tickets/" + encodeURIComponent(id), undefined, ticketOf, "Could not load this ticket.");
 

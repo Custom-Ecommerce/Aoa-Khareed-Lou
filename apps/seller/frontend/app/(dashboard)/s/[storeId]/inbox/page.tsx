@@ -14,6 +14,7 @@ import { Timeline } from "@/components/dashboard/shared/Timeline";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { formatDateTime } from "@/lib/format";
 import { ChevronDown, Inbox, MessageCircle } from "lucide-react";
 import {
@@ -22,7 +23,9 @@ import {
   closeContactMessage,
   contactStatusLabel,
   fetchContactMessage,
-  fetchContactMessages,
+  contactListUrl,
+  isContactMessage,
+  readList,
   markContactRead,
   replyProblem,
   replyToContact,
@@ -36,26 +39,15 @@ import {
  * (revision): if it changed elsewhere the screen asks to reload instead of overwriting. Text is shown as text, never as markup. One column from 375 px up.
  */
 export default function InboxPage() {
-  const storeFetch = useStoreFetch();
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [list, setList] = useState<SupportList<ContactMessage> | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const result = await fetchContactMessages(storeFetch, status, page);
-    if (result.ok) {
-      setList(result.value);
-      setError(null);
-    } else {
-      setError(result.failure.message);
-    }
-  }, [storeFetch, status, page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // A plain list: read again when the tab gets the focus (a reply being typed lives in the open message, not here).
+  const query = useStoreQuery<unknown>("inbox", contactListUrl(status, page), { refreshOnFocus: true });
+  const list: SupportList<ContactMessage> | null = query.data === null ? null : readList(query.data, isContactMessage);
+  const error = query.error ?? (query.data !== null && list === null ? "Could not load your inbox." : null);
+  const load = () => query.refetch();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

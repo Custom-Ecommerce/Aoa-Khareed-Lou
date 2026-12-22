@@ -105,7 +105,7 @@ export function SubscriptionsView() {
   }
 
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listSubscriptionPlans(state, signal), [state.page, state.q, state.tier]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listSubscriptionPlans(state, signal), [state.page, state.q, state.tier], { kind: "subscription", name: "subscriptionPlans" });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTime, formatRelative } from "@/lib/format";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import {
   SUPPORT_TEXT_MAX,
@@ -54,7 +55,7 @@ export function SupportView() {
     },
     [router, pathname],
   );
-  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchTickets(state)), [state.page, state.status]);
+  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchTickets(state)), [state.page, state.status], { kind: "tickets", name: "tickets", refreshOnFocus: true });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -136,7 +137,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketRow; onOpen: () => void 
 }
 
 function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchTicket(id)), [id]);
+  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchTicket(id)), [id], { kind: "adminDetail", name: "ticket" });
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -144,11 +145,14 @@ function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const current = ticket ?? data;
   const closed = current?.status === "closed";
 
+  const wrote = useAfterWrite();
+
   async function run(action: () => Promise<SupportResult<TicketDetail>>, onDone?: () => void) {
     setBusy(true);
     setProblem(null);
     const result = await action();
     setBusy(false);
+    wrote();
     if (result.ok) {
       setTicket(result.value);
       onDone?.();

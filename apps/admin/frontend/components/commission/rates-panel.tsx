@@ -72,7 +72,7 @@ export function RatesPanel({ state, go }: PanelProps) {
   const [target, setTarget] = useState<RateTarget | null>(null);
   const [reporting, setReporting] = useState<AdminCommissionRateItem | null>(null);
   const [search, setSearch] = useDebouncedSearch(state.q, (q) => go({ ...state, q, page: 1 }));
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listCommissionRates(state, signal), [state.page, state.q, state.mode]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listCommissionRates(state, signal), [state.page, state.q, state.mode], { kind: "commission", name: "commissionRates" });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

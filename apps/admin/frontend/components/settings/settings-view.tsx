@@ -28,7 +28,7 @@ function SettingsSkeleton() {
 
 /** The platform settings at /settings: the cards to the other settings pages (Sprint 15 phase 9), then the platform rules form (loading, error with retry, form). */
 export function SettingsView() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getSettings(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getSettings(signal), [], { kind: "adminForm", name: "settings" });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

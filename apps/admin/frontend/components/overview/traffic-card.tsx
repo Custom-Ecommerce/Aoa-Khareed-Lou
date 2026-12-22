@@ -9,7 +9,7 @@ import { NO_TRAFFIC_TEXT, TRAFFIC_NOTE, hasTraffic, totalsText, trafficBars } fr
 
 /** Sprint 8 (S8-B7): platform visits and orders per day, the last 14 days. A read of its own: if it fails, the rest of the overview still shows. */
 export function TrafficCard() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getTraffic(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getTraffic(signal), [], { kind: "analytics", name: "traffic" });
 
   return (
     <Card className="min-w-0" data-slot="traffic">

@@ -27,7 +27,7 @@ const COLUMNS: Array<Column<RateHistoryRow>> = [
 
 /** The change history of commission rates, newest first: who, from what to what, when and why. */
 export function HistoryPanel({ state, go }: PanelProps) {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listRateHistory(state.page, signal), [state.page]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listRateHistory(state.page, signal), [state.page], { kind: "commission", name: "rateHistory" });
   return (
     <>
       <DataTable

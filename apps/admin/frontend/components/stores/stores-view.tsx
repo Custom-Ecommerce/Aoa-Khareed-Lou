@@ -95,7 +95,7 @@ export function StoresView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listStores(state, signal), [state.page, state.q, state.status, state.domain]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listStores(state, signal), [state.page, state.q, state.status, state.domain], { kind: "stores", name: "stores", refreshOnFocus: true });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

@@ -25,6 +25,7 @@ export function ReportDialog({ store, onClose }: { store: { id: string; name: st
   const { data, error, loading, refetch } = useAdminFetch(
     async (signal) => (issue === null ? getCommissionReport(input, signal) : null),
     [store.id, period, from, to],
+    { kind: "commission", name: "commissionReport" },
   );
 
   return (

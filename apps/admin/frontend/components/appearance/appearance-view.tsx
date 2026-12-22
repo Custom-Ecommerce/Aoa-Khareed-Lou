@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APPEARANCE_FIELD_LABEL, appearanceDiff, draftOf, lastChangedText, type AppearanceDraft } from "@/lib/appearance-draft";
 import { ApiError, getPlatformAppearance, updatePlatformAppearance, type AdminPlatformAppearance } from "@/lib/api/client";
+import { useAfterWrite } from "@markaz/web-query/react";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 
 /**
@@ -46,6 +47,8 @@ function AppearanceForm({ initial }: { initial: AdminPlatformAppearance }) {
     setMessage(null);
   }
 
+  const wrote = useAfterWrite();
+
   async function save() {
     if (!saved.canEdit || !dirty || diff.nameError !== null) return;
     setSaving(true);
@@ -67,6 +70,7 @@ function AppearanceForm({ initial }: { initial: AdminPlatformAppearance }) {
       setMessage({ kind: "error", text: err instanceof ApiError ? err.message : "The appearance could not be saved. Nothing was changed. Try again." });
     } finally {
       setSaving(false);
+      wrote();
     }
   }
 
@@ -144,7 +148,7 @@ function AppearanceSkeleton() {
 
 /** /settings/appearance: the platform name, the website theme, and the default accent and font pairing. A user's own choice (in the account menu) still wins for that user. */
 export function AppearanceView() {
-  const { data, error, refetch } = useAdminFetch((signal) => getPlatformAppearance(signal), []);
+  const { data, error, refetch } = useAdminFetch((signal) => getPlatformAppearance(signal), [], { kind: "adminForm", name: "appearance" });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">

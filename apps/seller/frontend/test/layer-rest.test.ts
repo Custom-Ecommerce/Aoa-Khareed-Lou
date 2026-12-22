@@ -57,14 +57,16 @@ test('the analytics key holds the period, so every date range is cached on its o
   assert.doesNotMatch(page, /useStoreFetch|storeFetch/);
 });
 
-test('tab-focus refresh is on for the five plain lists and for nothing else', () => {
+test('tab-focus refresh is on for the seven plain lists and for nothing else', () => {
   const on = SCREENS.filter((file) => /refreshOnFocus: true/.test(read(file))).sort();
   assert.deepEqual(
     on,
     [
       'app/(dashboard)/s/[storeId]/abandoned-carts/page.tsx',
       'app/(dashboard)/s/[storeId]/customers/page.tsx',
+      'app/(dashboard)/s/[storeId]/inbox/page.tsx',
       'app/(dashboard)/s/[storeId]/pages/page.tsx',
+      'app/(dashboard)/s/[storeId]/support/page.tsx',
       'components/dashboard/ProductsList.tsx',
       'components/dashboard/orders/OrdersList.tsx',
     ].sort(),
@@ -97,6 +99,18 @@ test('the form pages read their data fresh when they open: settings, account, ed
   for (const kind of ['storeSettings', 'account', 'articleDetail', 'pageDetail', 'productDetail', 'orderDetail', 'customerDetail']) {
     assert.match(read('../../../packages/web-query/src/stale.ts'), new RegExp(`${kind}: 'live'`), kind);
   }
+});
+
+test('the Inbox and Support lists read through the layer and refresh on focus (S12-B5)', () => {
+  const inbox = read(`${STORE}/inbox/page.tsx`);
+  assert.match(inbox, /useStoreQuery<unknown>\("inbox", contactListUrl\(status, page\), \{ refreshOnFocus: true \}\)/);
+  assert.doesNotMatch(inbox, /fetchContactMessages\(/);
+  const support = read(`${STORE}/support/page.tsx`);
+  assert.match(support, /useStoreQuery<unknown>\("tickets", ticketListUrl\(status, page\), \{ refreshOnFocus: true \}\)/);
+  assert.doesNotMatch(support, /fetchTickets\(/);
+  // The open message and the ticket thread (where a reply is typed) are still read when opened, not cached.
+  assert.match(inbox, /fetchContactMessage\(storeFetch, id\)/);
+  assert.match(read(`${STORE}/support/[id]/page.tsx`), /fetchTicket\(storeFetch, id\)/);
 });
 
 test('the Online store page starts its draft once: a later read cannot replace what is typed', () => {

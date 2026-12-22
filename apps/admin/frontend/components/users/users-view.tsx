@@ -23,7 +23,7 @@ import { ADMIN_LEVEL_OPTIONS, REASON_MAX, USER_ACTION_COPY, inviteBody, invitePr
  * Invite by email, change a level, disable and enable. You never see actions on yourself or on the last active owner. One column of cards at 375 px.
  */
 export function UsersView({ selfId = "" }: { selfId?: string }) {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listAdminUsers(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listAdminUsers(signal), [], { kind: "adminUsers", name: "adminUsers", refreshOnFocus: true });
   const [intent, setIntent] = useState<{ action: UserAction; user: AdminUser } | null>(null);
   const [inviting, setInviting] = useState(false);
   const users = data?.users ?? [];

@@ -47,7 +47,7 @@ export function ReviewsView() {
     [router, pathname],
   );
 
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listModerationReviews(state, signal), [state.page, state.status, state.storeId]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listModerationReviews(state, signal), [state.page, state.status, state.storeId], { kind: "reviews", name: "reviews", refreshOnFocus: true });
 
   useEffect(() => {
     if (data && data.totalPages > 0 && state.page > data.totalPages) go({ ...state, page: data.totalPages });

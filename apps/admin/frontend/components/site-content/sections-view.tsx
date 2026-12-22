@@ -33,7 +33,7 @@ function ListSkeleton() {
 
 /** /site-content: every section of the marketing site, where it stands, and who edited or published it last. */
 export function SectionsView() {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listSiteSections(signal), []);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listSiteSections(signal), [], { kind: "siteContent", name: "siteSections" });
   const platformName = usePlatformName();
   // Sprint 15 phase 9: where the whole site stands, in one line of chips (live, waiting to publish, not written).
   const tally = data === null ? null : (["published", "draft_changes", "not_set"] as const).map((state) => ({ state, count: data.sections.filter((section) => section.state === state).length }));

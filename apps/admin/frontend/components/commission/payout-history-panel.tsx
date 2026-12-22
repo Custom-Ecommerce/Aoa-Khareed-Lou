@@ -76,7 +76,7 @@ function columns(onVoid: (row: PayoutRow) => void, onFinish: (row: PayoutRow) =>
 export function PayoutHistoryPanel({ state, go }: PanelProps) {
   const [status, setStatus] = useState<PayoutStatusFilter | "">("");
   const [voiding, setVoiding] = useState<PayoutRow | null>(null);
-  const { data, error, loading, refetch } = useAdminFetch((signal) => listPayoutHistory(state.page, status, signal), [state.page, status]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => listPayoutHistory(state.page, status, signal), [state.page, status], { kind: "payouts", name: "payoutHistory" });
   const finish = useAdminMutation(finishPayout);
   const [finishing, setFinishing] = useState<string | null>(null);
 

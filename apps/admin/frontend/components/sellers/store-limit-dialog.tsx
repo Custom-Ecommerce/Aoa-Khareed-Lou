@@ -37,7 +37,7 @@ import {
  * the audit log. A seller who already has more stores than a lowered limit keeps them and is only blocked from adding more.
  */
 export function StoreLimitDialog({ seller, onClose, onDone }: { seller: AdminSellerListItem; onClose: () => void; onDone: () => void }) {
-  const { data, error, loading, refetch } = useAdminFetch((signal) => getSellerStoreLimit(seller.id, signal), [seller.id]);
+  const { data, error, loading, refetch } = useAdminFetch((signal) => getSellerStoreLimit(seller.id, signal), [seller.id], { kind: "adminForm", name: "storeLimit" });
   const view: StoreLimitView | null = data ? data.seller : null;
 
   return (

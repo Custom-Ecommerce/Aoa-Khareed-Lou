@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, LifeBuoy, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,9 @@ import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { usePlatformName } from "@/components/shared/PlatformName";
 import { formatDateTime } from "@/lib/format";
-import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
-import { TICKET_STATUS_LIST, fetchTickets, ticketStatusLabel, type SupportList, type TicketItem } from "@/lib/support";
+import { TICKET_STATUS_LIST, isTicket, readList, ticketListUrl, ticketStatusLabel, type SupportList, type TicketItem } from "@/lib/support";
 
 /**
  * Sprint 7 (S7-B4): the seller's own support tickets, most recently active first.
@@ -23,27 +23,16 @@ import { TICKET_STATUS_LIST, fetchTickets, ticketStatusLabel, type SupportList, 
  * thread, with who wrote last and when. The platform's name is the live one from the brand module.
  */
 export default function SupportPage() {
-  const storeFetch = useStoreFetch();
   const href = useStoreHref();
   const platformName = usePlatformName();
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [list, setList] = useState<SupportList<TicketItem> | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const result = await fetchTickets(storeFetch, status, page);
-    if (result.ok) {
-      setList(result.value);
-      setError(null);
-    } else {
-      setError(result.failure.message);
-    }
-  }, [storeFetch, status, page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // A plain list: read again when the tab gets the focus.
+  const query = useStoreQuery<unknown>("tickets", ticketListUrl(status, page), { refreshOnFocus: true });
+  const list: SupportList<TicketItem> | null = query.data === null ? null : readList(query.data, isTicket);
+  const error = query.error ?? (query.data !== null && list === null ? "Could not load your tickets." : null);
+  const load = () => query.refetch();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
