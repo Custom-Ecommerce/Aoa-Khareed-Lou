@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createLevelCheck, LEVEL_CHECK_GAP_MS } from '../lib/level-check';
 
 // S12-B5: the whole admin console reads through the shared cache layer. Which kind each screen names, where the tab-focus refresh is on,
 // that money screens are strict, that forms are read fresh, and that every write drops the cache.
@@ -165,7 +166,42 @@ test('a refused read re-reads who the operator is: the cache is cleared and the 
   const hook = read('lib/hooks/use-admin-fetch.ts');
   assert.match(hook, /query\.error\.status === 403/);
   assert.match(hook, /client\.clear\(\);\s*router\.refresh\(\);/);
-  assert.match(hook, /< 30_000/);
+  assert.match(hook, /const checkLevel = createLevelCheck\(\);/);
+  assert.equal(LEVEL_CHECK_GAP_MS, 30_000);
+});
+
+test('a refusal inside the 30 s is not forgotten: one check runs when they end, and a page refused for good does not loop (S12-B8, gate V-05)', () => {
+  let clock = 1_000_000;
+  const timers: Array<{ at: number; run: () => void }> = [];
+  const pass = (ms: number) => {
+    clock += ms;
+    for (const due of timers.filter((t) => t.at <= clock)) {
+      timers.splice(timers.indexOf(due), 1);
+      due.run();
+    }
+  };
+  const ran: string[] = [];
+  const refused = createLevelCheck(30_000, () => clock, (run, ms) => timers.push({ at: clock + ms, run }));
+  refused(() => ran.push('first'));
+  assert.deepEqual(ran, ['first'], 'at once');
+  pass(5_000);
+  refused(() => ran.push('second'));
+  refused(() => ran.push('third'));
+  assert.deepEqual(ran, ['first'], 'not twice in 30 s');
+  assert.equal(timers.length, 1, 'one timer, however many reads were refused');
+  pass(24_999);
+  assert.equal(ran.length, 1);
+  pass(1);
+  assert.deepEqual(ran, ['first', 'third'], 'when the 30 s are over, with the newest screen\'s cache');
+  pass(120_000);
+  assert.deepEqual(ran, ['first', 'third'], 'nothing more by itself');
+  refused(() => ran.push('later'));
+  assert.deepEqual(ran, ['first', 'third', 'later']);
+  refused(() => ran.push('echo'), { wait: false });
+  assert.equal(timers.length, 0, 'the same screen refused again right after its check: not queued');
+  pass(30_000);
+  refused(() => ran.push('try again'), { wait: false });
+  assert.deepEqual(ran, ['first', 'third', 'later', 'try again'], 'after the 30 s the same screen may ask again');
 });
 
 test('nothing in a cache key can hold a secret: keys are built by the one factory and hashed', () => {

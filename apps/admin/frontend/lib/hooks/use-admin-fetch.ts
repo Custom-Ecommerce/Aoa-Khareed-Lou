@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { QueryKind } from "@markaz/web-query";
 import { useQueryClient, useScopedQuery } from "@markaz/web-query/react";
 import { ApiError } from "@/lib/api/client";
+import { createLevelCheck } from "@/lib/level-check";
 
 export interface AdminFetchState<T> {
   data: T | null;
@@ -22,8 +23,8 @@ export function redirectIfExpired(error: unknown): boolean {
   return false;
 }
 
-/** When the console last re-read who the operator is after a refused answer (at most once in 30 seconds, so a page that is refused for good cannot loop). */
-let lastLevelCheck = 0;
+/** One for the whole console: at most one re-read of the operator per 30 seconds (lib/level-check.ts). */
+const checkLevel = createLevelCheck();
 
 /**
  * Loads data and tracks loading and error. The previous data stays on screen while the next page loads, a stale
@@ -47,12 +48,24 @@ export function useAdminFetch<T>(
 
   // A refused read can mean the operator's level was changed by someone else since this page was drawn. The cache is a view of what the
   // old level could see, so it is cleared and the layout reads the session again (new level, new capabilities, new cache).
+  // Clearing makes an open screen read again; if that is refused too, the level has not changed: `asked` keeps that echo from queueing the next check.
+  const asked = useRef(false);
+  const answered = !query.fetching && query.error === null && query.data !== null;
   useEffect(() => {
-    if (!refused || Date.now() - lastLevelCheck < 30_000) return;
-    lastLevelCheck = Date.now();
-    client.clear();
-    router.refresh();
-  }, [refused, query.errorUpdatedAt, client, router]);
+    if (answered) asked.current = false;
+    if (!refused) return;
+    // What no screen is showing goes at once, also when the check itself has to wait.
+    client.removeQueries({ type: "inactive" });
+    const wait = !asked.current;
+    asked.current = true;
+    checkLevel(
+      () => {
+        client.clear();
+        router.refresh();
+      },
+      { wait },
+    );
+  }, [refused, answered, query.errorUpdatedAt, client, router]);
 
   useEffect(() => {
     if (query.error) redirectIfExpired(query.error);
