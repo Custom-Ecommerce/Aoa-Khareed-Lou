@@ -1,0 +1,41 @@
+Read sprint-12-prompts/00_CONTEXT.txt completely, then carry out this batch.
+
+First tell me in one sentence what you are about to do. Then create the branch sprint-12-caching from the current main
+(run git log --oneline -5 and git status --short first; stop if main does not contain the Sprint 15 clean-up merge, PR #9).
+
+BATCH S12-B1: MEASURE AND DESIGN. This batch is READ-ONLY for source code: change no application file, add no dependency.
+The only files you write are in sprint-12-prompts/reports/ (and small throwaway measuring scripts under the scratch folder, not in the repo).
+Local commits only, never push.
+
+Part A - How data is fetched today (the map)
+1. Seller portal: list every page and every shared hook that fetches data. For each page: the endpoints it calls, whether the calls are parallel or a waterfall,
+   whether the same endpoint is called more than once per page view or again on every navigation, and whether it uses the home-made dashboard-data-context cache.
+2. Admin console: the same table.
+3. Storefront: the same table for the pages in the ten-page list plus cart and checkout, with the tag and revalidate time of every fetch (find them with grep for tags and revalidate).
+4. Count: how many files use useDashboardFetch, useStoreFetch, useDashboardData, raw fetch( and useEffect for data. Say which patterns need which kind of migration.
+
+Part B - Mutations and invalidation (the dangerous part)
+5. List every mutation in the seller portal and admin console (POST, PUT, PATCH, DELETE calls) and, for each, which lists, details and totals it changes. This becomes the invalidation table.
+6. Storefront purge gap list: list EVERY seller-backend write route that changes something the storefront shows (product create, edit, delete, price, stock, order placement reducing stock,
+   category, settings, theme config, Online store content, fonts, reviews, domain or slug change, plan change, platform banner, site content). For each: does it call the revalidate purge today, and with which tags?
+   Mark the routes that have no purge. Do not fix them in this batch.
+7. Money and stock safety: find every place a cached page could show a price or stock number that is then used to place an order. Confirm that the order endpoint re-reads price and stock on the server
+   (it should, from Sprint 3). Say plainly if it does not.
+
+Part C - Baseline numbers for the ten pages
+8. Use the production build, the throwaway database mongo-verify and the example stores. Start servers only through dev-throwaway.mjs, one set at a time (portal and admin: their backend + frontend; storefront: seller backend + storefront).
+   Seed through the project's existing example-store scripts if the database is empty.
+9. For each of the ten pages, three runs, report the median of: number of network requests, number of repeated or sequential (waterfall) API calls, TTFB of the document, total transfer size, and time until the main content is visible.
+   Write down the exact method so B7 can repeat it identically.
+
+Part D - The design (write it, do not build it)
+10. Propose the shared web query module: where it lives (a new small package or inside packages/platform-kit - give the reason), the QueryClient defaults, the retry rule (reuse the mobile shouldRetry idea),
+    the key factory shape, the stale-time table by data kind, the invalidation helpers, the sign-out / store-switch clear, the SessionContext shape (user, store, role), and how the existing useDashboardFetch and
+    useStoreFetch keep their public interface while using the Query client inside.
+11. Say how server-rendered pages and client pages will work together in Next 15 / React 19 (hydration, no double fetch) and what you will do to keep CO-222 from getting worse.
+12. Storefront design: the tag list per store, per product, per category, per theme config, per settings; which write route purges which tags; how the 60 second worst-case is reached; headers and CDN rules for public pages
+    and images (custom-host aware); what checkout and the order endpoint do so that a sold-out product cannot be bought from a cached page.
+13. Risk list and an honest point estimate for the whole sprint (the tracker says 20 points; say if it is more).
+
+Output: sprint-12-prompts/reports/S12-B1_REPORT.md with the tables, the numbers, the design and the risk list. Commit the report locally. Add one line to sprint-12-prompts/PROGRESS.txt.
+STOP after the report. Do not start B2. Tell me in the final message: the three biggest findings, the purge gap count, the point estimate, and any decision you need from me.
