@@ -3,6 +3,7 @@ export * from './types';
 export * from './errors';
 export * from './templates';
 export * from './providers/log';
+export * from './providers/file-outbox';
 export * from './providers/resend';
 export * from './providers/smtp';
 export * from './providers/select';
