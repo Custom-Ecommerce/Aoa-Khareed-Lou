@@ -18,7 +18,7 @@ All of these are screenshots of AoaKhareedLou's own product, taken from the exam
 
 `<look>` is one of the six looks above: 42 portal files, 20 to 70 KB each, about 1.9 MB in all; a visitor downloads only the ones of the page's own look.
 
-The phase 5D originals are in `sprint-15-prompts/assets/example-stores/shots` and the 2026-12-15 portal shots in `sprint-15-prompts/shots/p7b/portal` (both local, not in git). The conversion ran in a local headless browser (`sprint-15-prompts/tools/to-webp.mjs`).
+The phase 5D originals are in `docs/project/sprints/sprint-15/assets/example-stores/shots` and the 2026-12-15 portal shots in `docs/project/sprints/sprint-15/shots/p7b/portal` (both local, not in git). The conversion ran in a local headless browser (`scripts/dev/to-webp.mjs`).
 
 ## The film (`public/website/film/`)
 

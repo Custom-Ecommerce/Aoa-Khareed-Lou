@@ -11,7 +11,7 @@ Status: **approved at gate 1** (2026-11-29, answers in section 10); built in the
   Noor's shops), `prestige-theme-couture` (visible menu and mega menu), with a glance at `-vogue` and `-signature`. Edge through Playwright at 1280, 768 and 375.
 - Nothing blocked us. The demos' newsletter popup and privacy banner were hidden with a style in our own browser (nothing accepted); one ring was added to
   the demo cart to see the drawer. No account, no purchase.
-- Screenshots and measured values: `sprint-11-prompts/reports/prestige-refs/` (local, ignored by git). They show Maestrooo's and Shopify's demo content:
+- Screenshots and measured values: `docs/project/sprints/sprint-11/reports/prestige-refs/` (local, ignored by git). They show Maestrooo's and Shopify's demo content:
   reference only.
 - We copy layout, structure, proportions and behaviour only. No Liquid, CSS or JS, no photos, text, logos or icons, and none of the demos' fonts (Red Rose,
   Geist, Jost, Poppins, GT Standard) or colours.
@@ -94,7 +94,7 @@ Everything else is deliberately plain: no coloured blocks, no rounded cards, no 
 Seven accents plus `default` (zari), in [accents.json](accents.json). They are deliberately muted so any of them still reads as one calm colour.
 
 Checked with the Theme Standard checker (`themeTokenProblems` on these two files): **no problems**. Pairs the checker does not know were computed too.
-Sample of palette and font pairs: `sprint-11-prompts/reports/noor-palette-sample.png` (local).
+Sample of palette and font pairs: `docs/project/sprints/sprint-11/reports/noor-palette-sample.png` (local).
 
 | Pair (minimum) | Light | Dark |
 | --- | --- | --- |

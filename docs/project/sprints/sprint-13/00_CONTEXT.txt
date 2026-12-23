@@ -1,3 +1,4 @@
+Moved to docs/project/sprints/sprint-13; tools are now in scripts/dev/.
 SPRINT 13 - CODE QUALITY AND REFACTORING (EP-37)  -  CONTEXT FILE
 Read this file completely before every batch of this sprint.
 

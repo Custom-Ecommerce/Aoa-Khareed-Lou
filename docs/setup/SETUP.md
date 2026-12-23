@@ -1,7 +1,7 @@
 # AoaKhareedLou setup and deploy
 
-A pnpm + turbo monorepo: five deployed Next.js apps, shared packages and four storefront themes. How the parts fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Every route: [docs/ROUTE_MAP.md](docs/ROUTE_MAP.md). Who may do what: [docs/CAPABILITY_MAP.md](docs/CAPABILITY_MAP.md).
+A pnpm + turbo monorepo: five deployed Next.js apps, shared packages and four storefront themes. How the parts fit together: [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
+Every route: [docs/architecture/ROUTE_MAP.md](../architecture/ROUTE_MAP.md). Who may do what: [docs/architecture/CAPABILITY_MAP.md](../architecture/CAPABILITY_MAP.md).
 
 | App | Folder | Package | Port |
 | --- | --- | --- | --- |
@@ -501,7 +501,7 @@ preview links, cache purge, sync, Cloudinary uploads, email. Each example has a 
 - On a new database run `ensure-indexes` and `bootstrap-admin-data` (Step 5 commands; with `throwaway` in the name no `--i-know-this-is-real` is needed), then create an admin with `create-admin`.
 - Drop the database when you are done.
 
-On the owner's PC the apps are started through `sprint-15-prompts/tools/dev-throwaway.mjs`, which reads the database from `verify/env.txt` and
+On the owner's PC the apps are started through `scripts/dev/dev-throwaway.mjs`, which reads the database from `verify/env.txt` and
 overrides each app's `.env` (see the root README). Both folders are kept out of git, so a fresh clone uses the commands below.
 
 ## Run
@@ -543,7 +543,7 @@ dummy URL. To build without calling the backend at all, also set `STOREFRONT_REM
    `http://<store address>.localhost:3000` (for example http://demo-store.localhost:3000). A store that is not live yet shows "store unavailable"; use the
    preview link from the seller frontend, or go live there.
 5. Sign in to the admin console with the account `create-admin` made ([The first admin account](#the-first-admin-account-co-05)).
-6. With the apps running, the smoke script checks them in a few seconds: [`scripts/smoke`](scripts/smoke/README.md).
+6. With the apps running, the smoke script checks them in a few seconds: [`scripts/smoke`](../../scripts/smoke/README.md).
 
 The first request to each page of a dev server compiles it, so a page can answer "Temporarily unavailable" once; load it again.
 
@@ -666,7 +666,7 @@ Payment is by hand (bank, JazzCash, Easypaisa); no gateway is involved.
 ### Admin levels (Sprint 6, S6-B6, D-118)
 
 Every admin account has a level; the admin backend checks a capability on every route (one matrix: `packages/auth/src/admin-levels.ts`; the server
-enforces it, the console only hides what a level cannot use). Where the matrix is silent the answer is deny. The full matrix: [docs/CAPABILITY_MAP.md](docs/CAPABILITY_MAP.md).
+enforces it, the console only hides what a level cannot use). Where the matrix is silent the answer is deny. The full matrix: [docs/architecture/CAPABILITY_MAP.md](../architecture/CAPABILITY_MAP.md).
 
 | Level | May |
 | --- | --- |
@@ -780,7 +780,7 @@ rules, and the settings screen says so ("Check your own tax rules; AoaKhareedLou
   categories and media, inventory), `support` (orders view and customer notes, returns, customers, review replies, contact inbox and tickets) and `cashier` (the point of sale). **Owner-only:** the
   settings groups payments, fraud, domain and payout, go-live, billing and plan, API keys, team, earnings, payouts and commission data. The tax group is writable by the
   owner and a manager. The one matrix is `packages/auth/src/seller-capabilities.ts` (`sellerCan(role, capability)`): a missing or unknown role, and an unknown capability, are denied.
-  The full matrix and every route's capability: [docs/CAPABILITY_MAP.md](docs/CAPABILITY_MAP.md).
+  The full matrix and every route's capability: [docs/architecture/CAPABILITY_MAP.md](../architecture/CAPABILITY_MAP.md).
 - **Membership** is the `storemembers` collection (`packages/db-schemas/src/models/store-member.ts`). `ensure-indexes` builds three unique PARTIAL indexes
   ({store,user} for rows with a user, {store,email} for status invited, {tokenHash} for rows with a hash) and {user,status}.
 - **Every request reads the member row from the database** (no cache), so disabling or removing a member takes effect on their very next request.
@@ -922,7 +922,7 @@ domain that is already verified (a live shop is never switched off silently); th
 
 ## Caching: what is kept, for how long (Sprint 12, S12-B6)
 
-The settings to set and check are in [Step 6](#settings-that-make-the-cache-work-carry-over-co-53); the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The settings to set and check are in [Step 6](#settings-that-make-the-cache-work-carry-over-co-53); the architecture in [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
 
 ### The design in one page
 
@@ -936,7 +936,7 @@ The settings to set and check are in [Step 6](#settings-that-make-the-cache-work
 ### Reading the cache's state
 
 - A purge that cannot be sent is logged by the backend as a failure **without the address or the secret**; the page changes anyway within 60 seconds.
-- `.next/cache/fetch-cache` on a self-hosted storefront gets one small file per kept URL for each minute it is visited (about 4.4 KB; the numbers are in `sprint-12-prompts/reports/S12-B6_REPORT.md`), and Next never removes them. The storefront therefore cleans the folder itself (S12-B7): **every 10 minutes it deletes the entries last written more than 30 minutes ago** (their minute is over, so nothing can read them). It starts with the server, does nothing when `VERCEL` is set, never stops the server (one failure is logged once, then it tries again quietly) and touches only regular files of that folder. **`FETCH_CACHE_CLEANUP=off`** switches it off (optional; in the storefront's `.env.example`).
+- `.next/cache/fetch-cache` on a self-hosted storefront gets one small file per kept URL for each minute it is visited (about 4.4 KB; the numbers are in `docs/project/sprints/sprint-12/reports/S12-B6_REPORT.md`), and Next never removes them. The storefront therefore cleans the folder itself (S12-B7): **every 10 minutes it deletes the entries last written more than 30 minutes ago** (their minute is over, so nothing can read them). It starts with the server, does nothing when `VERCEL` is set, never stops the server (one failure is logged once, then it tries again quietly) and touches only regular files of that folder. **`FETCH_CACHE_CLEANUP=off`** switches it off (optional; in the storefront's `.env.example`).
 - The web apps' own (browser-side) query cache is memory only: it is cleared on sign-out, on a sign-in as another account (in every open tab), on a store switch and on a role change, and nothing of it is written to the browser's storage.
 
 ## Backup and retention policy (Sprint 6, EP-29)
@@ -1004,7 +1004,7 @@ no database, no `.env`, no secret and no network: its pictures are generated SVG
 
 Two Android apps built with React Native and Expo SDK 58 (TypeScript, Hermes, New Architecture): `apps/seller/mobile` and `apps/admin/mobile`.
 What they share lives in `packages/mobile-kit` (API client, sign-in session, cache, offline queue, design tokens). The API is described in
-`docs/mobile-api-v1.md`.
+`docs/api/mobile-api-v1.md`.
 
 - Node 22.13 or newer on the 22 line, or 24.3 or newer on the 24 line (Expo's tooling needs it).
 - `pnpm install` at the root installs them too. **No pnpm setting was changed** (no `node-linker`, no `.npmrc`): Expo's Metro config resolves the workspace
@@ -1037,7 +1037,7 @@ a `reason` (the console has no button for this yet).
   else works in Expo Go.
 - **Android push also needs Firebase (FCM).** Add each package id to a Firebase project, put its `google-services.json` in the app's folder and name it in
   `app.json` (`expo.android.googleServicesFile`), then upload the service account key with `npx eas-cli credentials` (Android, FCM V1). The service account key
-  is a secret: never put it in the repository. Steps: `sprint-9-prompts/reports/S9-DEVICE-CHECKLIST.txt`, items 30 to 33.
+  is a secret: never put it in the repository. Steps: `docs/project/sprints/sprint-9/reports/S9-DEVICE-CHECKLIST.txt`, items 30 to 33.
 - The app's own icon, name and package id appear only in a build, not in Expo Go.
 
 ### Checks
@@ -1053,7 +1053,7 @@ The same filters take `lint` and `test` (jest). `pnpm --filter @markaz/seller-mo
 
 Screens opened before can be read without a network. Three changes can be made offline and wait on the phone: an order status, an order note and a stock
 count (Settings, "Pending changes"). They are sent once, in order, when the network returns; if the record changed meanwhile the seller chooses which value
-wins. Everything else says it needs the network. Speed and release checks: `docs/mobile-performance.md`.
+wins. Everything else says it needs the network. Speed and release checks: `docs/api/mobile-performance.md`.
 
 ### Release builds and the signing key (owner steps)
 

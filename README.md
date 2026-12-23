@@ -2,7 +2,7 @@
 
 A multi-tenant online-store platform for sellers in Pakistan: a seller signs up, builds a store, takes orders (cash on delivery, card, point of sale) and is billed by plan. The platform owner runs it from an admin console. A pnpm + turbo monorepo on Node 22 or newer with pnpm 9. The npm scope is still `@markaz/*`.
 
-Deploy step by step, environment variables and runbooks: [SETUP.md](SETUP.md). How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); every route: [docs/ROUTE_MAP.md](docs/ROUTE_MAP.md); who may do what: [docs/CAPABILITY_MAP.md](docs/CAPABILITY_MAP.md). Documents: [docs/](docs/README.md).
+Deploy step by step, environment variables and runbooks: [SETUP.md](docs/setup/SETUP.md). How it fits together: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md); every route: [docs/architecture/ROUTE_MAP.md](docs/architecture/ROUTE_MAP.md); who may do what: [docs/architecture/CAPABILITY_MAP.md](docs/architecture/CAPABILITY_MAP.md). Documents: [docs/](docs/README.md).
 
 ## Apps
 
@@ -42,23 +42,23 @@ The mobile API is off unless a backend has `MOBILE_API_ENABLED=true`.
 
 ## Run locally on a throwaway database
 
-Use only `sprint-15-prompts/tools/dev-throwaway.mjs`. It reads the database address from `verify/env.txt`, refuses anything that is not a local database with `throwaway` in its name, and overrides each app's own `.env` so real mail, Stripe and database settings are not used. Both folders are kept out of git, so a fresh clone does not have them, and the script holds this PC's repository path.
+Use only `scripts/dev/dev-throwaway.mjs`. It reads the database address from `verify/env.txt`, refuses anything that is not a local database with `throwaway` in its name, and overrides each app's own `.env` so real mail, Stripe and database settings are not used. Both folders are kept out of git, so a fresh clone does not have them, and the script holds this PC's repository path.
 
 One app per terminal (`dev` is the default; `build` and `start` also work):
 
 ```bash
-node sprint-15-prompts/tools/dev-throwaway.mjs seller-backend
-node sprint-15-prompts/tools/dev-throwaway.mjs seller-portal
-node sprint-15-prompts/tools/dev-throwaway.mjs storefront
-node sprint-15-prompts/tools/dev-throwaway.mjs admin-backend
-node sprint-15-prompts/tools/dev-throwaway.mjs admin-frontend
+node scripts/dev/dev-throwaway.mjs seller-backend
+node scripts/dev/dev-throwaway.mjs seller-portal
+node scripts/dev/dev-throwaway.mjs storefront
+node scripts/dev/dev-throwaway.mjs admin-backend
+node scripts/dev/dev-throwaway.mjs admin-frontend
 ```
 
 A test admin, and any other script with the same environment:
 
 ```bash
-node sprint-15-prompts/tools/dev-throwaway.mjs make-admin
-node sprint-15-prompts/tools/dev-throwaway.mjs run . pnpm ensure:indexes
+node scripts/dev/dev-throwaway.mjs make-admin
+node scripts/dev/dev-throwaway.mjs run . pnpm ensure:indexes
 ```
 
 The PC has 8 GB: run only the servers you need.
@@ -78,7 +78,7 @@ pnpm check:page-wrappers
 pnpm check:motion
 ```
 
-Builds on this PC go through the same script, one app at a time (`node sprint-15-prompts/tools/dev-throwaway.mjs <app> build`); the storefront build needs the seller backend running. The Theme Lab builds with `pnpm --filter @markaz/theme-lab build`. CI builds with placeholder values.
+Builds on this PC go through the same script, one app at a time (`node scripts/dev/dev-throwaway.mjs <app> build`); the storefront build needs the seller backend running. The Theme Lab builds with `pnpm --filter @markaz/theme-lab build`. CI builds with placeholder values.
 
 Tests use stubbed models and need no database. The storefront also has `check:flat`, `check:classes` and `check:contrast` of its own (`pnpm --filter @markaz/storefront check:flat`). CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main`.
 

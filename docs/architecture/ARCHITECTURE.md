@@ -1,7 +1,7 @@
 # Architecture overview
 
 AoaKhareedLou is "Shopify for Pakistan": a seller signs up, builds a store and takes orders; shoppers are the seller's customers. The platform owner runs it from an admin console.
-This page is the map. How to deploy it: [../SETUP.md](../SETUP.md). Every route: [ROUTE_MAP.md](ROUTE_MAP.md). Who may do what: [CAPABILITY_MAP.md](CAPABILITY_MAP.md).
+This page is the map. How to deploy it: [../setup/SETUP.md](../setup/SETUP.md). Every route: [ROUTE_MAP.md](ROUTE_MAP.md). Who may do what: [CAPABILITY_MAP.md](CAPABILITY_MAP.md).
 
 A pnpm 9 + turbo monorepo on Node 22 or newer: Next.js 15.5, React 19, Tailwind v4, Mongoose 8, zod 4. The npm scope is `@markaz/*` (an internal name, not the brand).
 
@@ -93,10 +93,10 @@ Money and stock never depend on a cache: the order is priced from the live catal
 | Storefront, seller portal (with POS), seller backend, admin backend, admin console | The two Android apps `apps/seller/mobile`, `apps/admin/mobile` and `packages/mobile-kit` |
 | Cash on delivery | The mobile API: `/api/mobile/v1/*` (seller backend) and `/api/admin/mobile/v1/*` (admin backend). Every route answers 404 unless `MOBILE_API_ENABLED=true` (default off) |
 | Manual subscription payments (bank, JazzCash, Easypaisa) confirmed by an admin | Card checkout for shoppers (Stripe, behind `CARD_CHECKOUT_ENABLED`, default off) and payment gateways |
-| The public read-only API v1 for store owners' tools (`/api/v1`, [api-v1.md](api-v1.md)) | Stripe subscriptions (behind `SUBSCRIPTION_STRIPE_ENABLED`, default off) |
+| The public read-only API v1 for store owners' tools (`/api/v1`, [api-v1.md](../api/api-v1.md)) | Stripe subscriptions (behind `SUBSCRIPTION_STRIPE_ENABLED`, default off) |
 | The Theme Lab (local tool, never deployed) | iOS (not started) |
 
-The mobile documents ([mobile-api-v1.md](mobile-api-v1.md), [mobile-performance.md](mobile-performance.md), SETUP "Mobile apps") describe V2. V2 code is kept working (its type checks and tests run in CI) but is not refactored in V1 sprints.
+The mobile documents ([mobile-api-v1.md](../api/mobile-api-v1.md), [mobile-performance.md](../api/mobile-performance.md), SETUP "Mobile apps") describe V2. V2 code is kept working (its type checks and tests run in CI) but is not refactored in V1 sprints.
 
 ## Checks that keep the shape
 

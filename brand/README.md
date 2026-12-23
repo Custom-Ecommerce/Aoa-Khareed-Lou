@@ -12,7 +12,7 @@ The logo is ONE mark: the letter A built as a shop doorway (an arched opening un
 | `og-source.svg` | The share card (1200 x 630): the mark, large, on paper. No words, no claims. |
 | `colours.json` | The claude accent values used in the stand-alone files. |
 
-Files the website serves (made from the SVGs by `sprint-15-prompts/tools/brand-raster.mjs`, headless Edge): `apps/storefront/public/brand/` has `favicon.svg`, `logo-mark.svg`, `logo-mark-mono.svg`, `icon-16/32/48/192/512.png`, `apple-touch-icon.png`, `og-image.png`; `apps/storefront/public/favicon.ico` has 16, 32 and 48 px.
+Files the website serves (made from the SVGs by `scripts/dev/brand-raster.mjs`, headless Edge): `apps/storefront/public/brand/` has `favicon.svg`, `logo-mark.svg`, `logo-mark-mono.svg`, `icon-16/32/48/192/512.png`, `apple-touch-icon.png`, `og-image.png`; `apps/storefront/public/favicon.ico` has 16, 32 and 48 px.
 
 ## Inside the website
 
@@ -27,6 +27,6 @@ The header shows ONLY the mark (its accessible name is "<platform name> home"); 
    ```
    node brand/build-brand.mjs
    copy brand\favicon.svg, logo-mark.svg, logo-mark-mono.svg to apps\storefront\public\brand\
-   node sprint-15-prompts/tools/brand-raster.mjs      (needs headless Edge on port 9333)
+   node scripts/dev/brand-raster.mjs      (needs headless Edge on port 9333)
    ```
 3. A full-colour logo with its own colours does not need the tile: replace the `<LogoMark>` in `components/shared/brand-mark.tsx` with an `<Image>` of the file, or use option 1.

@@ -11,4 +11,4 @@ pnpm --filter @markaz/theme-lab test
 pnpm --filter @markaz/theme-lab screenshots
 ```
 
-`screenshots` needs the lab running and Playwright's browser installed. More: [SETUP.md](../../SETUP.md), section "Theme Lab".
+`screenshots` needs the lab running and Playwright's browser installed. More: [SETUP.md](../../docs/setup/SETUP.md), section "Theme Lab".

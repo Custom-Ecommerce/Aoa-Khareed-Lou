@@ -9,7 +9,7 @@ Status: **approved at gate 1** (2026-11-29, answers in section 9); built in the 
 
 - Looked at: `themes.shopify.com/themes/impulse` and its demo `impulse-theme-fashion.myshopify.com` on 2026-11-29 at 1280, 768 and 375. The presets Dune,
   Terrain and Apothecary (`-apparel`, `-sports`, `-jewelry`) were checked for the header, quick view and a sticky add to cart. Nothing was blocked.
-- Screenshots: `sprint-11-prompts/reports/impulse-refs/` (local, ignored by git). They show Archetype's and Shopify's demo content: reference only.
+- Screenshots: `docs/project/sprints/sprint-11/reports/impulse-refs/` (local, ignored by git). They show Archetype's and Shopify's demo content: reference only.
 - We copy layout, structure, proportions and behaviour only. No Liquid, CSS or JS, no photos, text, logos or icons, and not the demo's fonts (Host Grotesk,
   Fustat).
 
