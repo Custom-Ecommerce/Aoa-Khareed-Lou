@@ -106,7 +106,7 @@ export default async function StoresPortalPage() {
         <>
         {!limits.canCreate ? (
           <p className="mb-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-            You are using all {limits.max} store{limits.max === 1 ? "" : "s"} your plan allows. To add another, move a store to a bigger plan from its Billing page.
+            You are using {limits.max === 1 ? "the only store your plan allows" : `all ${limits.max} stores your plan allows`}. To add another, move a store to a bigger plan from its Billing page.
           </p>
         ) : null}
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
