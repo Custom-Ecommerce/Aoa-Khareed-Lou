@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { nextAfterAuth } from "@/lib/invite-view";
+import { loginFormProblem } from "@/lib/login-form";
 import { tooManyAttemptsMessage } from "@/lib/retry-after";
 
 /**
@@ -33,6 +34,11 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const problem = loginFormProblem({ email, password });
+    if (problem !== null) {
+      setErrorMessage(problem);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     try {
