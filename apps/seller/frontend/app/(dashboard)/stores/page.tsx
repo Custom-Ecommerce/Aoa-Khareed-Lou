@@ -14,12 +14,13 @@ import { Surface } from "@/components/shared/Surface";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { VerifyEmailBanner } from "@/components/dashboard/VerifyEmailBanner";
 import { WorkspaceShell } from "@/components/dashboard/WorkspaceShell";
 import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
-import { getWorkspace } from "@/lib/dashboard-auth";
-import { memberRoleLabel } from "@/lib/role-access";
+import { getDashboardUser, getWorkspace } from "@/lib/dashboard-auth";
+import { memberRoleLabel, showsVerifyEmailBanner } from "@/lib/role-access";
 import { storeBasePath } from "@/lib/store-routes";
-import type { Workspace, WorkspaceStore } from "@/lib/types/dashboard";
+import type { DashboardUser, Workspace, WorkspaceStore } from "@/lib/types/dashboard";
 
 export const metadata: Metadata = { title: "Your stores" };
 
@@ -66,16 +67,23 @@ export default async function StoresPortalPage() {
   const token = cookieStore.get("markaz-session")?.value;
 
   let workspace: Workspace;
+  let account: DashboardUser | null;
   try {
     workspace = await getWorkspace(token);
+    account = await getDashboardUser(token); // the same read as the layout above (React cache)
   } catch (err) {
     return authFailureView(err);
   }
 
   const { user, stores, limits } = workspace;
 
+  // A new seller, or an owner; a staff member of someone else's store has nothing to verify here.
+  const asksToVerify = stores.length === 0 ? account?.emailVerified === false : stores.some((store) => showsVerifyEmailBanner(store.role, account?.emailVerified));
+
   return (
     <WorkspaceShell user={user}>
+      {/* BUG-S16-006: the first screen after sign-up asks for it, not only the pages inside a store. */}
+      {asksToVerify ? <VerifyEmailBanner email={user.email} /> : null}
       <PageHeader
         title="Your stores"
         description={
