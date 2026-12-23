@@ -82,9 +82,7 @@ function CartCategoryCarousel({
   );
 }
 
-export function CartDrawer(props: CartDrawerProps) {
-  const customData = props.data;
-
+export function CartDrawer(_props: CartDrawerProps) {
   const {
     cartItems,
     cartCount,

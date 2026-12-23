@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { authenticate } from '@/lib/auth';
 import { readAccountBody } from '@/lib/account-support';
 import { returnListQuerySchema, RETURN_STATUSES } from '@/lib/contracts';
-import { handleRouteError, HttpError } from '@/lib/http';
+import { handleRouteError } from '@/lib/http';
 import { oid } from '@/lib/ledger-aggregates';
 import { loadOwnedStore, requireSellerActor } from '@/lib/owned-store';
 import { json } from '@/lib/return-routes';

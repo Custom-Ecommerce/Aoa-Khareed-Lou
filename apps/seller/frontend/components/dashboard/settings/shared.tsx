@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
-import { useActiveStoreId } from "@/lib/dashboard-context";
 import type { StoreSettings } from "@markaz/contracts/store-settings";
 
 /** What a tab gets from the page: the saved settings, a way to save one PATCH body, and a way to say it has unsaved edits. */

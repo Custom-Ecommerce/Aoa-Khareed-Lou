@@ -1,4 +1,3 @@
-import React from "react";
 import { CategoryCard } from "../category/CategoryCard";
 import type { AllCollectionsGridProps } from "../../types";
 

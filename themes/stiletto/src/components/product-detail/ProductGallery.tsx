@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, MouseEvent } from "react";
+import { useEffect, useState, useRef, MouseEvent } from "react";
 import Image from "next/image";
 import { ZoomIn, X } from "lucide-react";
 import { PLACEHOLDER_IMAGE } from "../../adapters/images";

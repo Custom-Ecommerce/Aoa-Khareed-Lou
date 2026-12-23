@@ -12,7 +12,6 @@ interface SingleCollectionProductGridProps {
 export function SingleCollectionProductGrid({
   products,
   otherCategories = [],
-  currentCategoryTitle,
 }: SingleCollectionProductGridProps) {
   return (
     <div data-source="dynamic" data-source-note="Products of this category come from the store." data-section="collection-grid" className="w-full">

@@ -26,7 +26,6 @@ import { Thumb } from "@/components/dashboard/shared/Thumb";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
-import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import {
   AlertDialog,
   AlertDialogAction,

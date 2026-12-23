@@ -246,8 +246,6 @@ export default function DashboardDiscountsPage() {
     },
   ];
 
-  const pageError = active.error || archived.error || actionError;
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Discounts" description="Codes shoppers type at checkout. Turn one off any time; past orders keep the discount they got.">

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { storeHref } from "@/lib/store-routes";
 import { formatDate, formatRs as money } from "@/lib/format";
-import { CHANNEL_LABEL, STATUS_TABS, ordersApiUrl, ordersHref, ordersQuery, type OrderFilters } from "@/lib/order-list-url";
+import { STATUS_TABS, ordersApiUrl, ordersHref, ordersQuery, type OrderFilters } from "@/lib/order-list-url";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 
 import { Button } from "@/components/ui/button";

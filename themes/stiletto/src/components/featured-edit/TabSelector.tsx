@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import type { FeaturedEditTab } from "../../types";
 
 export interface TabSelectorProps {

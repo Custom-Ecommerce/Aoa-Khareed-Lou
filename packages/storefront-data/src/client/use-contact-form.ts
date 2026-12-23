@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { contactFailure, emptyContactForm, toContactInput, validateContactForm } from "../domain/contact";
+import { contactFailure, toContactInput, validateContactForm } from "../domain/contact";
 import type { ContactFieldErrors, ContactFormValues } from "../domain/contact";
 import { TransportUnavailableError } from "../transport/errors";
 import { useOrderTransport } from "./context";

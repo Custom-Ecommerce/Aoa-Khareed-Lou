@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import { storeFontSampleCss } from "@markaz/contracts/store-fonts";
 import { Field } from "@/components/dashboard/settings/shared";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";

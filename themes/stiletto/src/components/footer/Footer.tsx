@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { Facebook, Instagram, Twitter, MoveUpRight } from "lucide-react";
 import { Button } from "../../shared/components/primitives/button";

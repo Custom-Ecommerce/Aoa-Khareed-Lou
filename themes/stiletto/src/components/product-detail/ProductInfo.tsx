@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { initialSelection, toVariantSelectionVM, toggleOption } from "@markaz/storefront-data";
 import type { ProductDetailVM, SelectableValue, VariantBlock } from "@markaz/storefront-data";

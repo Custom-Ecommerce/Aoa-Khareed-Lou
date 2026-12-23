@@ -1,8 +1,7 @@
 "use client";
 
-import React, { type RefObject } from "react";
+import { type RefObject } from "react";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ProductCard } from "../../shared/components/product/ProductCard";
 import type { NormalizedProduct } from "../../types";
 
@@ -13,7 +12,7 @@ export interface ProductCarouselProps {
   onScroll: (direction: "left" | "right") => void;
 }
 
-export function ProductCarousel({ products, activeTabIndex, scrollRef, onScroll }: ProductCarouselProps) {
+export function ProductCarousel({ products, activeTabIndex, scrollRef }: ProductCarouselProps) {
   return (
     <div className="relative w-full">
       {/* Buttons remain same */}

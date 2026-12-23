@@ -7,7 +7,7 @@ import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { HttpError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { transitionOrder } from '@/lib/order-transition';
-import { handleOrderError, OrderRequestError, readOrderBody, toDashboardOrderDetail } from '@/lib/orders';
+import { handleOrderError, readOrderBody, toDashboardOrderDetail } from '@/lib/orders';
 import { assertCan, ORDER_ACTIONS } from '@/lib/services';
 
 export const runtime = 'nodejs';

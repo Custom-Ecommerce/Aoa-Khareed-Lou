@@ -1,4 +1,3 @@
-import React from "react";
 import { BannerPanel } from "./BannerPanel";
 import { ProductCarousel } from "./ProductCarousel";
 import type { ProductShowcaseProps } from "../../types";

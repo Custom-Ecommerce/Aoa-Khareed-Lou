@@ -1,4 +1,3 @@
-import React from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "../../shared/components/primitives/sheet";

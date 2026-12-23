@@ -31,15 +31,6 @@ interface ActiveStoreRow {
   paymentSettings?: unknown;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-}
-
-/** Whole rupees (D-004): a store's settings are not validated yet, so a decimal is rounded where it is read. */
-function amount(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
-}
-
 /**
  * Same defaults as the store DTO: cash on delivery is on unless turned off. Card (Sprint 4 EP-04.US03, D-094) is offered
  * only when the platform's Stripe keys exist AND the store has not switched card off (a store that never saved the

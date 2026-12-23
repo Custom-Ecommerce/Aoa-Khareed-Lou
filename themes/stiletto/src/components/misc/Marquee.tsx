@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { motion } from "framer-motion";
 import { marqueeLoop } from "../../shared/lib/animations";
 import type { MarqueeProps } from "../../types";

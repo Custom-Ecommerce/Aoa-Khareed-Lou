@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { Star, MessageSquarePlus, CheckCircle2, Calendar } from "lucide-react";
 import { useProductReviews } from "@markaz/storefront-data/client";

@@ -177,7 +177,6 @@ function ReviewCard({ review, onChanged }: { review: SellerReview; onChanged: ()
 }
 
 export default function DashboardReviewsPage() {
-  const storeFetch = useStoreFetch();
   const [filter, setFilter] = useState<Filter>("all");
 
   // Reply forms on the cards: no refresh on tab focus. A reply is saved, then the list is read again.
