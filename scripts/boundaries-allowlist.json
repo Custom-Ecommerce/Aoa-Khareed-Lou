@@ -1,0 +1,25 @@
+{
+  "_comment": "S13-B5: the reviewed exceptions of scripts/check-boundaries.mjs. Each entry lets ONE file import files under ONE folder of another workspace by a relative path. An entry that no longer matches any import fails the guard (stale), so the list can only shrink. New code may not be added here without the owner's review.",
+  "entries": [
+    { "file": "apps/seller/frontend/lib/role-access.ts", "target": "packages/auth/src/seller-capabilities", "reason": "S8-B4 (D-118): the portal reads the one seller capability matrix (a pure file with no imports) from packages/auth by path through experimental.externalDir; @markaz/auth is server code and is deliberately not a dependency of the portal." },
+    { "file": "apps/seller/frontend/test/role-access.test.ts", "target": "packages/auth/src/seller-capabilities", "reason": "Test of role-access.ts; reads the same capability matrix (see the role-access.ts entry)." },
+    { "file": "apps/seller/frontend/test/role-menu.test.ts", "target": "packages/auth/src/seller-capabilities", "reason": "Test of the role menu; reads the same capability matrix (see the role-access.ts entry)." },
+    { "file": "apps/seller/frontend/test/concept-whatsapp.test.ts", "target": "apps/storefront/components/website/kit", "reason": "Test only: the storefront has no unit-test runner, so its website kit is pinned from the seller portal's tests." },
+    { "file": "apps/seller/backend/test/font-boot.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its theme boot script is pinned here." },
+    { "file": "apps/seller/backend/test/motion-boot.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its theme boot script is pinned here." },
+    { "file": "apps/seller/backend/test/marketing-payments.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its marketing payment and site-content libs are pinned here." },
+    { "file": "apps/seller/backend/test/marketing-plans-view.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its plan view is pinned here." },
+    { "file": "apps/seller/backend/test/marketing-redesign.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its marketing libs are pinned here." },
+    { "file": "apps/seller/backend/test/marketing-redesign.test.ts", "target": "apps/storefront/content/marketing", "reason": "Test only: the storefront has no unit-test runner; its marketing content is pinned here." },
+    { "file": "apps/seller/backend/test/marketing-redesign.test.ts", "target": "packages/storefront-data/src/domain/platform-contact", "reason": "Test only: the seller backend does not depend on @markaz/storefront-data; the contact body shared with the storefront is pinned here." },
+    { "file": "apps/seller/backend/test/site-content-storefront.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its site-content chain is pinned here." },
+    { "file": "apps/seller/backend/test/website-film.test.ts", "target": "apps/storefront/components/website/kit", "reason": "Test only: the storefront has no unit-test runner; its website kit data is pinned here." },
+    { "file": "apps/seller/backend/test/website-looks.test.ts", "target": "apps/storefront/components/website/kit", "reason": "Test only: the storefront has no unit-test runner; its website looks are pinned here." },
+    { "file": "apps/seller/backend/test/website-theme-storefront.test.ts", "target": "apps/storefront/lib", "reason": "Test only: the storefront has no unit-test runner; its platform-appearance chain is pinned here." },
+    { "file": "packages/storefront-data/test/mock-reviews.check.ts", "target": "themes/rang/src/demo", "reason": "Check only: the mock transport's reviews are compared with a theme's demo data; storefront-data does not (and must not) depend on a theme." },
+    { "file": "themes/milli/test/theme.check.ts", "target": "packages/contracts/src", "reason": "Check only: the theme does not depend on @markaz/contracts; its check compares the theme with the contract's config and tokens." },
+    { "file": "themes/noor/test/theme.check.ts", "target": "packages/contracts/src", "reason": "Check only: the theme does not depend on @markaz/contracts; its check compares the theme with the contract's config and tokens." },
+    { "file": "themes/rang/test/theme.check.ts", "target": "packages/contracts/src", "reason": "Check only: the theme does not depend on @markaz/contracts; its check compares the theme with the contract's config and tokens." },
+    { "file": "themes/stiletto/test/dark-mode.check.ts", "target": "packages/contracts/src", "reason": "Check only: the theme does not depend on @markaz/contracts; its check compares the theme with the contract's config and tokens." }
+  ]
+}
