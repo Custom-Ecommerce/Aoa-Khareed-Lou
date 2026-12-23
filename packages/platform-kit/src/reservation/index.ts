@@ -116,7 +116,8 @@ const STATIC_ENTRIES: readonly ReservedLabelEntry[] = [
     "impersonation",
     NOT_FOUND,
     [
-      "markaz", "markazify", "official", "staff", "team", "root", "postmaster",
+      // BUG-S16-003: the platform's own name (contracts/src/brand.ts, lower case) next to the old ones.
+      "aoakhareedlou", "markaz", "markazify", "official", "staff", "team", "root", "postmaster",
       "hostmaster", "webmaster", "abuse", "noreply", "no-reply",
     ],
   ),
