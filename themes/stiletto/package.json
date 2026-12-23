@@ -35,7 +35,7 @@
     "next": "^15.5.27",
     "react": "19.0.1",
     "tailwindcss": "4.3.2",
-    "typescript": "^5",
+    "typescript": "^5.9.3",
     "react-dom": "19.0.1",
     "@types/react-dom": "^19"
   }

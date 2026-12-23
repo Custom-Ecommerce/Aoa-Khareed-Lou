@@ -70,7 +70,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.6.3
+        specifier: ^5.9.3
         version: 5.9.3
 
   apps/admin/frontend:
@@ -146,7 +146,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   apps/admin/mobile:
@@ -343,7 +343,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   apps/seller/frontend:
@@ -437,7 +437,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   apps/seller/mobile:
@@ -670,7 +670,7 @@ importers:
         specifier: ^4
         version: 4.3.3
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   apps/theme-lab:
@@ -731,7 +731,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/api-compat:
@@ -743,7 +743,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/auth:
@@ -771,7 +771,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/billing:
@@ -793,7 +793,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.6.3
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/contracts:
@@ -809,7 +809,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/core:
@@ -828,7 +828,7 @@ importers:
         specifier: ^19.0.0
         version: 19.2.18
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/db-schemas:
@@ -844,13 +844,13 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/design-system:
     devDependencies:
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/design-tokens:
@@ -862,7 +862,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/mobile-kit:
@@ -990,7 +990,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.6.3
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/platform-kit:
@@ -1006,7 +1006,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/storefront-data:
@@ -1034,7 +1034,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/storefront-theme-kit:
@@ -1050,7 +1050,7 @@ importers:
         specifier: 19.0.1
         version: 19.0.1
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/sync-core:
@@ -1072,7 +1072,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.0.0
+        specifier: ^5.9.3
         version: 5.9.3
 
   packages/web-query:
@@ -1100,7 +1100,7 @@ importers:
         specifier: ^4.19.1
         version: 4.23.12
       typescript:
-        specifier: ^5.5.4
+        specifier: ^5.9.3
         version: 5.9.3
 
   themes/milli:
@@ -1149,7 +1149,7 @@ importers:
         specifier: 4.3.2
         version: 4.3.2
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   themes/noor:
@@ -1198,7 +1198,7 @@ importers:
         specifier: 4.3.2
         version: 4.3.2
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   themes/rang:
@@ -1247,7 +1247,7 @@ importers:
         specifier: 4.3.2
         version: 4.3.2
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
   themes/stiletto:
@@ -1305,7 +1305,7 @@ importers:
         specifier: 4.3.2
         version: 4.3.2
       typescript:
-        specifier: ^5
+        specifier: ^5.9.3
         version: 5.9.3
 
 packages:

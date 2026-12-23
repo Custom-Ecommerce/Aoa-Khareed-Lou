@@ -9,7 +9,7 @@
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
+    "typescript": "^5.9.3",
     "tsx": "^4.19.1",
     "@types/node": "^22.0.0"
   },

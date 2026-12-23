@@ -32,6 +32,6 @@
     "@types/react": "^19",
     "react": "19.0.1",
     "tsx": "^4.19.1",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }

@@ -55,6 +55,6 @@
     "eslint-config-next": "^15.5.27",
     "playwright": "1.49.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }

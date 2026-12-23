@@ -32,6 +32,6 @@
     "playwright": "1.49.1",
     "tailwindcss": "^4",
     "tsx": "^4.19.1",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }
