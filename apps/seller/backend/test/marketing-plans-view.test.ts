@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { PublicPlan } from '../../../../packages/contracts/src/plans';
+import type { PublicPlan } from '@markaz/contracts/plans';
 import { limitText, priceText, toComparisonRows, toPlanCard } from '../../../storefront/lib/plan-view';
 
 // Sprint 15 phase 1: how the marketing pricing page turns the real plans into what it prints. Pure functions, no network.

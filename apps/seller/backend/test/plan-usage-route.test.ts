@@ -6,7 +6,7 @@ import { internalRequestHeaders } from '@markaz/platform-kit/internal-signature'
 import { ApiKey, PlatformSettingsModel, Product, Store, StoreMember, Subscription, SubscriptionPlanModel, User, signSession } from '@/lib/services';
 import { SELLER_AUDIENCE } from '@/lib/accounts';
 import { setSessionUserLoader } from '@/lib/session-user';
-import { planUsageSchema, adminSellerPlansResponseSchema } from '../../../../packages/contracts/src/subscription';
+import { planUsageSchema, adminSellerPlansResponseSchema } from '@markaz/contracts/subscription';
 import { resolveEffectivePlan, setPlanLoader, type PlanDoc } from '../src/lib/plan';
 import { buildSellerPlans, toPlanUsage } from '../src/lib/plan-usage';
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import mongoose from 'mongoose';
-import { ADMIN_CAPABILITIES } from '../../../../packages/auth/src/admin-levels';
+import { ADMIN_CAPABILITIES } from '@markaz/auth/admin-levels';
 import { AuditLog, AuthToken, NotificationOutbox, User, signSession } from '@/lib/workspace';
 import { ADMIN_AUDIENCE } from '@/lib/admin-auth';
 import { adminUserSteps, changeAdminLevel, inviteAdminUser, listAdminUsers, setAdminStatus, acceptAdminInvite } from '../src/lib/admin-users';

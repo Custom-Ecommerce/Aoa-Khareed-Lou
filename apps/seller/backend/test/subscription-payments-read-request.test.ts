@@ -2,7 +2,7 @@
 import { A, B, PaymentModel, payments, setPayments, setSubs, plans, settingsDoc, setSettingsDoc, audits, tokenA, tokenB, tokenAdmin, subscriptionGET, instructionsGET, paymentsPOST, dup, payment, claimed, sub, sellerReq, json, errorOf } from './support/subscription-payments-world';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ownPaymentSchema, ownSubscriptionResponseSchema, paymentInstructionsSchema } from '../../../../packages/contracts/src/subscription-payments';
+import { ownPaymentSchema, ownSubscriptionResponseSchema, paymentInstructionsSchema } from '@markaz/contracts/subscription-payments';
 
 // =====================================================================================================================================
 // GET /api/subscription and /instructions

@@ -5,8 +5,8 @@ import { NextRequest } from 'next/server';
 import { internalRequestHeaders } from '@markaz/platform-kit/internal-signature';
 import { CommissionEntry, Order, Store, Subscription, User, signSession } from '@/lib/services';
 import { SELLER_AUDIENCE } from '@/lib/accounts';
-import { ADMIN_ORDER_FORBIDDEN_KEYS, adminOrderDetailSchema, adminOrderListSchema } from '../../../../packages/contracts/src/admin-orders';
-import { adminKpiSchema } from '../../../../packages/contracts/src/admin-overview';
+import { ADMIN_ORDER_FORBIDDEN_KEYS, adminOrderDetailSchema, adminOrderListSchema } from '@markaz/contracts/admin-orders';
+import { adminKpiSchema } from '@markaz/contracts/admin-overview';
 import { orderFilter } from '../src/lib/admin-orders';
 import { periodStarts, toKpiPeriod, toSellersByPlan, toStatusCounts } from '../src/lib/admin-kpi';
 

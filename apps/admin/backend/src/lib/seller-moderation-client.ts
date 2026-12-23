@@ -1,8 +1,8 @@
 import * as signatureNs from '@markaz/platform-kit/internal-signature';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { unwrapCjs } from '@/lib/cjs';
-// Type-only and erased at build: this app has no dependency on @markaz/contracts yet. The seller backend and the admin
-// console validate against the runtime schemas of this file.
+// Type-only and erased at build (imported by package name, S13-B5 boundary rule). The seller backend and the admin
+// console validate against the runtime schemas of these types.
 import type {
   CommissionReport,
   CreatePayoutRequest,
@@ -10,21 +10,21 @@ import type {
   PayoutFullDetails,
   PayoutList,
   PayoutRow,
-} from '../../../../../packages/contracts/src/payouts';
+} from '@markaz/contracts';
 import type {
   ModerationPermanentDeleteResponse,
   ModerationProduct,
   ModerationProductList,
-} from '../../../../../packages/contracts/src/moderation';
+} from '@markaz/contracts';
 
-import type { ModerationReview, ModerationReviewList } from '../../../../../packages/contracts/src/review';
-import type { AdminSellerPlansResponse } from '../../../../../packages/contracts/src/subscription';
-import type { AdminPaymentList, AdminPaymentWriteResponse } from '../../../../../packages/contracts/src/subscription-payments';
-import type { AdminOrderList, AdminOrderDetail } from '../../../../../packages/contracts/src/admin-orders';
-import type { AdminKpi } from '../../../../../packages/contracts/src/admin-overview';
-import type { RetentionRunResponse } from '../../../../../packages/contracts/src/admin-retries';
-import type { AdminReferralExport, AdminReferralList } from '../../../../../packages/contracts/src/admin-referrals';
-import type { AdminTraffic } from '../../../../../packages/contracts/src/admin-traffic';
+import type { ModerationReview, ModerationReviewList } from '@markaz/contracts';
+import type { AdminSellerPlansResponse } from '@markaz/contracts';
+import type { AdminPaymentList, AdminPaymentWriteResponse } from '@markaz/contracts/subscription-payments';
+import type { AdminOrderList, AdminOrderDetail } from '@markaz/contracts/admin-orders';
+import type { AdminKpi } from '@markaz/contracts/admin-overview';
+import type { RetentionRunResponse } from '@markaz/contracts';
+import type { AdminReferralExport, AdminReferralList } from '@markaz/contracts/admin-referrals';
+import type { AdminTraffic } from '@markaz/contracts/admin-traffic';
 
 const { INTERNAL_SECRET_MIN_LENGTH, internalRequestHeaders } = unwrapCjs(signatureNs) as typeof signatureNs;
 

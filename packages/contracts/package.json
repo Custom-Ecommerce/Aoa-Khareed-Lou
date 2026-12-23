@@ -37,7 +37,9 @@
     "./site-content": "./src/site-content.ts",
     "./site-content-seed": "./src/site-content-seed.ts",
     "./rupees": "./src/rupees.ts",
-    "./pakistan-day": "./src/pakistan-day.ts"
+    "./pakistan-day": "./src/pakistan-day.ts",
+    "./subscription": "./src/subscription.ts",
+    "./admin-settings": "./src/admin-settings.ts"
   },
   "scripts": {
     "build": "tsc",

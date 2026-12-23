@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { AdminUser } from '../../../../../packages/contracts/src/admin-users';
+import type { AdminUser } from '@markaz/contracts';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { adminConsoleLink, enqueueEmail, passwordProblem } from '@/lib/admin-account';
 import { revokeAdminMobileDevices } from '@/lib/mobile-auth';

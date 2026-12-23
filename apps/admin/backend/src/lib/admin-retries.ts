@@ -1,4 +1,4 @@
-import type { FailedEmailRow } from '../../../../../packages/contracts/src/admin-retries';
+import type { FailedEmailRow } from '@markaz/contracts';
 import { NotificationOutbox, SyncOutbox, writeAuditLog } from '@/lib/workspace';
 
 /**

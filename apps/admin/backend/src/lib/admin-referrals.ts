@@ -1,4 +1,4 @@
-import type { AdminReferralExport, AdminReferralList, AdminReferralRow } from '../../../../../packages/contracts/src/admin-referrals';
+import type { AdminReferralExport, AdminReferralList, AdminReferralRow } from '@markaz/contracts/admin-referrals';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { auditCsvCell } from '@/lib/admin-audit-export';
 import { NO_STORE, requirePolicy } from '@/lib/admin-session';

@@ -2,7 +2,7 @@
 import { A, STORE_A, STORE_A2, NOW, at, type Row, PaymentModel, payments, setPayments, subs, setSubs, users, setStoreRows, setProductCounts, setSeatCounts, setKeyCounts, audits, setFailSubscriptionUpdate, tokenA, tokenB, tokenAdmin, subscriptionGET, claimPOST, downgradePOST, cancelPOST, payment, sub, sellerReq, json, errorOf } from './support/subscription-payments-world';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ownPaymentSchema, ownSubscriptionResponseSchema } from '../../../../packages/contracts/src/subscription-payments';
+import { ownPaymentSchema, ownSubscriptionResponseSchema } from '@markaz/contracts/subscription-payments';
 
 // =====================================================================================================================================
 // POST /api/subscription/payments/claim ("I paid")

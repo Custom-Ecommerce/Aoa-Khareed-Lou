@@ -15,7 +15,7 @@ import {
   ownPaymentSchema,
   ownSubscriptionResponseSchema,
   paymentInstructionsSchema,
-} from '../../../../../packages/contracts/src/subscription-payments';
+} from '@markaz/contracts/subscription-payments';
 import { resolveEffectivePlan, setPlanLoader, type PlanDoc } from '../../src/lib/plan';
 import { claimPayment, requestUpgrade } from '../../src/lib/subscription-payments';
 import { confirmPayment, rejectPayment, voidPayment } from '../../src/lib/subscription-payment-admin';

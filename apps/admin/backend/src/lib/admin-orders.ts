@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import type { AdminOrderDetail, AdminOrderList, AdminOrderListQuery } from '../../../../../packages/contracts/src/admin-orders';
+import type { AdminOrderDetail, AdminOrderList, AdminOrderListQuery } from '@markaz/contracts/admin-orders';
 import { adminDeviceDetails, AdminHttpError } from '@/lib/admin-auth';
 import { adminOrderListQuerySchema } from '@/lib/admin-payment-contracts';
 import { readAdminQuery } from '@/lib/admin-payouts';

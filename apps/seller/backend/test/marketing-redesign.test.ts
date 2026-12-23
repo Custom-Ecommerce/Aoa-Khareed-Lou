@@ -6,8 +6,8 @@ import { EMAIL_SHAPE_MESSAGE, SEND_FAILED, firstInvalidField, readContactAnswer,
 import { faqData, jsonLd, organizationData } from '../../../storefront/lib/structured-data';
 import { galleryThemes, toThemeItem } from '../../../storefront/content/marketing/themes';
 import { navLinks } from '../../../storefront/content/marketing/nav';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
-import { publishIssues, readPublicSiteContent } from '../../../../packages/contracts/src/site-content';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
+import { publishIssues, readPublicSiteContent } from '@markaz/contracts/site-content';
 import { buildPlatformContactBody } from '../../../../packages/storefront-data/src/domain/platform-contact';
 
 // Sprint 15 phase 4 (marketing redesign): no link to a part that is hidden, the honest picture rules, the contact form's states and the structured data.

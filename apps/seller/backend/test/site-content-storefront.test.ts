@@ -28,9 +28,9 @@ import {
 } from '../../../storefront/lib/site-view';
 import { marketingPaymentCopy } from '../../../storefront/lib/marketing-payments';
 import { themeBootScript } from '../../../storefront/lib/theme-boot';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
-import { SITE_SECTION_KEYS, readPublicSiteContent, siteContentTag, type PublicSiteContent } from '../../../../packages/contracts/src/site-content';
-import { parseThemeCookie } from '../../../../packages/design-tokens/src/index';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
+import { SITE_SECTION_KEYS, readPublicSiteContent, siteContentTag, type PublicSiteContent } from '@markaz/contracts/site-content';
+import { parseThemeCookie } from '@markaz/design-tokens';
 
 // Sprint 15 phase 3 (storefront): the resilience chain, the persisted last-good copy, what each part shows (and that an empty part shows nothing), and the
 // theme script that lets the marketing pages be static.

@@ -5,8 +5,8 @@ import { resetRateLimits } from '@/lib/storefront/rate-limit';
 import { CARD_CLAUSE, marketingPaymentCopy } from '../../../storefront/lib/marketing-payments';
 import { makeView } from '../../../storefront/lib/site-content-chain';
 import { faqModel, featuresModel, stepsModel } from '../../../storefront/lib/site-view';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
-import { readPublicSiteContent } from '../../../../packages/contracts/src/site-content';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
+import { readPublicSiteContent } from '@markaz/contracts/site-content';
 
 // Sprint 15 phase 1 (card wording): the marketing site mentions card payment only while the platform takes card checkout (the check the checkout itself uses).
 // Part 1: the wording of both states, as the FAQ, the steps and the features page print it. Part 2: the public endpoint that tells the marketing site which state it is.

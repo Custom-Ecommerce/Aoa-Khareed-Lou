@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { SiteContent, SiteContentVersion, User, signSession } from '@/lib/workspace';
 import { ADMIN_AUDIENCE } from '@/lib/admin-auth';
 import { siteSteps } from '@/lib/admin-site-content';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
 
 // Sprint 15 phase 3: the Site content routes (list, editor page, save draft, publish, unpublish, restore, preview link, picture upload). The models, the audit
 // write, the storefront purge and the image store are stubbed; no database, no network.

@@ -1,6 +1,6 @@
 "use client";
 
-import "../../../../themes/noor/src/styles/noor.css";
+import "@markaz/theme-noor/styles.css";
 
 export default function NoorStylesheet() {
   return null;

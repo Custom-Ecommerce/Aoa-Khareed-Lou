@@ -2,7 +2,7 @@
 import { A, B, ADMIN, NOW, at, type Row, PaymentModel, AuditModel, payments, setPayments, subs, setSubs, plans, setPlans, audits, setFailSubscriptionUpdate, setFailSubscriptionCreate, tokenA, tokenAdmin, paymentsPOST, internalListGET, confirmPOST, rejectPOST, voidPOST, payment, claimed, sub, sellerReq, signed, json, errorOf } from './support/subscription-payments-world';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adminPaymentListSchema } from '../../../../packages/contracts/src/subscription-payments';
+import { adminPaymentListSchema } from '@markaz/contracts/subscription-payments';
 import { claimPayment, requestUpgrade } from '../src/lib/subscription-payments';
 import { confirmPayment, rejectPayment, voidPayment } from '../src/lib/subscription-payment-admin';
 import { addMonthsUtc } from '../src/lib/subscription-period';

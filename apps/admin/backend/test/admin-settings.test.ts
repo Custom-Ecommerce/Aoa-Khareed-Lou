@@ -14,7 +14,7 @@ import {
   ADMIN_SETTINGS_RATE_MAX,
   ADMIN_SETTINGS_REASON_MAX,
   ADMIN_SETTINGS_TRIAL_DAYS_MAX,
-} from '../../../../packages/contracts/src/admin-settings';
+} from '@markaz/contracts/admin-settings';
 import {
   SETTINGS_FIELDS,
   SETTINGS_MAX_STORES_MAX,
