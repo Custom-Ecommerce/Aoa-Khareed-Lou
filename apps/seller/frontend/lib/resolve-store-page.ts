@@ -1,7 +1,10 @@
 import "server-only";
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
 import { requireStoreContext } from "@/lib/dashboard-auth";
+import { isDashboardAuthError } from "@/lib/error-codes";
+import { loginClearHrefFromRequest } from "@/lib/return-path-server";
 import type { StoreContext } from "@/lib/types/dashboard";
 
 export type StorePageResult =
@@ -25,6 +28,7 @@ export async function resolveStorePage(storeId: string): Promise<StorePageResult
   try {
     return { ok: true, ctx: await requireStoreContext(storeId) };
   } catch (err) {
+    if (isDashboardAuthError(err) && err.code === "UNAUTHENTICATED") redirect(await loginClearHrefFromRequest());
     return { ok: false, view: authFailureView(err) };
   }
 }

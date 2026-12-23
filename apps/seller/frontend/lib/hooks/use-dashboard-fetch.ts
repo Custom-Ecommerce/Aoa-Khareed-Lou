@@ -9,6 +9,7 @@ import { SESSION_HEADER } from "@markaz/web-query/session-check";
 import { useActiveStoreId } from "@/lib/dashboard-context";
 import { DashboardApiError, ERROR_CODES, type ErrorCode } from "@/lib/error-codes";
 import { useSessionWatch } from "@/lib/hooks/use-session-watch";
+import { loginClearHref } from "@/lib/return-path";
 
 /**
  * Where each §6.8 code sends the user. `/stores` is the workspace portal and
@@ -16,7 +17,6 @@ import { useSessionWatch } from "@/lib/hooks/use-session-watch";
  * suppressed (see `maybeRedirect`) and the error is shown inline instead.
  */
 export const DASHBOARD_ROUTES = {
-  login: "/login?clear=1",
   stores: "/stores",
   root: "/",
 } as const;
@@ -146,7 +146,7 @@ export function useStoreQuery<T>(kind: QueryKind, url: string, options: StoreQue
       case ERROR_CODES.UNAUTHENTICATED:
         queryClient.clear();
         // Hard navigation: `?clear=1` makes the middleware drop the stale cookie.
-        redirect(DASHBOARD_ROUTES.login, true);
+        redirect(loginClearHref(window.location.pathname + window.location.search), true);
         break;
       case ERROR_CODES.STORE_FORBIDDEN:
         redirect(DASHBOARD_ROUTES.stores);

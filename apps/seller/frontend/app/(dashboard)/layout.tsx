@@ -14,6 +14,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { authFailureView } from "@/components/dashboard/WorkspaceNotice";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+import { loginClearHrefFromRequest } from "@/lib/return-path-server";
 import type { DashboardUser } from "@/lib/types/dashboard";
 
 export default async function DashboardGateLayout({ children }: { children: ReactNode }) {
@@ -28,7 +29,7 @@ export default async function DashboardGateLayout({ children }: { children: Reac
   }
 
   if (!user) {
-    redirect("/login?clear=1");
+    redirect(await loginClearHrefFromRequest());
   }
 
   return <>{children}</>;
