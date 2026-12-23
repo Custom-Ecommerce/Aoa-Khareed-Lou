@@ -94,7 +94,7 @@ export function HomePlayful({ story, site }: { story: Story; site: SiteView }) {
 
         <SiteFilm />
 
-        <section className="cx-later cC-walk" aria-labelledby="cC-walk">
+        <section id="features" className="cx-later cC-walk" aria-labelledby="cC-walk">
           <div className="cx-wrap">
             <h2 id="cC-walk" className="cx-h2">
               {NEW_COPY.walkthroughTitle}

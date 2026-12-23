@@ -49,6 +49,21 @@ test('unpublishing a section takes every link to it with it: the header and the 
   }
 });
 
+test('BUG-S16-001: every in-page link of the header and the seed footer ("/#x") has its anchor on the home page of every website theme', () => {
+  const storefront = join(process.cwd(), '..', '..', 'storefront');
+  const anchors = [...new Set([...navLinks.map((link) => link.href), ...seed().footer!.groups.flatMap((group) => group.links.map((link) => link.href))])]
+    .filter((href) => href.startsWith('/#'))
+    .map((href) => href.slice(2));
+  assert.ok(anchors.includes('features') && anchors.includes('faq'), 'the footer links to /#features and the header to /#faq');
+  for (const look of ['dusk', 'editorial', 'playful']) {
+    const home = readFileSync(join(storefront, 'components', 'website', look, 'home.tsx'), 'utf8');
+    // The home file and the shared sections it imports from "@/components/..." (the FAQ and How it works carry their own ids).
+    const shared = [...home.matchAll(/from "@\/(components\/[^"]+)"/g)].map((match) => readFileSync(join(storefront, match[1]! + '.tsx'), 'utf8'));
+    const text = [home, ...shared].join('\n');
+    for (const id of anchors) assert.ok(text.includes(`id="${id}"`), `${look} home has no element with id="${id}", so the link /#${id} lands at the top`);
+  }
+});
+
 test('a published section with nothing in it is hidden too (a FAQ with no question, a Themes page with no title)', () => {
   const base = seed();
   assert.equal(isLinkLive(view({ ...base, faq: { ...base.faq!, items: [] } }), '/#faq'), false);
