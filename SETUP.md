@@ -482,8 +482,8 @@ Each app reads its own `.env` (git-ignored). Copy the example next to it and fil
 | --- | --- | --- |
 | Storefront | `apps/storefront/.env.example` -> `.env` | `SELLER_BACKEND_API_URL`, `STOREFRONT_DATA_SOURCE=remote` |
 | Seller frontend | `apps/seller/frontend/.env.example` -> `.env` | `SELLER_BACKEND_API_URL` |
-| Seller backend | `apps/seller/backend/.env.example` -> `.env` | `SELLER_MONGODB_URI`, `SELLER_AUTH_SECRET` |
-| Admin backend | `apps/admin/backend/.env.example` -> `.env` | `MONGODB_URI`, `ADMIN_AUTH_SECRET` |
+| Seller backend | `apps/seller/backend/.env.example` -> `.env` | `SELLER_MONGODB_URI`, `SELLER_AUTH_SECRET` (32+ characters) |
+| Admin backend | `apps/admin/backend/.env.example` -> `.env` | `MONGODB_URI`, `ADMIN_AUTH_SECRET` (32+ characters) |
 | Admin frontend | `apps/admin/frontend/.env.example` -> `.env` | `ADMIN_BACKEND_API_URL` |
 
 Every other variable is optional for local work. The feature it belongs to stays off until you set it: card payment,
@@ -495,9 +495,10 @@ preview links, cache purge, sync, Cloudinary uploads, email. Each example has a 
 - To run the apps, use a local `mongod` (for example `mongodb://127.0.0.1:27017/markaz_throwaway_dev`) or a
   throwaway Atlas database. Put the SAME database in `SELLER_MONGODB_URI` and `MONGODB_URI`, as production does (see
   [One shared database](#one-shared-database-d-087-d-098-d-105)). Never point a local app at a production database.
-- Name every throwaway database with `throwaway` or `test` in it (for example `markaz_throwaway_seller`). The smoke script
-  (`scripts/smoke`, EP-06.US06) refuses any other name; it looks at the database name only.
-- On a new database run `ensure-indexes` and `bootstrap-admin-data` (Step 5 commands; no `--i-know-this-is-real` needed), then create an admin with `create-admin`.
+- Name every throwaway database with `throwaway` in it (for example `markaz_throwaway_seller`). The smoke script
+  (`scripts/smoke`, EP-06.US06) and `bootstrap-admin-data` also accept `test`, but `ensure-indexes` and the other Step 5 scripts accept only
+  `throwaway` without `--i-know-this-is-real`. They all look at the database name only.
+- On a new database run `ensure-indexes` and `bootstrap-admin-data` (Step 5 commands; with `throwaway` in the name no `--i-know-this-is-real` is needed), then create an admin with `create-admin`.
 - Drop the database when you are done.
 
 On the owner's PC the apps are started through `sprint-15-prompts/tools/dev-throwaway.mjs`, which reads the database from `verify/env.txt` and
@@ -527,6 +528,24 @@ package, the themes and the Theme Lab run `node test/run-checks.mjs`; the mobile
 
 A storefront build without a running backend: `STOREFRONT_DATA_SOURCE=remote` with `SELLER_BACKEND_API_URL` set to a
 dummy URL. To build without calling the backend at all, also set `STOREFRONT_REMOTE_MODE=stub`.
+
+`pnpm dev` starts six Next.js dev servers at once (the five apps and the Theme Lab). On a small machine start only the apps you need, one per terminal.
+
+### The first local run, in order
+
+1. Start the **seller backend** first (`pnpm dev:seller-backend`, port 4001): the storefront and the seller frontend read everything from it.
+2. Then the app you want: the **seller frontend** (`pnpm dev:seller-portal`, http://localhost:3002), the **storefront** (`pnpm dev:storefront`,
+   http://localhost:3000), or the **admin backend** and then the **admin frontend** (`pnpm dev:admin`, `pnpm dev:admin-frontend`, http://localhost:4020).
+3. Make a seller: open http://localhost:3002/signup. With `EMAIL_PROVIDER=log` no e-mail is sent: the whole message (with the verification link)
+   stays in the `notificationoutbox` collection, and the terminal shows only its subject. Going live needs a verified e-mail: open that link, or run
+   `mark-sellers-verified --apply` ([Step 5](#the-data-steps-in-this-order)) on the throwaway database.
+4. Open a store: with `ROOT_DOMAIN` empty the storefront uses `localhost:3000`, so the marketing website is http://localhost:3000 and a store is
+   `http://<store address>.localhost:3000` (for example http://demo-store.localhost:3000). A store that is not live yet shows "store unavailable"; use the
+   preview link from the seller frontend, or go live there.
+5. Sign in to the admin console with the account `create-admin` made ([The first admin account](#the-first-admin-account-co-05)).
+6. With the apps running, the smoke script checks them in a few seconds: [`scripts/smoke`](scripts/smoke/README.md).
+
+The first request to each page of a dev server compiles it, so a page can answer "Temporarily unavailable" once; load it again.
 
 ## package.json scripts that pointed to missing files (EP-06.US04)
 
