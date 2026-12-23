@@ -28,7 +28,7 @@ export function resolveVariant<V extends { _id: unknown }>(stored: readonly V[] 
     const variant = variants.find((candidate) => String(candidate._id).toLowerCase() === wanted);
     return variant ? { kind: 'ok', variant } : { kind: 'unknown_variant' };
   }
-  if (variants.length === 1) return { kind: 'ok', variant: variants[0] };
+  if (variants.length === 1) return { kind: 'ok', variant: variants[0]! };
   return variants.length === 0 ? { kind: 'unknown_variant' } : { kind: 'variant_required' };
 }
 

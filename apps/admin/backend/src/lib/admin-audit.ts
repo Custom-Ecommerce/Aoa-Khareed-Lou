@@ -55,7 +55,7 @@ export function buildAuditFilter(query: AuditListQuery): Doc {
     else clauses.push({ action: { $regex: escapeRegex(query.q), $options: 'i' } });
   }
   if (clauses.length === 0) return {};
-  return clauses.length === 1 ? clauses[0] : { $and: clauses };
+  return clauses.length === 1 ? clauses[0]! : { $and: clauses };
 }
 
 function text(value: unknown): string | null {

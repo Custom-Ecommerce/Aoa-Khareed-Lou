@@ -188,7 +188,7 @@ export function orderSearchFilter(q: string | undefined): Record<string, unknown
     if (text.startsWith('0')) forms.add('+92' + text.slice(1));
     if (text.startsWith('+92')) forms.add('0' + text.slice(3));
     const alternatives = [...forms].map((form) => ({ phone: { $regex: '^' + escapeRegex(form) } }));
-    return alternatives.length === 1 ? alternatives[0] : { $or: alternatives };
+    return alternatives.length === 1 ? alternatives[0]! : { $or: alternatives };
   }
 
   return { customerName: { $regex: escapeRegex(text), $options: 'i' } };

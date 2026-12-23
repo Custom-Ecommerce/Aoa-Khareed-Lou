@@ -67,7 +67,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     for (const group of groups) {
       const n = typeof group.count === 'number' ? group.count : 0;
       all += n;
-      if (String(group._id) in counts) counts[String(group._id)] += n;
+      if (String(group._id) in counts) counts[String(group._id)]! += n;
     }
     counts.all = all;
     const totalPages = Math.ceil(totalDocs / query.limit);
