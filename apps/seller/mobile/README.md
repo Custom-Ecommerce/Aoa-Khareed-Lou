@@ -1,6 +1,6 @@
 # Seller app
 
-The Android app for sellers (works partly offline), built with Expo and React Native. Shared code is in `packages/mobile-kit`; the API is in [docs/mobile-api-v1.md](../../../docs/mobile-api-v1.md). The backend must have `MOBILE_API_ENABLED=true`. Phone setup and release steps: [SETUP.md](../../../SETUP.md), section 14.
+The Android app for sellers (works partly offline), built with Expo and React Native. Shared code is in `packages/mobile-kit`; the API is in [docs/api/mobile-api-v1.md](../../../docs/api/mobile-api-v1.md). The backend must have `MOBILE_API_ENABLED=true`. Phone setup and release steps: [SETUP.md](../../../SETUP.md), section 14.
 
 Package `@markaz/seller-mobile`.
 

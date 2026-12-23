@@ -1,12 +1,12 @@
 // Runs Sprint 13 batch after batch, each in a FRESH Claude Code session.
 // Resumes by itself: reads PROGRESS.txt, skips batches already DONE, waits and retries when the usage limit is hit.
-// Run from the repo root:  node sprint-13-prompts/run-sprint-13.mjs
+// Run from the repo root:  node docs/project/sprints/sprint-13/run-sprint-13.mjs
 import { spawn } from 'node:child_process';
 import { readFileSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 
 const BATCHES = ['B1','B2','B3','B4','B5','B6','B7','B8'];
 const FILES = { B1:'11_B1.txt',B2:'12_B2.txt',B3:'13_B3.txt',B4:'14_B4.txt',B5:'15_B5.txt',B6:'16_B6.txt',B7:'17_B7.txt',B8:'18_B8.txt' };
-const DIR = 'sprint-13-prompts';
+const DIR = 'docs/project/sprints/sprint-13';
 const LOGS = `${DIR}/reports/logs`;
 const DEFAULT_WAIT_MIN = Number(process.env.S13_WAIT_MIN || 20);   // when no reset time can be read
 const MAX_TRIES = Number(process.env.S13_MAX_TRIES || 60);          // per batch
@@ -85,4 +85,4 @@ for (const b of BATCHES) {
   }
   if (!done().has(b)) { log(`${b} not finished after ${MAX_TRIES} tries. Stopping.`); process.exit(4); }
 }
-log('ALL BATCHES DONE (B1-B8). Read sprint-13-prompts/reports/S13-B8_REPORT.md');
+log('ALL BATCHES DONE (B1-B8). Read docs/project/sprints/sprint-13/reports/S13-B8_REPORT.md');

@@ -1,7 +1,7 @@
 // AoaKhareedLou brand sources. Run:  node brand/build-brand.mjs
 // Writes the SVG files in this folder from the ONE path below. The colours of the stand-alone files are the claude accent's values (the default), computed
 // from the token files; inside the website the mark takes its colours from the tokens (components/brand/logo-mark.tsx), so it follows the accent and the mode.
-// Raster files (png, ico) are made from these SVGs by sprint-15-prompts/tools/brand-raster.mjs (headless Edge).
+// Raster files (png, ico) are made from these SVGs by scripts/dev/brand-raster.mjs (headless Edge).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

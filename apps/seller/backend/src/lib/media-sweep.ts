@@ -5,7 +5,7 @@ import { Media, writeAuditLog } from '@/lib/services';
 /**
  * Sprint 7 (S7-B1, CO-10): the orphan sweep. A file the seller uploaded and then never used (or stopped using) stays in the library and in Cloudinary
  * for ever. The sweep lists the media records that NO registered feature uses (lib/media-usage.ts) and that are older than N days, and, only when told
- * to apply, removes them. It is a hand-called job (see the scheduler table in SETUP.md), never scheduled by the code.
+ * to apply, removes them. It is a hand-called job (see the scheduler table in docs/setup/SETUP.md), never scheduled by the code.
  *
  * Safety: a DRY RUN unless `apply` is true. A record is judged by the media registry, so a feature added later protects its own files without a change
  * here. The usage is checked again right before each delete. The scan is bounded (SWEEP_SCAN_LIMIT records per run, oldest first, resumable with `after`).

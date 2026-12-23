@@ -14,7 +14,7 @@ import {
 import { MOBILE_V1, type ApiClient } from '@markaz/mobile-kit/core';
 import { z } from 'zod';
 
-/** Every request of the seller app, with the shapes of docs/mobile-api-v1.md checked on the way in. */
+/** Every request of the seller app, with the shapes of docs/api/mobile-api-v1.md checked on the way in. */
 
 export type SignInBody = {
   email: string;

@@ -12,7 +12,7 @@ export interface PushTarget {
 const ID = /^[0-9a-fA-F]{24}$/;
 const idOf = (value: unknown): string | null => (typeof value === 'string' && ID.test(value) ? value : null);
 
-/** Only the screens named in docs/mobile-api-v1.md; anything else (and any odd id) opens nothing. */
+/** Only the screens named in docs/api/mobile-api-v1.md; anything else (and any odd id) opens nothing. */
 export function routeForPush(data: unknown): PushTarget | null {
   const record = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
   const storeId = idOf(record.storeId);

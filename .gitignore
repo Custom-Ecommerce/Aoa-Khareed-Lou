@@ -44,8 +44,11 @@ Thumbs.db
 
 graphify-out/
 
-# CSV files folder
-csv-files/
+# CSV files folder (the tracker's source data, docs/project/tracker/csv-files)
+docs/project/tracker/csv-files/
+# Local dev tools (moved from sprint-15-prompts/tools; this PC's paths and a test login): only the README is in git
+scripts/dev/*
+!scripts/dev/README.md
 # EP-01 verification run: holds test passwords and session tokens
 verify/
 

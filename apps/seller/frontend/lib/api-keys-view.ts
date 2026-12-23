@@ -12,7 +12,7 @@ export const SCOPE_COPY: Record<ApiKeyScope, { name: string; help: string }> = {
   "orders:read": { name: "Read orders", help: "List and read the store's orders. Of the customer, only the city: no name, phone, email or address." },
 };
 
-/** Where the portal serves the API documentation (public/docs/api-v1.md, a copy of docs/api-v1.md). */
+/** Where the portal serves the API documentation (public/docs/api-v1.md, a copy of docs/api/api-v1.md). */
 export const API_DOCS_HREF = "/docs/api-v1.md";
 
 export const SECRET_ONCE_NOTE = "Copy it now. You will not see it again: AoaKhareedLou keeps only a fingerprint of it, so a lost key has to be revoked and replaced.";

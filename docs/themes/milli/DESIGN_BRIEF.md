@@ -7,7 +7,7 @@ shrinks on scroll), colour, motion or pictures below differ from [POLISH_PLAN.md
 ## 0. Reference and legal rule
 
 - Looked at: `theme-horizon-demo.myshopify.com` (listing: themes.shopify.com/themes/horizon/presets/horizon), on 2026-11-28, at 375, 768 and 1280.
-- Screenshots: `sprint-11-prompts/reports/horizon-refs/` (local, ignored by git). They contain Shopify's demo photos: reference only, never commit or reuse.
+- Screenshots: `docs/project/sprints/sprint-11/reports/horizon-refs/` (local, ignored by git). They contain Shopify's demo photos: reference only, never commit or reuse.
 - The Horizon demo menu is flat. `1280-mega-menu.png` comes from the **Dwell** demo (a sibling theme on the same base).
 - The Horizon demo has no "recently viewed", no reviews and no dark mode. Those parts are our design.
 - We copy layout, structure, proportions and behaviour only. No Liquid, CSS or JS from Shopify, no demo photos, brand text, logos or icons. Our own tokens,

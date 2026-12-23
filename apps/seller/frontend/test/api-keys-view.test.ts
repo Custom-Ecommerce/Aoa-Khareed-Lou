@@ -73,7 +73,7 @@ test("the page shows the secret once: it is never put in storage, a URL or the c
 
 test("the docs the portal serves are the docs of the repository, word for word", () => {
   assert.equal(API_DOCS_HREF, "/docs/api-v1.md");
-  assert.equal(read("public/docs/api-v1.md"), read("../../../docs/api-v1.md"));
+  assert.equal(read("public/docs/api-v1.md"), read("../../../docs/api/api-v1.md"));
 });
 
 test("the team and key portal routes use the store helpers that do not bind body.store (the backend schemas are strict)", () => {

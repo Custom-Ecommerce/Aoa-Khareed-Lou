@@ -33,10 +33,11 @@ export const ALLOWED = {
   'scripts/check-brand.mjs': 'this guard names the old spellings',
 };
 
-/** Paths never read: other people's history, generated files and binaries. The project-management tracker pages (sprint-15-prompts/, versions/ and the root
- *  index.html) say "ex-Markazify" on purpose when they refer to the old name. Exported so the seller-backend brand test reads this same list. */
-export const SKIP_PREFIX = ['graphify-out/', 'sprint-15-prompts/', 'versions/', 'verify/'];
-export const SKIP_FILE = new Set(['pnpm-lock.yaml', 'index.html']);
+/** Paths never read: other people's history, generated files and binaries. The project-management pages (docs/project/sprints/sprint-15/ and the tracker in
+ *  docs/project/tracker/: index.html, versions/, csv-files/) say "ex-Markazify" on purpose when they refer to the old name. Exported so the seller-backend brand
+ *  test reads this same list. The sprint 12 and sprint 13 prompts (docs/project/sprints/sprint-12/, sprint-13/) ARE read. */
+export const SKIP_PREFIX = ['graphify-out/', 'docs/project/sprints/sprint-15/', 'docs/project/tracker/', 'verify/'];
+export const SKIP_FILE = new Set(['pnpm-lock.yaml']);
 const TEXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|mdx|txt|css|html|yml|yaml|vtt|svg|example|sh|env)$|(?:^|\/)\.env[^/]*$/i;
 
 function trackedFiles() {

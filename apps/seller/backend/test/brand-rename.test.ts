@@ -38,7 +38,9 @@ test('the central brand module is the one place with the default; the marketing 
 
 test('the project-tracker pages are skipped by the guard itself (one list, read here from the guard, so the guard and this test cannot disagree)', async () => {
   const { SKIP_PREFIX, SKIP_FILE } = (await guard()) as unknown as { SKIP_PREFIX: string[]; SKIP_FILE: Set<string> };
-  assert.ok(SKIP_PREFIX.includes('versions/'), 'versions/ tracker pages say "ex-Markazify" on purpose');
-  assert.ok(SKIP_PREFIX.includes('sprint-15-prompts/'));
-  assert.ok(SKIP_FILE.has('index.html'), 'the root tracker page');
+  // Repo reorganize R1: the tracker (index.html, versions/) lives in docs/project/tracker/, the sprint 15 prompts in docs/project/sprints/sprint-15/.
+  const skipped = (file: string) => SKIP_FILE.has(file) || SKIP_PREFIX.some((p) => file.startsWith(p));
+  assert.ok(skipped('docs/project/tracker/versions/v1/version1.html'), 'versions/ tracker pages say "ex-Markazify" on purpose');
+  assert.ok(SKIP_PREFIX.includes('docs/project/sprints/sprint-15/'));
+  assert.ok(skipped('docs/project/tracker/index.html'), 'the tracker page');
 });
