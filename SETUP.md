@@ -273,7 +273,7 @@ With `SELLER_MONGODB_URI` exported in the shell instead of an env file, the root
 | --- | --- | --- | --- |
 | 1 | `migrate-commission-index` | `pnpm migrate:commission-index` | Moves the ledger's unique index to include `returnId` (creates the new one before it drops the old one). Must come before step 2. |
 | 2 | `ensure-indexes` | `pnpm ensure:indexes` | Builds every declared index ([Step 3](#indexes-are-a-deploy-step-co-115)). |
-| 3 | `migrate-admin-levels` | (none; use the general form) | Writes `adminLevel: owner` on admin accounts with no level ([Admin levels](#admin-levels-sprint-6-s6-b6-d-118)). |
+| 3 | `migrate-admin-levels` | `pnpm migrate:admin-levels` | Writes `adminLevel: owner` on admin accounts with no level ([Admin levels](#admin-levels-sprint-6-s6-b6-d-118)). |
 | 4 | `backfill-order-phone-key` | `pnpm backfill:phone-key` | Gives orders from before Sprint 5 their `phoneKey` ([Customers](#customers-and-the-phone-key-sprint-5)). |
 | 5 | `bootstrap-admin-data` | `pnpm bootstrap:admin` | Creates the platform settings, the `sellers` mirror and the Free and Growth plans (below). |
 | 6 | `mark-sellers-verified` (in `apps/seller/backend/scripts`) | (none; command below) | Marks the existing sellers verified, once, right after the first seller backend deploy of Sprint 4. |
@@ -677,7 +677,7 @@ enforces it, the console only hides what a level cannot use). Where the matrix i
 
 - **The first owner** is created by `create-admin` ([Step 5](#the-first-admin-account-co-05)). An admin with no level is read as an owner, so nothing locks out on upgrade.
 - **One-time migration** for existing admins: `migrate-admin-levels` ([Step 5](#the-data-steps-in-this-order), step 3; dry run by default; `--apply` writes `adminLevel: owner` on accounts with
-  no level; a database whose name does not contain `throwaway` needs `--i-know-this-is-real`). Safe to run twice. It imports TypeScript, so it needs `--import tsx` (the general form).
+  no level; a database whose name does not contain `throwaway` needs `--i-know-this-is-real`). Safe to run twice. Root script: `pnpm migrate:admin-levels`.
 - **Invite** (Admin users page, owner only): the person gets an email with a link that works once for 7 days (needs `APP_BASE_URL_ADMIN`); they set the password on
   `/accept-invite`. **Forgot / reset password** are at `/forgot-password` and `/reset-password`.
 - **Protections:** the last active owner cannot be disabled or demoted; nobody changes their own level or disables themselves; every change is in the audit log.

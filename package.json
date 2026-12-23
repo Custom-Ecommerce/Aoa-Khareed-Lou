@@ -2,7 +2,7 @@
   "name": "markazify",
   "version": "1.0.0",
   "private": true,
-  "description": "AoaKhareedLou monorepo — Payload CMS admin, Next.js storefront, and shared core packages.",
+  "description": "AoaKhareedLou: multi-tenant online-store platform for sellers in Pakistan (pnpm + turbo monorepo of Next.js apps).",
   "engines": {
     "node": ">=22",
     "pnpm": ">=9.0.0"
@@ -30,6 +30,7 @@
     "check:route-exports": "node scripts/check-route-exports.mjs",
     "check:size": "node scripts/check-file-size.mjs",
     "bootstrap:admin": "node scripts/bootstrap-admin-data.mjs",
+    "migrate:admin-levels": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/migrate-admin-levels.mjs",
     "backfill:phone-key": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/backfill-order-phone-key.mjs",
     "migrate:old-themes": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/migrate-old-themes.mjs",
     "report:reserved-slugs": "pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/report-reserved-slugs.mjs",
