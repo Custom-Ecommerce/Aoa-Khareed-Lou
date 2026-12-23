@@ -15,7 +15,7 @@
   "dependencies": {
     "@markaz/platform-kit": "workspace:*",
     "jose": "^5.10.0",
-    "next": "^15.5.27",
+    "next": "^15.5.31",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "zod": "^4.4.3",
@@ -34,7 +34,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "^19.0.1",
     "eslint": "^9",
-    "eslint-config-next": "^15.5.27",
+    "eslint-config-next": "^15.5.31",
     "tsx": "^4.19.1",
     "typescript": "^5.9.3"
   },

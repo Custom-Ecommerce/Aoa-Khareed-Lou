@@ -20,7 +20,7 @@
     "@markaz/theme-noor": "workspace:*",
     "@markaz/theme-rang": "workspace:*",
     "@markaz/theme-stiletto": "workspace:*",
-    "next": "^15.5.27",
+    "next": "^15.5.31",
     "react": "19.2.9",
     "react-dom": "19.2.9"
   },
