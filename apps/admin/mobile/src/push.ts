@@ -1,4 +1,4 @@
-/* Which screen of the admin app a notification opens (docs/mobile-api-v1.md). The push library itself is wrapped in @markaz/mobile-kit. */
+/* Which screen of the admin app a notification opens (docs/api/mobile-api-v1.md). The push library itself is wrapped in @markaz/mobile-kit. */
 
 const ID = /^[0-9a-fA-F]{24}$/;
 const idOf = (value: unknown): string | null => (typeof value === 'string' && ID.test(value) ? value : null);

@@ -505,8 +505,8 @@ test('v1 is GET only (Next answers 405 for a method a route does not export), an
   assert.match(portal, /matcher: \['\/\(\(\?!api\|/, 'the portal middleware leaves /api alone');
 });
 
-test('docs/api-v1.md lists every field of the frozen contracts (the served copy is held identical by the portal test)', () => {
-  const docs = readFileSync(join(process.cwd(), '..', '..', '..', 'docs', 'api-v1.md'), 'utf8');
+test('docs/api/api-v1.md lists every field of the frozen contracts (the served copy is held identical by the portal test)', () => {
+  const docs = readFileSync(join(process.cwd(), '..', '..', '..', 'docs', 'api', 'api-v1.md'), 'utf8');
   for (const schema of [apiV1ProductSchema, apiV1OrderSchema]) {
     for (const field of Object.keys(schema.shape)) assert.ok(docs.includes('| `' + field + '` |'), field);
   }

@@ -165,9 +165,9 @@ test('the counter of a key does not name the key', async () => {
   assert.equal(seen[0]!.includes('65a000000000000000000099'), false);
 });
 
-test('docs/api-v1.md states the header, the scopes, the error bodies of this library, the rate limit and that the endpoints are live', () => {
+test('docs/api/api-v1.md states the header, the scopes, the error bodies of this library, the rate limit and that the endpoints are live', () => {
   // The tests of this workspace run with the workspace as the working directory.
-  const docs = readFileSync(join(process.cwd(), '..', '..', '..', 'docs', 'api-v1.md'), 'utf8');
+  const docs = readFileSync(join(process.cwd(), '..', '..', '..', 'docs', 'api', 'api-v1.md'), 'utf8');
   assert.ok(docs.includes('Authorization: Bearer'));
   for (const scope of ['products:read', 'orders:read']) assert.ok(docs.includes(scope), scope);
   assert.ok(docs.includes(API_UNAUTHORIZED_BODY.error.message));

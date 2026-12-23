@@ -8,7 +8,7 @@
 //
 // A database whose name does not contain "throwaway" needs --i-know-this-is-real (dry run included), like the other deploy scripts.
 // Reads SELLER_MONGODB_URI. Prints counts only: never an email, a name or a secret. Run it once, right after the
-// Sprint 4 deploy of the seller backend (SETUP.md, deploy notes). Running it again finds nothing left to do.
+// Sprint 4 deploy of the seller backend (docs/setup/SETUP.md, deploy notes). Running it again finds nothing left to do.
 import mongoose from 'mongoose';
 import * as dbNs from '@markaz/db-schemas';
 import { databaseNameOf, targetDecision } from './lib/target-guard.mjs';

@@ -1,7 +1,7 @@
 // Sprint 15 phase 5D: the four example stores of the invented seller "Muhammad Bilal" (Karachi). Data only: no database, no env.
 // scripts/seed-example-stores.mjs sends all of it through the seller backend's own routes; test/example-stores-seed.test.ts checks it against the contracts.
 // Every person, phone number, email address and order here is invented. Money is whole rupees. Pictures are named by file (images/<store>/<key>.webp,
-// logos are <key>.png); where each photo comes from is recorded in sprint-15-prompts/assets/example-stores/ASSETS_LICENCES.md.
+// logos are <key>.png); where each photo comes from is recorded in docs/project/sprints/sprint-15/assets/example-stores/ASSETS_LICENCES.md.
 
 /** Every example store says so, in the footer, the announcement bar and the About text. */
 export const EXAMPLE_LABEL = 'Example store: the products, prices, people and orders are invented for demonstration.';

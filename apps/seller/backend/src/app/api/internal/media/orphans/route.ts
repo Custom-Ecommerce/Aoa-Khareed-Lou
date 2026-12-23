@@ -15,7 +15,7 @@ const BODY_CODE = 'MEDIA_SWEEP_BODY_INVALID';
 const KEYS = ['apply', 'olderThanDays', 'after'];
 
 /**
- * POST /api/internal/media/orphans (Sprint 7, S7-B1, CO-10). A hand-called job (SETUP.md, scheduled jobs): OUTBOX_CRON_SECRET in x-cron-secret or as
+ * POST /api/internal/media/orphans (Sprint 7, S7-B1, CO-10). A hand-called job (docs/setup/SETUP.md, scheduled jobs): OUTBOX_CRON_SECRET in x-cron-secret or as
  * Authorization: Bearer <secret>, like the other internal jobs. Lists the media records that nothing uses (every feature registered with
  * lib/media-usage.ts is asked) and that are older than N days. A DRY RUN unless the body is { "apply": true }: an empty body only lists. Apply removes the
  * records and their Cloudinary files. At most 500 records are scanned per call; `more` and `nextAfter` say how to continue ({ "after": "<nextAfter>" }).

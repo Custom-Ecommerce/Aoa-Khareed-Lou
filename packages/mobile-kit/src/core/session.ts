@@ -3,7 +3,7 @@ import { ApiError, NetworkError } from './errors';
 import type { SecretStore } from './storage';
 
 /*
- * The signed-in state of one app (docs/mobile-api-v1.md). The rules that matter:
+ * The signed-in state of one app (docs/api/mobile-api-v1.md). The rules that matter:
  *   - the refresh token lives in the secret store only; the access token in memory only
  *   - a refresh token works ONCE and using one twice ends the session, so there is never more than one refresh at a time and the new token is stored
  *     before anyone uses the new access token
