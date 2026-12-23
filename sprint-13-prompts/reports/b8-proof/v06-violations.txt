@@ -1,0 +1,30 @@
+## storefront imports seller code (pnpm check:boundaries) -> exit 1
+check:boundaries FAILED: 1 import(s) cross a workspace boundary:
+  apps/storefront/lib/__b8_violation.ts  "../../seller/frontend/lib/role-access"  the storefront must never import seller or admin code: imports app apps/seller/frontend (@markaz/seller-portal) by a relative path
+## package imports an app (pnpm check:boundaries) -> exit 1
+check:boundaries FAILED: 1 import(s) cross a workspace boundary:
+  packages/contracts/src/__b8_violation.ts  "@markaz/storefront/lib/x"  a package must never import an app: imports app apps/storefront (@markaz/storefront)
+## app imports another app (pnpm check:boundaries) -> exit 1
+check:boundaries FAILED: 1 import(s) cross a workspace boundary:
+  apps/admin/backend/src/lib/__b8_violation.ts  "../../../../seller/backend/src/lib/plan"  no app imports another app: imports app apps/seller/backend (@markaz/seller-backend) by a relative path
+## route file exports a helper (pnpm check:route-exports) -> exit 1
+check:route-exports FAILED: 1 export(s) that Next does not read from a route, page or layout file:
+  apps/seller/backend/src/app/api/health/route.ts:7  a Next route file may not export "helperForTests" (allowed: GET, HEAD, POST, PUT, DELETE, PATCH, OPTIONS, dynamic, dynamicParams, revalidate, fetchCache, runtime, preferredRegion, maxDuration, generateStaticParams); move it to lib/ and import it
+## file over 800 lines (pnpm check:size, a warning) -> exit 0
+  1:1  warning  850 lines, more than 800: split the file  max-lines
+check:size: 1 warning(s): 1 of 2689 code files have more than 800 lines (a warning, not an error)
+## file over 800 lines (check-file-size --strict) -> exit 1
+  1:1  warning  850 lines, more than 800: split the file  max-lines
+check:size: 1 warning(s): 1 of 2689 code files have more than 800 lines (a warning, not an error)
+## strict flags (contracts type-check) -> exit 2
+src/__b8_strict.ts(1,61): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+src/__b8_strict.ts(2,9): error TS6133: 'unused' is declared but its value is never read.
+src/__b8_strict.ts(3,20): error TS2532: Object is possibly 'undefined'.
+src/__b8_strict.ts(6,14): error TS2375: Type '{ a: undefined; }' is not assignable to type 'OptionalProbe' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+## clean repo again
+## check:boundaries -> exit 0
+check:boundaries OK: 2740 files in 27 workspaces; apps import packages and themes by name only, no app imports another app, no package or theme imports an app (20 reviewed exceptions in scripts/boundaries-allowlist.json)
+## check:route-exports -> exit 0
+check:route-exports OK: 675 Next files in 6 apps export only what Next reads (3 type-only exports, allowed)
+## check:size -> exit 0
+check:size OK: 2688 code files, none has more than 800 lines

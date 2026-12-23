@@ -1,0 +1,120 @@
+[
+ {
+  "step": "1-home",
+  "url": "http://demo-store.localhost:3000/",
+  "title": "Demo Store",
+  "h1": "DEMO STORE",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 755,
+  "result": {
+   "status": 200
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "2-product",
+  "url": "http://demo-store.localhost:3000/products/ceramic-tea-set",
+  "title": "Ceramic Tea Set",
+  "h1": "CERAMIC TEA SET",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 703,
+  "result": {
+   "status": 200,
+   "productUrl": "http://demo-store.localhost:3000/products/ceramic-tea-set",
+   "tried": 8
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "3-add-to-cart",
+  "url": "http://demo-store.localhost:3000/products/ceramic-tea-set",
+  "title": "Ceramic Tea Set",
+  "h1": "CERAMIC TEA SET",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 1086,
+  "result": {
+   "picked": 0,
+   "clicked": "clicked",
+   "count": "markaz-cart:6b095c9068627472fa0fff17:342"
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "4-cart",
+  "url": "http://demo-store.localhost:3000/cart",
+  "title": "Demo Store",
+  "h1": "YOUR CART",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 641,
+  "result": {
+   "status": 200
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "5-checkout",
+  "url": "http://demo-store.localhost:3000/checkout",
+  "title": "Demo Store",
+  "h1": "",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 658,
+  "result": {
+   "status": 200
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "6-checkout-filled",
+  "url": "http://demo-store.localhost:3000/checkout",
+  "title": "Demo Store",
+  "h1": "",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 639,
+  "result": {
+   "prefix": "shipping",
+   "res": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "cod": {
+    "labels": [
+     "Cash on Delivery (COD)\nPay in cash when "
+    ],
+    "checked": [
+     "Cash on Delivery (COD)\nPay in cash when "
+    ]
+   }
+  },
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "step": "7-place-order",
+  "url": "http://demo-store.localhost:3000/orders/ORD-TGKP7X9H",
+  "title": "Demo Store",
+  "h1": "ORDER CONFIRMED!",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 378,
+  "result": {
+   "clicked": "PLACE ORDER (COD)",
+   "text": "ORDER CONFIRMED!\n\nWe will confirm your order and contact you on WhatsApp, then send it out. You can follow it from the tracking page.\n\nOrder number\nORD-TGKP7X9H\nPayment\nCash on Delivery\nStatus\nPay when it arrives\nCeramic Tea Set x 1\nRs. 2,750\nSubtotal\nRs. 2,750\nDelivery\nRs. 200\nTotal\nRs. 2,950\n\nDelivering to\n\nHouse 12, Street 4, Gulshan, Karachi\n\nTRACK ORDER\nCONTINUE SHOPPING"
+  },
+  "errors": [],
+  "server5xx": []
+ }
+]

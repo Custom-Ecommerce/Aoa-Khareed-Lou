@@ -1,0 +1,24 @@
+packages/api-compat exit=0 secs=1
+packages/auth exit=0 secs=5
+packages/billing exit=0 secs=4
+packages/contracts exit=0 secs=15
+packages/db-schemas exit=0 secs=11
+packages/design-tokens exit=0 secs=6
+packages/mobile-kit exit=0 secs=9
+packages/notifications exit=0 secs=4
+packages/platform-kit exit=0 secs=4
+packages/storefront-data exit=0 secs=33
+packages/sync-core exit=0 secs=2
+packages/web-query exit=0 secs=2
+themes/milli exit=0 secs=2
+themes/noor exit=0 secs=2
+themes/rang exit=0 secs=3
+themes/stiletto exit=0 secs=4
+apps/admin/backend exit=0 secs=167
+apps/admin/frontend exit=0 secs=14
+apps/admin/mobile exit=0 secs=11
+apps/seller/backend exit=0 secs=191
+apps/seller/frontend exit=0 secs=11
+apps/seller/mobile exit=0 secs=13
+apps/theme-lab exit=0 secs=6
+TOTAL secs=526
