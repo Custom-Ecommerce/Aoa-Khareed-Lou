@@ -78,7 +78,7 @@ export function Hero({
             {buttonText ? (
             <Button
               asChild
-              className="relative overflow-hidden group bg-(--on-media-bg) text-(--on-media-fg) border-none rounded-lg md:rounded-xl px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold w-fit hover:bg-(--on-media-bg)"
+              className="relative overflow-hidden group bg-(--on-media-bg) text-(--on-media-fg) border-none rounded-lg md:rounded-xl min-h-11 px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold w-fit hover:bg-(--on-media-bg)"
             >
               <Link href={buttonLink}>
                 <span className="absolute inset-0 w-[150%] left-[-25%] bg-[var(--hero-cta-sweep)] translate-x-[-100%] -skew-x-12 group-hover:translate-x-0 transition-transform duration-500 ease-out z-0" />
@@ -93,7 +93,7 @@ export function Hero({
               <Button
                 asChild
                 variant="outline"
-                className="bg-transparent text-[var(--text-inverse)] border-[var(--text-inverse)] border hover:bg-(--on-media-bg)/10 hover:text-[var(--text-inverse)] rounded-lg md:rounded-xl px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold transition-all duration-300 w-fit"
+                className="bg-transparent text-[var(--text-inverse)] border-[var(--text-inverse)] border hover:bg-(--on-media-bg)/10 hover:text-[var(--text-inverse)] rounded-lg md:rounded-xl min-h-11 px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold transition-all duration-300 w-fit"
               >
                 <Link href={secondaryButtonLink}>{secondaryButtonText}</Link>
               </Button>

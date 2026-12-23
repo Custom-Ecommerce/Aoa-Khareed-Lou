@@ -1,0 +1,98 @@
+SPRINT 13 - CODE QUALITY AND REFACTORING (EP-37)  -  CONTEXT FILE
+Read this file completely before every batch of this sprint.
+
+PRODUCT
+AoaKhareedLou: "Shopify for Pakistan". The seller is our customer; shoppers are the seller's customers.
+Version 1 is the web platform only. Mobile apps (packages/mobile-kit, apps/mobile), iOS and payment gateways are version 2 and are NOT touched in this sprint.
+V1 shoppers pay Cash on Delivery only.
+
+REPO
+pnpm 9 + turbo monorepo, Next.js 15.5, React 19, Tailwind v4, Mongoose 8, zod 4, Node 22.
+Seller backend 4001, admin backend 4010, admin frontend 4020, seller portal 3002, storefront 3000, theme lab 3100.
+Seller portal = apps/seller/frontend, admin console = apps/admin/frontend, storefront = apps/storefront.
+
+GOAL
+The code is easier and safer to change, WITHOUT changing what users see or what the APIs answer.
+Same behaviour, smaller files, one shared helper instead of many copies, rules that stop the mess from coming back, aligned dependency versions, and docs a new developer can follow.
+The ONLY deliberate behaviour changes are listed in "APPROVED BEHAVIOUR CHANGES" below. Anything else that changes behaviour is a bug.
+
+OWNER DECISIONS (final, do not reopen) - 2026-12-23
+1. Sprint 13 runs BEFORE the launch (Sprint 16).
+2. Analytics "today / this week / this month" days move from UTC days to Pakistan days (Asia/Karachi, UTC+5, no daylight saving). Approved (CO-165).
+3. Dependency versions are aligned across workspaces in THIS sprint (its own batch, B4), carefully, one family at a time, tests after each family.
+4. packages/mobile-kit and anything mobile (V2) are not refactored. If a shared helper is also used by mobile code, keep the old export working.
+5. NO stops for approval between batches (owner, 2026-12-23). Each batch runs in its OWN fresh session (prompts 11_B1.txt .. 18_B8.txt, started by run-sprint-13.mjs), one after the other. A batch does only its own work and ends with a DONE line in PROGRESS.txt. The owner reviews the reports at the end.
+   Because nobody approves in between, these DEFAULTS apply:
+   - Void TODOs: keep owner-only (no behaviour change). Report the options in the B1/B6 report; the owner decides later.
+   - CO-228 removal of the old theme editor and unused packages: do NOT remove (owner said after launch). Only list them.
+   - Dependencies (B4): align one family at a time, run type-check and ALL tests after each family. If a family breaks something you cannot fix cleanly, revert that family (git revert of your own local commit) and list it as "left on its own line, reason". Never force a bad upgrade.
+   - A risky helper merge (high risk in the B1 table, or copies that behave differently): do not merge it, keep each route's own behaviour, list it in the report.
+
+APPROVED BEHAVIOUR CHANGES (only these, only in B6 unless the owner says more)
+- CO-165 / CO-185 Pakistan days in analytics and dashboard counters.
+- Stiletto theme: light-mode colours to AA (CO-161, CO-208), tap targets 44 px (CO-167), checkout error contrast (CO-168), newsletter input focus ring (CO-169).
+- CO-171 the roadmap theme "farooq" must answer 404 (not 200) if the theme does not exist.
+- The three "owner-only void" TODOs: B1 reports what they mean now that admin levels exist; the owner decides, B6 only builds what he approves.
+Each of these ships with a before / after proof (screenshot or response) in the batch report.
+
+WHAT PHASE 12 ALREADY DID (do not redo)
+Stray files and dead files removed, 19 unused dependencies removed, a README in every app and package, docs index, the flaky manager-PIN test fixed (Sprint 12 B7).
+
+KNOWN WORK LIST (from the Phase 12 audit, sprint-15-prompts/reports/S15-P12-CLEANUP-AUDIT.md - re-check every number in B1)
+- Files over 800 lines: seller portal orders/[id]/page.tsx (was 1256, re-measure), packages/notifications/src/templates.ts (1009), six test files (877-1498 lines).
+  packages/mobile-kit/src/ui/primitives.tsx (860) is V2: leave it.
+- Duplicate request-body readers (CO-44): four readBody, two readJson, one each readJsonBody, parseBody, readOrderBody.
+  They may differ in size limit, error code, empty-body handling. Each difference must be written down and kept per route, or the route is listed for the owner to decide.
+- Other duplicates to check: money formatter ("Rs." vs "Rs"), Pakistan-day helper, error-to-response mapping, CSV export guard, pagination parsing.
+- Dependency version differences: react (19.0.1 / ^19.0.0 / 19.3.0 in mobile), typescript (^5 / 6.0.3 in mobile), @types/node (^20 / ^22), eslint (8 / 9), lucide-react (four lines),
+  tailwind-merge (2 / 3), mongoose (^8.8 / ^8.24), jose, zustand. Also undeclared imports (server-only, zod in mobile-kit, playwright, axe).
+- Lint rules wanted: file size warning (about 800 lines), import boundaries (app -> package only, no app -> app, no package -> app, storefront never imports seller code),
+  no helper export from Next route files, TypeScript strictness gaps.
+- Docs: architecture overview, SETUP.md reordered by deploy steps (this feeds Sprint 16), route map and capability map.
+- Open carry-over rows tagged Sprint 13: CO-161, 165, 167, 168, 169, 171, 180, 192(V2), 196(stale), 200, 202(V2), 207(V2), 208, 214, 216, 219, 226(done), 228.
+  The owner's tracker owner (not you) triages carry-over rows. You only report evidence about whether a row is already fixed.
+
+HARD RULES FOR REFACTORING
+1. Behaviour first: before moving or merging code, make sure a test pins the current behaviour (write the test first if there is none). Never weaken or delete a test.
+2. One kind of change per commit. Moves/splits are separate commits from logic changes. Small commits, clear messages.
+3. Public routes, URLs, response shapes, status codes, error codes, cookies, headers and email/SMS texts do not change (except the approved list).
+4. A split file keeps the same default export / public names; callers change only their import path, and only when unavoidable. Prefer an index re-export.
+5. A shared helper replaces a copy only when the copy behaves the same. If copies differ, the helper takes an option, or the route keeps its own, and the difference is written in the report.
+6. After every batch: type-check all workspaces, run the tests of EVERY workspace, run the 7 guards, build the apps you touched (one at a time).
+   Test count may go UP, never down. Baseline from Sprint 12: 5,259 tests, 27 workspaces type-check, 7 guards, 5 builds.
+7. Bundle, build time and test time must stay equal or better than the B1 baseline. Report the numbers.
+8. Do not add a dependency unless a batch says so. Dependency batch (B4) aligns versions; it never adds features.
+9. No new behaviour, no new features, no design changes outside the approved list.
+
+STANDING CONSTRAINTS (always)
+- Claude Code makes LOCAL commits only. Never push, never force, never reset, never rebase, never delete a branch.
+- Never touch .env files, never print secrets. Never touch ara-* Docker containers (owner's other projects). The throwaway database is the mongo-verify container.
+- DOCKER: never start Docker Desktop yourself (it also starts the owner's ara-* containers). If Docker or mongo-verify is not running, STOP and ask the owner to start it.
+- Servers: ALWAYS through  node sprint-15-prompts/tools/dev-throwaway.mjs <seller-backend|seller-portal|storefront|admin-backend|admin-frontend> [start|build]
+  (storefront: build, then start). Never plain pnpm dev/build inside apps. One server set at a time. Builds one at a time.
+  Stop everything with  bash sprint-15-prompts/tools/stop-servers.sh . This PC has 8 GB RAM: NODE_OPTIONS=--max-old-space-size=1536 (storefront 2048).
+- Owner's own files are not yours to edit, stage or commit: versions/, root index.html, csv-files/, sprint-15-prompts/ (read and run the tools there only), .claude/.
+- Run the tests of EVERY workspace after the LAST source edit. Known flaky tests: auth totp-version, seller-backend marketing-payments rate limit. Re-run once; report it.
+- Stage by explicit file names only (never git add -A / git add .). The owner's changed tracker files and sprint-13-prompts/ may show as modified or untracked: ignore the owner's files, commit only your own work (reports and PROGRESS.txt in sprint-13-prompts/ are yours to commit).
+- Keep .gitattributes (LF line endings). MOBILE_API_ENABLED stays default off.
+- Guards that must stay green: check:claims, check:tokens, check:contrast, check:page-wrappers, check:env, check:motion, check:brand.
+- Do not write the old product name in any file of sprint-12-prompts/ or sprint-13-prompts/ (check:brand scans these folders).
+- Reports go to sprint-13-prompts/reports/. Each batch ends with a short report: what changed, files, commits, test counts, numbers, open questions.
+
+BRANCH
+Create sprint-13-refactor from the current main. Before anything: run git log --oneline -5 and git status --short.
+main must contain the Sprint 12 merge (PR #10, "Sprint 12 caching", commit bb32381 or later). If it does not, STOP and tell the owner.
+
+BATCHES
+B1 Audit and baseline (read-only)   B2 Shared helpers (body readers, money, Pakistan day, error mapping, CSV guard, pagination)
+B3 Split the big files (order detail page, notification templates, big test files)   B4 Dependency alignment
+B5 Guard rails (lint rules, import boundaries, size warning, strictness, proof by deliberate violation)
+B6 Approved visible fixes (Pakistan days, Stiletto, farooq, void TODOs) with before / after proof
+B7 Docs (architecture, SETUP.md by deploy steps, route and capability maps) and approved removals (CO-228 only if the owner says yes)
+B8 Final check and verification (gates below) and the PR text
+
+GATES (verified in B8, in a real browser where it says so)
+V-01 build and CI green, test count not lower than 5,259.   V-02 behaviour unchanged in a real browser at 375 px and on Android: seller portal, admin console, storefront order journey.
+V-03 every removed or moved file reviewed, nothing lost.   V-04 bundle, build and test times equal or better than the B1 baseline.
+V-05 every approved behaviour change shows its before / after proof.   V-06 lint rules pass, and a deliberate violation of each rule fails.
+V-07 a new developer can follow the docs and run all apps; mobile (V2) untouched.

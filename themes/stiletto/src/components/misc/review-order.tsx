@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useReviewRequest } from "@markaz/storefront-data/client";
 
 /*

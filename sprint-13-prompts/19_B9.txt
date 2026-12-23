@@ -1,0 +1,29 @@
+You are running ONE batch of Sprint 13, and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read sprint-13-prompts/00_CONTEXT.txt COMPLETELY (every line).
+2. Read sprint-13-prompts/PROGRESS.txt and every file in sprint-13-prompts/reports/ written by earlier batches (the "Decisions for the owner" list and the baseline numbers live there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-13-refactor.
+- Every batch before this one must have a line "DONE" in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under versions/, root index.html, csv-files/, sprint-15-prompts/, .claude/ and sprint-13-prompts/ belong to the owner. Ignore them. Never edit, stage or commit the first five. Always stage by explicit file names (git add <paths>), never git add -A or git add . .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Do not fix things outside this batch; write them in the report instead.
+
+THE BATCH
+S13-B9: two small owner decisions after the B8 report. Nothing else.
+1. Root package.json "description": it still says "Payload CMS admin". Replace it with a short true description of the platform (AoaKhareedLou: multi-tenant online-store platform for sellers in Pakistan; pnpm + turbo monorepo of Next.js apps). Change only that field. Do not write the old product name anywhere in sprint-12-prompts or sprint-13-prompts, and keep check:brand green.
+2. Add a root script "migrate:admin-levels" to the root package.json that runs the existing scripts/migrate-admin-levels.mjs in the form that works (the --import tsx form you proved in B7), with the same dry-run default as the script has today and the same safety (database-name rule) the other root deploy scripts follow. Then run its dry run against the throwaway database through  node sprint-15-prompts/tools/dev-throwaway.mjs run . pnpm migrate:admin-levels  (read-only) and show that it exits cleanly.
+3. Update SETUP.md so the deploy table uses "pnpm migrate:admin-levels" and no longer has the exception for this script, and update any mention in docs/ARCHITECTURE.md. Re-run the docs path and anchor checks you used in B7 (no broken path, no broken in-page link).
+Do NOT upgrade next or any dependency. Do not touch application code. Do not touch the other open decisions.
+
+FINISH (all of it, in this order)
+1. Type-check all workspaces, run the tests of EVERY workspace, run the 7 guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Write sprint-13-prompts/reports/S13-B9_REPORT.md: what changed, files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+3. Add ONE line to sprint-13-prompts/PROGRESS.txt exactly like: B9 DONE <date> <last commit hash> tests <count>
+4. Commit locally (reports and PROGRESS.txt included). Never push.
+5. Your last line of output must be exactly: B9 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.

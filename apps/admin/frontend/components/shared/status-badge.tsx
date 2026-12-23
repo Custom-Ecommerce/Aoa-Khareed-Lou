@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { statusLabel, toneOf } from "@/lib/status";
 
 const TONE_STYLES: Record<string, { pill: string; dot: string }> = {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { NextRequest } from 'next/server';
 import { AuditLog, PlatformSettingsModel, Subscription, SubscriptionPlanModel } from '@/lib/services';
-import { expiryJobResponseSchema } from '../../../../packages/contracts/src/subscription';
+import { expiryJobResponseSchema } from '@markaz/contracts/subscription';
 import { EXPIRY_BATCH, REMINDER_DAYS, expiryFilter, needsReminder, planTransition, runSubscriptionExpiry, type ExpiryMail, type SubRow } from '../src/lib/subscription-expiry';
 
 // Sprint 6 EP-14.US02 (D-118): the expiry job. Subscriptions are in memory with a compare-and-set that emulates the database; no database.

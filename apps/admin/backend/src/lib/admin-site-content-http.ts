@@ -1,4 +1,5 @@
 import * as contractsNs from '@markaz/contracts';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { NO_STORE } from '@/lib/admin-session';
 import { PublishBlocked, isKey, sectionView, type SectionKey, type SectionRow, type Who } from '@/lib/admin-site-content';
@@ -22,11 +23,9 @@ export async function keyOf(context: KeyContext): Promise<SectionKey> {
 }
 
 export async function readJson(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    throw new AdminHttpError(400, 'Body must be JSON');
-  }
+  const read = await readRequestJson(request);
+  if (!read.ok) throw new AdminHttpError(400, 'Body must be JSON');
+  return read.value;
 }
 
 /** A 422 with the field paths, the same shape every admin form reads. */

@@ -3,6 +3,7 @@
  * html[data-theme="stiletto"]. Components name these variables and never write a colour of their own.
  *
  * LIGHT is the look Stiletto always had: every value is the old hex (or Tailwind palette value) written as oklch() that comes back to the same colour.
+ * S13-B6 (CO-161, CO-168, CO-208, owner-approved): the few light pairs that missed WCAG AA were darkened; each one says so on its line.
  * DARK keeps its bold contrast instead of inverting: a warm near-black page, bone ink, the black bands (announcement, marquee, menu, footer) still
  * pure black so they read as bands, and primary buttons turned bone with dark words. Pictures and the words on videos are the same in both.
  */
@@ -109,7 +110,7 @@
   --showcase-banner-text: var(--brand-primary);
   --showcase-card-bg: oklch(0.949 0.005 34.3);
   --showcase-card-title: oklch(0.911 0.021 74.7);
-  --showcase-card-muted: oklch(0.719 0.026 71.4);
+  --showcase-card-muted: oklch(0.43 0.026 71.4); /* S13-B6 (CO-208): was 0.719 ("Out of stock" 1.65:1); now 7.7:1 on the page */
   --showcase-swatch-border: oklch(0.394 0.044 38);
   --showcase-overlay-btn: oklch(0.311 0.051 27.7);
 
@@ -156,8 +157,10 @@
   --status-warning-text: oklch(0.5553 0.1455 49);
   --status-neutral-bg: oklch(0.985 0.002 247.8);
   --status-neutral-text: var(--text-muted);
-  --status-error-text: oklch(0.711 0.166 22.2);
+  --status-error-text: oklch(0.52 0.19 25); /* S13-B6 (CO-168): was 0.711 (2.8:1 on white); now 6.1:1. The black boxes use --status-error-on-band */
   --status-error-text-hover: oklch(0.808 0.103 19.6);
+  --status-error-on-band: oklch(0.711 0.166 22.2); /* error words on the black bands (order summary, cart drawer): the old error red, 7:1 on black */
+  --status-error-on-band-hover: oklch(0.808 0.103 19.6);
   --status-error-solid: oklch(0.637 0.208 25.3);
 
   /* ---- Raised surfaces and dividers ------------------------------------------------ */
@@ -172,11 +175,11 @@
   --rating-badge-text: oklch(0.4137 0.1054 45.9);
   --rating-star-fill: oklch(0.8369 0.1644 84.43);
   --rating-star-empty: oklch(0.928 0.006 264.5);
-  --icon-muted: oklch(0.714 0.019 261.3);
+  --icon-muted: oklch(0.6 0.019 261.3); /* S13-B6 (CO-161): was 0.714 (2.5:1); an icon needs 3:1, now 3.9:1 */
   --discount-badge-bg: oklch(0.936 0.031 17.7);
-  --discount-badge-text: oklch(0.577 0.215 27.3);
+  --discount-badge-text: oklch(0.52 0.2 27.3); /* S13-B6 (CO-161): was 0.577 (4.0:1 on its badge); now 5.0:1 */
   --popular-badge-bg: oklch(0.8369 0.1644 84.43);
-  --stock-indicator-text: oklch(0.596 0.1274 163.23);
+  --stock-indicator-text: oklch(0.5 0.105 163.23); /* S13-B6 (CO-161): was 0.596 ("Only a few left" 3.6:1); now 5.4:1, the positive status green */
   --stock-indicator-ping: oklch(0.7729 0.1535 163.22);
   --stock-indicator-dot: oklch(0.696 0.149 162.5);
 
@@ -186,7 +189,7 @@
   --form-label-text: oklch(0.373 0.031 259.7);
   --form-input-text: oklch(0.21 0.032 264.7);
   --form-disabled-bg: oklch(0.928 0.006 264.5);
-  --form-disabled-text: oklch(0.714 0.019 261.3);
+  --form-disabled-text: oklch(0.54 0.019 261.3); /* S13-B6 (CO-161): was 0.714 (the struck-out old price 2.4:1); now 4.8:1 */
 
   /* ---- Other ------------------------------------------------------------------------ */
   --whatsapp: oklch(0.761 0.2015 149.74);
@@ -359,6 +362,8 @@
   --status-neutral-text: var(--text-muted);
   --status-error-text: oklch(0.76 0.14 22);
   --status-error-text-hover: oklch(0.84 0.09 20);
+  --status-error-on-band: oklch(0.76 0.14 22);
+  --status-error-on-band-hover: oklch(0.84 0.09 20);
   --status-error-solid: oklch(0.637 0.208 25.3);
 
   --surface-elevated: oklch(0.215 0.005 50);

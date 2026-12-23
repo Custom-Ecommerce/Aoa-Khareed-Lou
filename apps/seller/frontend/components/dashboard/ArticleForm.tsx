@@ -53,7 +53,7 @@ export function ArticleForm({ article }: { article?: Article }) {
 
   const [values, setValues] = useState<ArticleFormValues>(() => (article ? articleToForm(article) : emptyArticleForm()));
   const [coverUrl, setCoverUrl] = useState<string | null>(article?.coverImageUrl ?? null);
-  const [revision, setRevision] = useState<number>(article?.revision ?? 0);
+  const [revision] = useState<number>(article?.revision ?? 0);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);

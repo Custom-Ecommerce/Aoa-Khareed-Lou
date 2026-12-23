@@ -21,17 +21,17 @@
     "@markaz/theme-rang": "workspace:*",
     "@markaz/theme-stiletto": "workspace:*",
     "next": "^15.5.27",
-    "react": "19.0.1",
-    "react-dom": "19.0.1"
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22.0.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "^19",
     "playwright": "1.49.1",
     "tailwindcss": "^4",
     "tsx": "^4.19.1",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }

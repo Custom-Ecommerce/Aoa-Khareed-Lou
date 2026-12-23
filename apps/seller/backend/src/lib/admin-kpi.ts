@@ -1,4 +1,5 @@
 import type { AdminKpi, AdminKpiChannels } from '@markaz/contracts';
+import { pakistanDayStartOf } from '@markaz/contracts/pakistan-day';
 import { countsAsOrder, countsAsRevenue } from '@/lib/analytics-rules';
 import { CommissionEntry, Order, Store, Subscription, User, assertCan } from '@/lib/services';
 
@@ -18,12 +19,11 @@ import { CommissionEntry, Order, Store, Subscription, User, assertCan } from '@/
  */
 
 const DAY_MS = 86_400_000;
-const KARACHI_MS = 5 * 3_600_000;
 const TYPES = ['card_commission', 'cod_commission'];
 export const ORDER_STATUS_KEYS = ['pending', 'confirmed', 'processing', 'dispatched', 'delivered', 'cancelled', 'returned'] as const;
 
 export function periodStarts(now: Date): { today: Date; last7: Date; last30: Date } {
-  const dayStart = Math.floor((now.getTime() + KARACHI_MS) / DAY_MS) * DAY_MS - KARACHI_MS;
+  const dayStart = pakistanDayStartOf(now).getTime();
   return { today: new Date(dayStart), last7: new Date(dayStart - 6 * DAY_MS), last30: new Date(dayStart - 29 * DAY_MS) };
 }
 

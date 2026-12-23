@@ -1,0 +1,2 @@
+This file is replaced. Do not run Sprint 13 from here.
+Each batch has its own prompt: 11_B1.txt ... 18_B8.txt, run one per fresh session by sprint-13-prompts/run-sprint-13.mjs (see README-RUN.txt).

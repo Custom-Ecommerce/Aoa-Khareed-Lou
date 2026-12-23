@@ -4,8 +4,8 @@ import mongoose from 'mongoose';
 import { NextRequest } from 'next/server';
 import { SiteContent } from '@/lib/services';
 import { resetRateLimits } from '@/lib/storefront/rate-limit';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
-import { mintSitePreviewToken, SITE_PREVIEW_HEADER } from '../../../../packages/platform-kit/src/site-preview';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
+import { mintSitePreviewToken, SITE_PREVIEW_HEADER } from '@markaz/platform-kit/site-preview';
 
 // Sprint 15 phase 3: the public read of the marketing site's content (published only, public fields only, cached, 304) and the signed draft preview. The model is stubbed; no database.
 

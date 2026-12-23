@@ -40,7 +40,7 @@ export async function GET(request: Request): Promise<Response> {
         .select('sentAt')
         .lean(),
     ]);
-    const byStatus = { pending: counts[0], sent: counts[1], dead: counts[2] };
+    const byStatus = { pending: counts[0]!, sent: counts[1]!, dead: counts[2]! };
     const events = listEnvelope(
       (rows as unknown as Doc[]).map((doc) => toSyncEvent(doc)),
       { page: query.page, limit: query.limit, totalDocs: byStatus[query.status] },

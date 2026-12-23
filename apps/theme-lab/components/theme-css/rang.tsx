@@ -1,6 +1,6 @@
 "use client";
 
-import "../../../../themes/rang/src/styles/rang.css";
+import "@markaz/theme-rang/styles.css";
 
 export default function RangStylesheet() {
   return null;

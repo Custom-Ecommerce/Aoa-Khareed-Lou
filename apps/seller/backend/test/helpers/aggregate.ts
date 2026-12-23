@@ -21,7 +21,13 @@ function evaluate(expression: any, doc: Doc): any {
   const [key] = Object.keys(expression);
   if (key !== undefined && key.startsWith('$')) {
     const arg = expression[key];
-    if (key === '$dateToString') return new Date(evaluate(arg.date, doc)).toISOString().slice(0, 10);
+    if (key === '$dateToString') {
+      // S13-B6: an offset time zone ("+05:00", Pakistan) moves the instant before the day is read, as MongoDB does. Anything else is refused.
+      const zone = arg.timezone === undefined ? null : /^([+-])(\d{2}):(\d{2})$/.exec(String(arg.timezone));
+      if (arg.timezone !== undefined && zone === null) throw new Error('the test runner does not know the time zone ' + String(arg.timezone));
+      const offset = zone === null ? 0 : (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) * 60_000;
+      return new Date(new Date(evaluate(arg.date, doc)).getTime() + offset).toISOString().slice(0, 10);
+    }
     if (key === '$ifNull') {
       const first = evaluate(arg[0], doc);
       return first === null || first === undefined ? evaluate(arg[1], doc) : first;

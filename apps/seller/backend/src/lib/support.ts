@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { ZodType } from 'zod';
-import { HttpError } from '@/lib/http';
+import { parseCodedBody } from '@/lib/coded-body';
+import { parseIntParam } from '@/lib/http';
 import { plainDoc, toWire } from '@/lib/seller-scope';
 
 /**
@@ -9,29 +10,12 @@ import { plainDoc, toWire } from '@/lib/seller-scope';
 
 /** The JSON body of a write, checked against a strict contract. A 400 carries the contract's code and names the field. */
 export async function parseSupportBody<T>(request: NextRequest, schema: ZodType<T, unknown>, code: string): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new HttpError(400, 'Body must be JSON', code, 'body');
-  }
-  const parsed = schema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  if (issue?.code === 'unrecognized_keys') {
-    const key = String(issue.keys[0] ?? 'body');
-    throw new HttpError(400, 'The field ' + key + ' cannot be set here.', code, key);
-  }
-  throw new HttpError(400, issue?.message ?? 'The request is not valid.', code, String(issue?.path[0] ?? 'body'));
+  return parseCodedBody(request, schema, code, 'The request is not valid.');
 }
 
 /** Page and limit from a query: whole numbers, clamped. */
 export function pageOf(params: URLSearchParams, defaultLimit = 20, maxLimit = 50): { page: number; limit: number } {
-  const num = (raw: string | null, fallback: number, min: number, max: number): number => {
-    const value = raw === null ? Number.NaN : Number.parseInt(raw, 10);
-    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
-  };
-  return { page: num(params.get('page'), 1, 1, 10000), limit: num(params.get('limit'), defaultLimit, 1, maxLimit) };
+  return { page: parseIntParam(params.get('page'), 1, 1, 10000), limit: parseIntParam(params.get('limit'), defaultLimit, 1, maxLimit) };
 }
 
 /**

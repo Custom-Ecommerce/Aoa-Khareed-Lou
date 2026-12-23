@@ -82,9 +82,7 @@ function CartCategoryCarousel({
   );
 }
 
-export function CartDrawer(props: CartDrawerProps) {
-  const customData = props.data;
-
+export function CartDrawer(_props: CartDrawerProps) {
   const {
     cartItems,
     cartCount,
@@ -146,7 +144,7 @@ export function CartDrawer(props: CartDrawerProps) {
           <h2 className="font-sans text-[14px] uppercase tracking-[0.15em] font-semibold text-[var(--nav-mobile-text)]">
             YOUR CART ({cartCount})
           </h2>
-          <SheetClose className="opacity-70 hover:opacity-100 transition-opacity">
+          <SheetClose className="relative tap-44 opacity-70 hover:opacity-100 transition-opacity">
             <X className="w-[22px] h-[22px]" strokeWidth={1.25} />
           </SheetClose>
         </div>
@@ -197,7 +195,7 @@ export function CartDrawer(props: CartDrawerProps) {
                             {formatCurrency(itemTotalPrice)}
                           </p>
                           {lineNotice && (
-                            <p className={`text-[11px] font-semibold mt-0.5 ${lineNotice.tone === "blocked" ? "text-[var(--status-error-text)]" : "text-[var(--nav-mobile-text)]/70"}`}>
+                            <p className={`text-[11px] font-semibold mt-0.5 ${lineNotice.tone === "blocked" ? "text-[var(--status-error-on-band)]" : "text-[var(--nav-mobile-text)]/70"}`}>
                               {lineNotice.text}
                             </p>
                           )}
@@ -213,7 +211,7 @@ export function CartDrawer(props: CartDrawerProps) {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.lineId, item.quantity - 1)}
-                                className="px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
+                                className="relative tap-44 px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
@@ -221,7 +219,7 @@ export function CartDrawer(props: CartDrawerProps) {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.lineId, item.quantity + 1)}
-                                className="px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
+                                className="relative tap-44 px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
@@ -231,7 +229,7 @@ export function CartDrawer(props: CartDrawerProps) {
                           <button
                             type="button"
                             onClick={() => removeFromCart(item.lineId)}
-                            className="text-[var(--status-error-text)] hover:text-[var(--status-error-text-hover)] p-1.5 transition-colors"
+                            className="relative tap-44 text-[var(--status-error-on-band)] hover:text-[var(--status-error-on-band-hover)] p-1.5 transition-colors"
                             aria-label="Remove item"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -279,7 +277,7 @@ export function CartDrawer(props: CartDrawerProps) {
               )}
 
               {check.blockReason && (
-                <p role="alert" className="text-[11px] text-center text-[var(--status-error-text)]">{check.blockReason}</p>
+                <p role="alert" className="text-[11px] text-center text-[var(--status-error-on-band)]">{check.blockReason}</p>
               )}
 
               <Button

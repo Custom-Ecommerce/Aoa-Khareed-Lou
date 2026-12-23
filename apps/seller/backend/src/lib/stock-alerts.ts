@@ -1,5 +1,5 @@
 import { STOCK_WARNING_THRESHOLD } from '@/lib/contracts';
-import { createSellerAlert, enqueueEmail, loadStoreNotifyInfo, runAfterResponse, sellerDashboardLink } from '@/lib/notifications';
+import { enqueueEmail, loadStoreNotifyInfo, runAfterResponse, sellerDashboardLink } from '@/lib/notifications';
 import { pushLowStock } from '@/lib/push';
 import { Product, SellerAlert } from '@/lib/services';
 

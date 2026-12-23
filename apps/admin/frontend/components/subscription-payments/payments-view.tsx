@@ -25,7 +25,6 @@ import {
   PAYMENT_FILTER_LABELS,
   PAYMENT_REASON_MAX,
   PAYMENT_STATUS_LABELS,
-  PAYMENT_STATUS_VALUES,
   availablePaymentActions,
   confirmBody,
   confirmFacts,

@@ -1,0 +1,39 @@
+✔ stores: only the stores the seller can read, with the role and a revision (20224.3958ms)
+✔ dashboard: the portal numbers; money only for the owner and stock only for roles that read products (22.383ms)
+✔ dashboard: today and week sales follow the analytics rules, and only roles with analytics see them (4.8934ms)
+✔ orders: the payment filter narrows to cash on delivery or to received money, in the list and the counts (5.9974ms)
+✔ customer detail: the website page for one customer of this store, by the key of the list (7.2921ms)
+✔ alerts: mark one or all read, only what the store and role see (4.4957ms)
+✔ every read needs the store the app chose; a foreign store is 403, a foreign record 404 (9.6664ms)
+✔ role isolation: support reads orders, customers and alerts, never products (5.1398ms)
+✔ order list: filters and paging lose nothing, the page is capped at 50, and every row carries revision and updatedAt (20.5002ms)
+✔ details, products, customers and alerts answer the contract shapes, each record with a revision (13.6549ms)
+✔ a status change on the revision the app saw: one write, the new record, one audit line (5.4235ms)
+✔ a moved revision is 409 CONFLICT with the current record and nothing is written (2.2512ms)
+✔ an order already in the wanted status is a 200 that changes nothing, whatever the revision (1.5853ms)
+✔ the portal rules still hold on the phone: an illegal move is 422, a dispatch needs the courier (2.6032ms)
+✔ every write needs an Idempotency-Key (8.2373ms)
+✔ the same key and body replays the stored answer without doing the work again; another body with that key is 422 (3.4149ms)
+✔ two parallel requests with one key do the work once (2.0895ms)
+✔ a row left pending by a dead process is taken over after a minute, and the moved revision stops a second apply (3.7269ms)
+✔ an answer that may differ next time is not kept: the same key runs again (1.2845ms)
+✔ stock: an absolute count on the product revision; a sale in between is a conflict showing the real count (5.5412ms)
+✔ price: one variant through the portal rules, minPrice follows, stock untouched; a moved revision is a conflict (6.6068ms)
+✔ writes keep the roles and the stores: support notes but cannot change status, stock or price; a foreign store is 403, a foreign order 404 (4.1052ms)
+✔ a period starts at midnight in Pakistan (19:00 UTC the day before), also when UTC is still on the day before (2.5047ms)
+✔ the day keys are Pakistan days: at 00:30 in Pakistan the last key is already the new day (1.5959ms)
+✔ the day-and-status pipeline groups the orders by their Pakistan day (0.6467ms)
+✔ analytics: an order at 19:00 UTC counts on the NEXT Pakistan day, one a millisecond earlier on the day before (5.8495ms)
+✔ analytics: the visit counters of the period are read by Pakistan day labels (1.3747ms)
+✔ dashboard: "orders today" and "this month" start at midnight in Pakistan, whatever the server clock zone is (1.7599ms)
+✔ dashboard: one minute before midnight in Pakistan, the month and the day are still the old ones (0.7483ms)
+✔ visit counters: the day label is the Pakistan day (19:00 UTC is already tomorrow) (0.7837ms)
+✔ admin traffic: the fourteen days end on the Pakistan day (0.6735ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22491.4904

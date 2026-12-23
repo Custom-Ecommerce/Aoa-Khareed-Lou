@@ -258,7 +258,7 @@ export function createMockTransport(fixtures: MockFixtures): StorefrontTransport
   /** The variant a line means, as the seller backend resolves it. Null when the id does not belong to the product. */
   function variantOf(product: StorefrontProductDetail, variantId: string | undefined): StorefrontProductVariant | null {
     if (variantId !== undefined) return product.variants.find((variant) => variant.id === variantId) ?? null;
-    if (product.variants.length === 1) return product.variants[0];
+    if (product.variants.length === 1) return product.variants[0]!;
     throw new OrderRejectedError({ code: "variant_required", productId: product.id });
   }
 

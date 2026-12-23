@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { SubscriptionPlanModel, assertCan, signSession } from '@/lib/services';
 import { SELLER_AUDIENCE } from '@/lib/accounts';
 import { setSessionUserLoader } from '@/lib/session-user';
-import { publicPlanListSchema } from '../../../../packages/contracts/src/plans';
+import { publicPlanListSchema } from '@markaz/contracts/plans';
 import { PUBLIC_PLAN_FIELDS, toPublicPlan } from '../src/lib/plans';
 
 // Sprint 6 EP-14.US01.T07 (D-118): GET /api/plans shows a seller the active plans, public fields only. The model is stubbed; no database.

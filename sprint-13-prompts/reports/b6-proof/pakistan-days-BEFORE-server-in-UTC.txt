@@ -1,0 +1,230 @@
+✖ a period starts at midnight in Pakistan (19:00 UTC the day before), also when UTC is still on the day before (9.8117ms)
+✖ the day keys are Pakistan days: at 00:30 in Pakistan the last key is already the new day (1.8904ms)
+✖ the day-and-status pipeline groups the orders by their Pakistan day (1.0462ms)
+✖ analytics: an order at 19:00 UTC counts on the NEXT Pakistan day, one a millisecond earlier on the day before (5.851ms)
+✖ analytics: the visit counters of the period are read by Pakistan day labels (1.492ms)
+✖ dashboard: "orders today" and "this month" start at midnight in Pakistan, whatever the server clock zone is (1.7099ms)
+✖ dashboard: one minute before midnight in Pakistan, the month and the day are still the old ones (0.813ms)
+✖ visit counters: the day label is the Pakistan day (19:00 UTC is already tomorrow) (0.4674ms)
+✖ admin traffic: the fourteen days end on the Pakistan day (0.6537ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1736.7678
+
+✖ failing tests:
+
+test at test\pakistan-days.test.ts:1:2246
+✖ a period starts at midnight in Pakistan (19:00 UTC the day before), also when UTC is still on the day before (9.8117ms)
+  AssertionError [ERR_ASSERTION]: 00:30 in Pakistan: today began half an hour ago
+  + actual - expected
+  
+  + '2026-11-25T00:00:00.000Z'
+  - '2026-11-25T19:00:00.000Z'
+                ^
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:79:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '2026-11-25T00:00:00.000Z',
+    expected: '2026-11-25T19:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:2820
+✖ the day keys are Pakistan days: at 00:30 in Pakistan the last key is already the new day (1.8904ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+  -   '2026-11-26'
+    ]
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:86:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '2026-11-23', '2026-11-24', '2026-11-25' ],
+    expected: [ '2026-11-24', '2026-11-25', '2026-11-26' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:3122
+✖ the day-and-status pipeline groups the orders by their Pakistan day (1.0462ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      '$dateToString': {
+        date: '$createdAt',
+        format: '%Y-%m-%d',
+  -     timezone: '+05:00'
+      }
+    }
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:92:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { '$dateToString': { format: '%Y-%m-%d', date: '$createdAt' } },
+    expected: { '$dateToString': { format: '%Y-%m-%d', date: '$createdAt', timezone: '+05:00' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:3374
+✖ analytics: an order at 19:00 UTC counts on the NEXT Pakistan day, one a millisecond earlier on the day before (5.851ms)
+  AssertionError [ERR_ASSERTION]: today in Pakistan holds only the order made after midnight there
+  + actual - expected
+  
+    {
+  +   amount: 3900,
+  +   date: '2026-11-25',
+  +   orders: 3
+  -   amount: 2500,
+  -   date: '2026-11-26',
+  -   orders: 1
+    }
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:100:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { date: '2026-11-25', amount: 3900, orders: 3 },
+    expected: { date: '2026-11-26', amount: 2500, orders: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:4229
+✖ analytics: the visit counters of the period are read by Pakistan day labels (1.492ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+  +     date: '2026-11-19',
+  +     visits: 7
+  -     date: '2026-11-20',
+  -     visits: 0
+      },
+      {
+  +     date: '2026-11-25',
+  +     visits: 0
+  -     date: '2026-11-26',
+  -     visits: 5
+      }
+    ]
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:113:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { date: '2026-11-19', visits: 7 }, { date: '2026-11-25', visits: 0 } ],
+    expected: [ { date: '2026-11-20', visits: 0 }, { date: '2026-11-26', visits: 5 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:4580
+✖ dashboard: "orders today" and "this month" start at midnight in Pakistan, whatever the server clock zone is (1.7099ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-11-30T00:00:00.000Z'
+  - '2026-11-30T19:00:00.000Z'
+                ^
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:121:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-11-30T00:00:00.000Z',
+    expected: '2026-11-30T19:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:5530
+✖ dashboard: one minute before midnight in Pakistan, the month and the day are still the old ones (0.813ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-11-30T00:00:00.000Z'
+  - '2026-11-29T19:00:00.000Z'
+             ^
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:133:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-11-30T00:00:00.000Z',
+    expected: '2026-11-29T19:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:6027
+✖ visit counters: the day label is the Pakistan day (19:00 UTC is already tomorrow) (0.4674ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-11-25'
+  - '2026-11-26'
+              ^
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:140:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-11-25',
+    expected: '2026-11-26',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pakistan-days.test.ts:1:6423
+✖ admin traffic: the fourteen days end on the Pakistan day (0.6537ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '2026-11-12',
+  +   '2026-11-25'
+  -   '2026-11-13',
+  -   '2026-11-26'
+    ]
+  
+      at TestContext.<anonymous> (<repo>/apps\seller\backend\test\pakistan-days.test.ts:147:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '2026-11-12', '2026-11-25' ],
+    expected: [ '2026-11-13', '2026-11-26' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

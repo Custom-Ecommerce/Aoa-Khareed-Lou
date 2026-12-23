@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import type { EffectivePlanLimits, EffectivePlanStatus } from '@markaz/contracts';
-import { PlanLimitError, type PlanLimitBody } from '@/lib/http';
+import { PlanLimitError } from '@/lib/http';
 import { readPlanSettings, DEFAULT_GRACE_DAYS } from '@/lib/platform-settings';
 import { ApiKey, Product, Store, StoreMember, Subscription, SubscriptionPlanModel } from '@/lib/services';
 

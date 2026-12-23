@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error plain .mjs script module without types; tests are not type-checked (tsconfig excludes test)
 import * as runNs from '../../../../scripts/lib/site-content-seed-run.mjs';
-import { buildSeedSections } from '../../../../packages/contracts/src/site-content-seed';
-import { SITE_SECTION_KEYS, parseSiteContent, publishIssues } from '../../../../packages/contracts/src/site-content';
+import { buildSeedSections } from '@markaz/contracts/site-content-seed';
+import { SITE_SECTION_KEYS, parseSiteContent, publishIssues } from '@markaz/contracts/site-content';
 
 // Sprint 15 phase 3: the seed script's logic with an in-memory database: dry run first, never overwrites edited content, and seeding twice changes nothing.
 

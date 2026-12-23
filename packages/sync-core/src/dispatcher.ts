@@ -100,7 +100,7 @@ function groupRank(group: string): number {
 
 export function drainBackoffMs(attempts: number): number {
   const index = Math.min(Math.max(attempts - 1, 0), BACKOFF_MS.length - 1);
-  return BACKOFF_MS[index];
+  return BACKOFF_MS[index]!; // index is clamped to the list
 }
 
 function pruneNulls(value: Record<string, unknown>): Record<string, unknown> {

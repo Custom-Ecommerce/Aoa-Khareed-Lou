@@ -1,4 +1,4 @@
-import type { AdminTraffic } from '../../../../../packages/contracts/src/admin-traffic';
+import type { AdminTraffic } from '@markaz/contracts/admin-traffic';
 import { NO_STORE, requirePolicy } from '@/lib/admin-session';
 import { readTraffic } from '@/lib/seller-moderation-client';
 import { assertCan } from '@/lib/workspace';

@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCarouselScroll } from "../../shared/hooks/useCarouselScroll";
 import { ProductCard } from "../../shared/components/product/ProductCard";
 import type { NormalizedProduct } from "../../types";
@@ -11,7 +9,7 @@ export interface ProductCarouselProps {
 }
 
 export function ProductCarousel({ products }: ProductCarouselProps) {
-  const { scrollRef, scroll } = useCarouselScroll();
+  const { scrollRef } = useCarouselScroll();
 
   return (
     <div className="relative w-full">

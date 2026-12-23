@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
-import type { OrderTransitionRequest } from '@markaz/contracts';
 import { authenticate } from '@/lib/auth';
 import { orderTransitionRequestSchema } from '@/lib/contracts';
 import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { HttpError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { transitionOrder } from '@/lib/order-transition';
-import { handleOrderError, OrderRequestError, toDashboardOrderDetail } from '@/lib/orders';
+import { handleOrderError, readOrderBody, toDashboardOrderDetail } from '@/lib/orders';
 import { assertCan, ORDER_ACTIONS } from '@/lib/services';
 
 export const runtime = 'nodejs';
@@ -17,22 +16,6 @@ export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 const notFound = (): HttpError => new HttpError(404, 'Order not found');
-
-async function readBody(request: NextRequest): Promise<OrderTransitionRequest> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
-  }
-  const parsed = orderTransitionRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const field = issue?.path.length ? String(issue.path[0]) : null;
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', (field ? field + ': ' : '') + (issue?.message ?? 'Invalid body.'), { field });
-  }
-  return parsed.data;
-}
 
 /**
  * POST /api/orders/:id/transition   body: { status, note?, courier?, trackingNumber?, trackingUrl? }
@@ -61,7 +44,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     assertCan(ctx.actor, operation, collection, ['status']);
     const { id } = await context.params;
 
-    const body = await readBody(request);
+    const body = await readOrderBody(request, orderTransitionRequestSchema);
     // The keys that survived parsing: unknown keys were dropped, so they are neither checked nor stored.
     assertCan(ctx.actor, operation, collection, Object.keys(body));
 

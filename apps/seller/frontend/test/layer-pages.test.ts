@@ -23,6 +23,14 @@ test('tab focus refresh is on for the three plain lists and for nothing else', (
   }
   const others = [
     `${STORE}/orders/[id]/page.tsx`,
+    // S13-B3: the parts moved out of the order page.
+    'components/dashboard/orders/detail/AddNoteBox.tsx',
+    'components/dashboard/orders/detail/CancelOrderDialog.tsx',
+    'components/dashboard/orders/detail/CourierFields.tsx',
+    'components/dashboard/orders/detail/DispatchDialog.tsx',
+    'components/dashboard/orders/detail/EditTrackingDialog.tsx',
+    'components/dashboard/orders/detail/MarkCollectedDialog.tsx',
+    'components/dashboard/orders/detail/OrderTimeline.tsx',
     `${STORE}/customers/[key]/page.tsx`,
     `${STORE}/products/[id]/page.tsx`,
     `${STORE}/inventory/page.tsx`,

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { Facebook, Instagram, Twitter, MoveUpRight } from "lucide-react";
 import { Button } from "../../shared/components/primitives/button";
@@ -55,17 +54,17 @@ export function Footer({ config }: FooterProps) {
               <ul data-section="contact" className="flex flex-col gap-2 font-sans text-[13px] opacity-90 [overflow-wrap:anywhere]">
                 {contact.phone ? (
                   <li>
-                    <a href={"tel:" + contact.phone} className="hover:underline">Call {contact.phone}</a>
+                    <a href={"tel:" + contact.phone} className="inline-flex min-h-11 items-center hover:underline">Call {contact.phone}</a>
                   </li>
                 ) : null}
                 {contact.whatsapp ? (
                   <li>
-                    <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="hover:underline">WhatsApp {contact.whatsapp}</a>
+                    <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:underline">WhatsApp {contact.whatsapp}</a>
                   </li>
                 ) : null}
                 {contact.email ? (
                   <li>
-                    <a href={"mailto:" + contact.email} className="hover:underline">{contact.email}</a>
+                    <a href={"mailto:" + contact.email} className="inline-flex min-h-11 items-center hover:underline">{contact.email}</a>
                   </li>
                 ) : null}
                 {contact.address || contact.city ? <li>{[contact.address, contact.city].filter(Boolean).join(", ")}</li> : null}
@@ -85,14 +84,14 @@ export function Footer({ config }: FooterProps) {
               </ul>
             ) : null}
 
-            <ul className="flex flex-col gap-5 mt-2">
+            <ul className="flex flex-col mt-2">
               {[
                 { label: footerDictionary.shop, href: paths.catalog },
                 { label: footerDictionary.collections, href: paths.collections },
                 { label: footerDictionary.track, href: paths.track() },
               ].map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block">
+                  <Link href={link.href} className="font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity flex min-h-11 items-center">
                     {link.label}
                   </Link>
                 </li>
@@ -113,12 +112,12 @@ export function Footer({ config }: FooterProps) {
                 <Input
                   type="text"
                   placeholder={footerDictionary.firstNamePlaceholder}
-                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) shadow-none placeholder:text-(--on-band-soft)/50"
+                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current shadow-none placeholder:text-(--on-band-soft)/50"
                 />
                 <Input
                   type="text"
                   placeholder={footerDictionary.lastNamePlaceholder}
-                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) shadow-none placeholder:text-(--on-band-soft)/50"
+                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current shadow-none placeholder:text-(--on-band-soft)/50"
                 />
               </div>
 
@@ -126,7 +125,7 @@ export function Footer({ config }: FooterProps) {
                 <Input
                   type="email"
                   placeholder={footerDictionary.emailPlaceholder}
-                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 pr-32 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) shadow-none placeholder:text-(--on-band-soft)/50"
+                  className="border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 pr-32 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current shadow-none placeholder:text-(--on-band-soft)/50"
                 />
                 <Button
                   type="submit"
@@ -140,13 +139,13 @@ export function Footer({ config }: FooterProps) {
             </>
             ) : null}
 
-            <div className={"flex items-center gap-6" + (config.newsletter ? " mt-16" : "")}>
+            <div className={"flex items-center gap-1" + (config.newsletter ? " mt-16" : "")}>
               {live
                 ? config.social
                   ? liveSocialLinks(config.social).map(({ key, label, href, icon }) => {
                       const Icon = socialIconMap[icon];
                       return (
-                        <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="opacity-80 hover:opacity-100 transition-opacity">
+                        <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="inline-flex size-11 items-center justify-center opacity-80 hover:opacity-100 transition-opacity">
                           <Icon size={20} />
                         </a>
                       );
@@ -155,7 +154,7 @@ export function Footer({ config }: FooterProps) {
                 : (config.sampleSocial ?? []).map(({ platform, href }) => {
                     const Icon = socialIconMap[platform];
                     return (
-                      <Link key={platform} href={href} className="opacity-80 hover:opacity-100 transition-opacity">
+                      <Link key={platform} href={href} className="inline-flex size-11 items-center justify-center opacity-80 hover:opacity-100 transition-opacity">
                         <Icon size={20} />
                       </Link>
                     );

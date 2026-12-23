@@ -2,7 +2,7 @@
 
 import { Check, Copy, ExternalLink, MessageCircle, SearchX, TriangleAlert, Truck, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import {
   formatPublishedDate,
   orderTotalRows,

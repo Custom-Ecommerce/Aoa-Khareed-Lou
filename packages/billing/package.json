@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "@markaz/db-schemas": "workspace:*",
-    "mongoose": "^8.8.0",
+    "mongoose": "^8.24.1",
     "stripe": "^17.4.0"
   },
   "devDependencies": {
-    "typescript": "^5.6.3",
+    "typescript": "^5.9.3",
     "tsx": "^4.19.1",
     "@types/node": "^22.0.0"
   }

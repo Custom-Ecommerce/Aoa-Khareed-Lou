@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { CommissionLedgerModel, Store, SyncOutbox, User, signSession } from '@/lib/workspace';
 import { ADMIN_AUDIENCE } from '@/lib/admin-auth';
-import { ADMIN_OVERVIEW_NEW_SELLER_DAYS, adminOverviewSchema } from '../../../../packages/contracts/src/admin-overview';
+import { ADMIN_OVERVIEW_NEW_SELLER_DAYS, adminOverviewSchema } from '@markaz/contracts/admin-overview';
 import { NEW_SELLER_WINDOW_DAYS, newSellerSince, toOutboxHealth, toOverview, toSellerCounts, toStoreCounts } from '@/lib/admin-overview';
 
 const SECRET = 'x'.repeat(40);

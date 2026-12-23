@@ -1,0 +1,20 @@
+{
+  "before": {
+    "focused": true,
+    "focusVisible": true,
+    "outline": "none 1px oklab(0.645 0.0120386 0.010539 / 0.5)",
+    "outlineOffset": "0px",
+    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.645 0.0120386 0.010539 / 0.5) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "borderBottom": "1px oklch(0.986 0.002 67.8)",
+    "classes": "h-9 w-full min-w-0 py-1 transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 pr-32 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) shadow-none placeholder:text-(--on-band-soft)/50"
+  },
+  "after": {
+    "focused": true,
+    "focusVisible": true,
+    "outline": "solid 2px oklch(0.986 0.002 67.8)",
+    "outlineOffset": "2px",
+    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.645 0.0120386 0.010539 / 0.5) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "borderBottom": "1px oklch(0.986 0.002 67.8)",
+    "classes": "h-9 w-full min-w-0 py-1 transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 border-0 border-b border-(--on-band-soft)/30 rounded-none bg-transparent px-0 pr-32 text-[15px] text-(--on-band-soft) focus-visible:ring-0 focus-visible:border-(--on-band-soft) focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current shadow-none placeholder:text-(--on-band-soft)/50"
+  }
+}

@@ -1,0 +1,122 @@
+[
+ {
+  "name": "mkt-home",
+  "url": "http://localhost:3000/",
+  "status": 200,
+  "title": "AoaKhareedLou: Sell online in Pakistan",
+  "h1": "Your shop runs on WhatsApp chats and a copybook.",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 4433,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "mkt-pricing",
+  "url": "http://localhost:3000/pricing",
+  "status": 200,
+  "title": "Pricing | AoaKhareedLou",
+  "h1": "Simple pricing",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 1440,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "mkt-themes",
+  "url": "http://localhost:3000/themes",
+  "status": 200,
+  "title": "Themes | AoaKhareedLou",
+  "h1": "Themes for your brand",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 1342,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "mkt-theme-stiletto",
+  "url": "http://localhost:3000/themes/stiletto",
+  "status": 200,
+  "title": "Stiletto theme | AoaKhareedLou",
+  "h1": "Stiletto theme",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 680,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "mkt-features",
+  "url": "http://localhost:3000/features",
+  "status": 200,
+  "title": "Features | AoaKhareedLou",
+  "h1": "Tools for selling online in Pakistan",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 1763,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "store-collections",
+  "url": "http://demo-store.localhost:3000/collections",
+  "status": 200,
+  "title": "Demo Store",
+  "h1": "ALL COLLECTIONS",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 240,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "store-products",
+  "url": "http://demo-store.localhost:3000/products",
+  "status": 200,
+  "title": "Demo Store",
+  "h1": "ALL PRODUCTS",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 502,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "store-search",
+  "url": "http://demo-store.localhost:3000/search",
+  "status": 200,
+  "title": "Demo Store",
+  "h1": "SEARCH",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 282,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "store-track",
+  "url": "http://demo-store.localhost:3000/track",
+  "status": 200,
+  "title": "Demo Store",
+  "h1": "TRACK YOUR ORDER",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 399,
+  "errors": [],
+  "server5xx": []
+ },
+ {
+  "name": "store-favourites",
+  "url": "http://demo-store.localhost:3000/favourites",
+  "status": 200,
+  "title": "Demo Store",
+  "h1": "FAVOURITES",
+  "overflowX": 0,
+  "errorText": null,
+  "textLen": 350,
+  "errors": [],
+  "server5xx": []
+ }
+]

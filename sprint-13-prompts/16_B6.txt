@@ -1,0 +1,25 @@
+You are running ONE batch of Sprint 13, and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read sprint-13-prompts/00_CONTEXT.txt COMPLETELY (every line).
+2. Read sprint-13-prompts/PROGRESS.txt and every file in sprint-13-prompts/reports/ written by earlier batches (the "Decisions for the owner" list and the baseline numbers live there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-13-refactor.
+- Every batch before this one must have a line "DONE" in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under versions/, root index.html, csv-files/, sprint-15-prompts/, .claude/ and sprint-13-prompts/ belong to the owner. Ignore them. Never edit, stage or commit the first five. Always stage by explicit file names (git add <paths>), never git add -A or git add . .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Do not fix things outside this batch; write them in the report instead.
+
+THE BATCH
+Approved visible fixes ONLY, each with before and after proof (screenshot at 375 px, or the HTTP response) saved in sprint-13-prompts/reports/: (1) analytics and dashboard 'today / this week / this month' days use Pakistan days (Asia/Karachi, UTC+5) using the helper from B2 (CO-165, CO-185; add tests with times around 19:00 UTC and 00:00 Pakistan time); (2) Stiletto: light-mode colours reach AA, tap targets 44 px, checkout error contrast, newsletter input focus ring (CO-161, 167, 168, 169, 208); run check:contrast; (3) the theme 'farooq' answers 404 when it does not exist (CO-171). The three 'owner-only void' TODOs stay owner-only: change nothing, just restate the options in the report. No other behaviour change.
+
+FINISH (all of it, in this order)
+1. Type-check all workspaces, run the tests of EVERY workspace, run the 7 guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Write sprint-13-prompts/reports/S13-B6_REPORT.md: what changed, files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+3. Add ONE line to sprint-13-prompts/PROGRESS.txt exactly like: B6 DONE <date> <last commit hash> tests <count>
+4. Commit locally (reports and PROGRESS.txt included). Never push.
+5. Your last line of output must be exactly: B6 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.

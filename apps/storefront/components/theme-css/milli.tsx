@@ -1,6 +1,6 @@
 "use client";
 
-import "../../../../themes/milli/src/styles/milli.css";
+import "@markaz/theme-milli/styles.css";
 
 export default function MilliStylesheet() {
   return null;

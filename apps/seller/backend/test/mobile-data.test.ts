@@ -236,7 +236,8 @@ beforeEach(() => {
       const group = pipeline[1]!.$group;
       if (group._id && typeof group._id === 'object' && 'day' in group._id) {
         // The analytics page's rows by day and status.
-        return scoped().map((o) => ({ _id: { day: new Date(o.createdAt).toISOString().slice(0, 10), status: o.status }, count: 1, total: o.total }));
+        // S13-B6 (CO-165): the pipeline groups by the Pakistan day (UTC+5), so the stub does too.
+        return scoped().map((o) => ({ _id: { day: new Date(new Date(o.createdAt).getTime() + 5 * 3_600_000).toISOString().slice(0, 10), status: o.status }, count: 1, total: o.total }));
       }
       if (group._id === null) return [{ _id: null, total: scoped().reduce((sum, o) => sum + o.total, 0) }];
       return [...new Set(scoped().map((o) => o.status))].map((status) => ({ _id: status, count: scoped().filter((o) => o.status === status).length }));

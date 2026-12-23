@@ -1,4 +1,4 @@
-import type { CommissionReport, CommissionReportPart } from '../../../../../packages/contracts/src/payouts';
+import type { CommissionReport, CommissionReportPart } from '@markaz/contracts';
 
 /**
  * Sprint 4 EP-05.US06 (D-090): the CSV of the commission report. A pure function: no I/O, no clock.

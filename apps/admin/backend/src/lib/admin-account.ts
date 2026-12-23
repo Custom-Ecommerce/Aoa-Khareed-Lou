@@ -5,6 +5,7 @@ import type { EnqueueInput, NotificationOutboxModel } from '@markaz/notification
 import type { AccountFlowDeps, AccountUserModelPort, AuthRateLimiter, AuthTokenModelPort, RateCounterStore } from '@markaz/auth';
 import { resolveClientIp } from '@markaz/platform-kit/client-ip';
 import { verifiedClientAddress } from '@markaz/platform-kit/signed-client-address';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import * as contractsNs from '@markaz/contracts';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { varsWithPlatformName } from '@/lib/platform-name-read';
@@ -147,13 +148,9 @@ interface Schema<T> {
 }
 
 export async function readAdminBody<T>(request: Request, schema: Schema<T>): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new AdminHttpError(400, 'Body must be JSON', ACCOUNT_CODES.BODY_INVALID, 'body');
-  }
-  const parsed = schema.safeParse(raw);
+  const read = await readRequestJson(request);
+  if (!read.ok) throw new AdminHttpError(400, 'Body must be JSON', ACCOUNT_CODES.BODY_INVALID, 'body');
+  const parsed = schema.safeParse(read.value);
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   const unknownKey = issue?.code === 'unrecognized_keys' && Array.isArray(issue.keys) ? issue.keys[0] : undefined;

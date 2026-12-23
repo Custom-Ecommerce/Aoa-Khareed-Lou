@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import * as csvNs from '@markaz/platform-kit/csv';
 import type { SalesReportQuery } from '@markaz/contracts';
+import { addDaysToDay, pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import { auditActorOf, type AuthContext } from '@/lib/auth';
 import { unwrapCjs } from '@/lib/cjs';
 import { ORDER_CHANNEL_PAYMENT_LABELS, SALES_REPORT_COLUMNS, SALES_REPORT_MAX_DAYS, SALES_REPORT_ROW_CAP } from '@/lib/contracts';
@@ -27,7 +28,6 @@ type Row = Record<string, any>;
 
 export const SALES_REPORT_BATCH = 500;
 const DAY_MS = 86_400_000;
-const PAKISTAN_OFFSET_MS = 5 * 3_600_000;
 const COMMISSION_TYPES = ['cod_commission', 'card_commission'];
 /** The only fields of an order this report reads. */
 export const SALES_REPORT_SELECT =
@@ -37,7 +37,7 @@ const NOT_COD = ['card', 'cash', 'jazzcash', 'easypaisa', 'other'];
 
 export const TRUNCATED_NOTE = 'Truncated: only the newest ' + SALES_REPORT_ROW_CAP + ' orders are in this file. Narrow the dates or the filters.';
 
-const addDays = (day: string, days: number): string => new Date(Date.parse(day + 'T00:00:00.000Z') + days * DAY_MS).toISOString().slice(0, 10);
+const addDays = addDaysToDay;
 
 export interface ReportRange {
   from: string;
@@ -46,7 +46,7 @@ export interface ReportRange {
 
 /** The days of the report. Missing "to" is today (or from + 365 if sooner), missing "from" is 365 days before "to". At most 366 days. */
 export function resolveReportRange(query: Pick<SalesReportQuery, 'from' | 'to'>, now: Date): ReportRange {
-  const today = new Date(now.getTime() + PAKISTAN_OFFSET_MS).toISOString().slice(0, 10);
+  const today = pakistanDayOf(now);
   const span = SALES_REPORT_MAX_DAYS - 1;
   const to = query.to ?? (query.from !== undefined && addDays(query.from, span) < today ? addDays(query.from, span) : today);
   const from = query.from ?? addDays(to, -span);

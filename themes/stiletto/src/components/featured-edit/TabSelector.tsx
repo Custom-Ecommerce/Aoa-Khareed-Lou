@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import type { FeaturedEditTab } from "../../types";
 
 export interface TabSelectorProps {
@@ -16,7 +15,7 @@ export function TabSelector({ tabs, activeIndex, onSelect }: TabSelectorProps) {
         <button
           key={tab.label}
           onClick={() => onSelect(index)}
-          className={`pb-3 font-sans text-[13px] md:text-[15px] uppercase tracking-[0.05em] transition-all whitespace-nowrap border-b-[2px] cursor-pointer ${
+          className={`pt-2.5 md:pt-0 pb-3 font-sans text-[13px] md:text-[15px] uppercase tracking-[0.05em] transition-all whitespace-nowrap border-b-[2px] cursor-pointer ${
             activeIndex === index
               ? "text-[var(--featured-text)] border-[var(--featured-text)] font-semibold"
               : "text-[var(--featured-card-muted)] border-transparent hover:text-[var(--featured-text)]"

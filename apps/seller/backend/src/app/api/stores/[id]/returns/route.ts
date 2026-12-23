@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { authenticate } from '@/lib/auth';
 import { readAccountBody } from '@/lib/account-support';
 import { returnListQuerySchema, RETURN_STATUSES } from '@/lib/contracts';
-import { handleRouteError, HttpError } from '@/lib/http';
+import { handleRouteError } from '@/lib/http';
 import { oid } from '@/lib/ledger-aggregates';
 import { loadOwnedStore, requireSellerActor } from '@/lib/owned-store';
 import { json } from '@/lib/return-routes';
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     for (const group of groups) {
       const n = typeof group.count === 'number' ? group.count : 0;
       all += n;
-      if (String(group._id) in counts) counts[String(group._id)] += n;
+      if (String(group._id) in counts) counts[String(group._id)]! += n;
     }
     counts.all = all;
     const totalPages = Math.ceil(totalDocs / query.limit);

@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { NextRequest } from 'next/server';
 import { SubscriptionPlanModel } from '@/lib/services';
 import { resetRateLimits } from '@/lib/storefront/rate-limit';
-import { publicPlanListSchema } from '../../../../packages/contracts/src/plans';
+import { publicPlanListSchema } from '@markaz/contracts/plans';
 
 // Sprint 15 phase 1: GET /api/storefront/v1/plans, the marketing site's read of the real plans (no session). The model is stubbed; no database.
 

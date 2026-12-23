@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SubscriptionPlanModel } from '@/lib/workspace';
-import { createPlanRequestSchema } from '../../../../packages/contracts/src/plans';
+import { createPlanRequestSchema } from '@markaz/contracts/plans';
 import * as planNs from '../../../../scripts/lib/bootstrap-admin-plan.mjs';
 
 // Sprint 6 EP-14.US01.T05 (D-118): the Free and Growth seed. Pure planning: no database.

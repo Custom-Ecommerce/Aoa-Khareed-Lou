@@ -102,7 +102,7 @@ export function buildLedgerFilter(query: LedgerListQuery, storeIds: readonly str
     clauses.push({ $or: or });
   }
   if (clauses.length === 0) return {};
-  return clauses.length === 1 ? clauses[0] : { $and: clauses };
+  return clauses.length === 1 ? clauses[0]! : { $and: clauses };
 }
 
 /** The store filter that resolves a ledger search to stores: name, slug, domain, or id, matched literally. */

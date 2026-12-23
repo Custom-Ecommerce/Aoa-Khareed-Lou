@@ -26,7 +26,8 @@
     "./signed-client-address": "./src/signed-client-address.ts",
     "./socket-address": "./src/socket-address.ts",
     "./csv": "./src/csv.ts",
-    "./fetch-cache-cleanup": "./src/fetch-cache-cleanup.ts"
+    "./fetch-cache-cleanup": "./src/fetch-cache-cleanup.ts",
+    "./http-body": "./src/http-body.ts"
   },
   "scripts": {
     "lint": "tsc --noEmit",
@@ -39,6 +40,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "^4.19.1",
-    "typescript": "^5.5.4"
+    "typescript": "^5.9.3"
   }
 }

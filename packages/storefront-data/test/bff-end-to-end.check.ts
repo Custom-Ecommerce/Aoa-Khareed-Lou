@@ -355,6 +355,27 @@ check("a malformed or oversized body is refused before the backend, with a messa
   assert.equal(backend.calls.length, 0);
 });
 
+// S13-B2: pins the BFF body reader before it shares the platform-kit reader: status, code, the declared length and the empty body.
+check("the body reader answers 400 INVALID_REQUEST for a declared or real oversize, an empty body and broken JSON", async () => {
+  reset();
+  const headers = { "content-type": "application/json", origin: SITE, "x-forwarded-host": "bazaar.localhost:3000", "idempotency-key": KEY };
+  const cases: Array<{ body: string; extra?: Record<string, string>; message: string }> = [
+    { body: "{not json", message: "Request body must be valid JSON." },
+    { body: "", message: "Request body must be valid JSON." },
+    { body: JSON.stringify({ customer, lines }), extra: { "content-length": String(32 * 1024 + 1) }, message: "Request body is too large." },
+    { body: JSON.stringify({ customer, lines, note: "x".repeat(32 * 1024) }), message: "Request body is too large." },
+  ];
+  for (const item of cases) {
+    const request = new Request(SITE + "/api/storefront/orders", { method: "POST", headers: { ...headers, ...(item.extra ?? {}) }, body: item.body });
+    const response = await bff.submit(request, { tenantKey: "bazaar", clientIp: SHOPPER_IP });
+    assert.equal(response.status, 400, item.message);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    assert.deepEqual(body.error, { code: "INVALID_REQUEST", message: item.message });
+  }
+  assert.equal(backend.calls.length, 0);
+});
+
 check("the browser never receives the backend's address", async () => {
   reset();
   backend.next = { status: 409, body: { error: { code: "OUT_OF_STOCK", message: "A product in the order is out of stock." }, productId: PRODUCT_ID } };

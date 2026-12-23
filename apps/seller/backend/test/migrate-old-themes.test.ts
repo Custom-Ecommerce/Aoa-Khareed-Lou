@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveThemeConfig, THEME_CONFIG_DEFAULTS } from '../../../../packages/contracts/src/theme-config';
+import { resolveThemeConfig, THEME_CONFIG_DEFAULTS } from '@markaz/contracts/theme-config';
 import * as themesNs from '@markaz/platform-kit/themes';
 import { unwrapCjs } from '../src/lib/cjs';
 // @ts-expect-error plain .mjs script module without types; tests are not type-checked (tsconfig excludes test)

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAutoRotate } from "../../shared/hooks/useAutoRotate";

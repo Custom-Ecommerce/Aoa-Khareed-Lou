@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import type { ProductViews, StorefrontEvent } from '@markaz/contracts';
+import { pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import { PRODUCT_STAT_SLUGS_PER_DAY, STAT_RETENTION_DAYS } from '@/lib/contracts';
 import { isDuplicateKeyError } from '@/lib/http';
 import { runAfterResponse } from '@/lib/notifications';
@@ -7,7 +8,8 @@ import { DailyStat, Product, ProductDailyStat } from '@/lib/services';
 import { liveProductFilter } from '@/lib/storefront/live-product';
 
 /*
- * Sprint 8 (S8-B6, D-118): the writes and reads of the anonymous counters. Every write is an atomic $inc upsert on (store, UTC day). Nothing about a visitor
+ * Sprint 8 (S8-B6, D-118): the writes and reads of the anonymous counters. Every write is an atomic $inc upsert on (store, Pakistan day; UTC day
+ * before S13-B6, CO-165: rows written before keep their UTC label). Nothing about a visitor
  * is taken, so nothing can be stored: no cookie, no id, no IP.
  */
 
@@ -20,7 +22,8 @@ const EVENT_FIELD: Record<StorefrontEvent, CounterField> = {
   checkout_start: 'checkoutStarts',
 };
 
-export const statDay = (now: Date): string => now.toISOString().slice(0, 10);
+/** The Pakistan day ("YYYY-MM-DD") a counter row belongs to. */
+export const statDay = (now: Date): string => pakistanDayOf(now);
 
 /** The day plus the retention: when MongoDB's TTL monitor removes the row. */
 export const statExpiry = (day: string): Date => new Date(Date.parse(day + 'T00:00:00.000Z') + STAT_RETENTION_DAYS * 86_400_000);
@@ -81,7 +84,7 @@ export function countOrder(storeId: string, now: Date = new Date()): void {
   runAfterResponse('order_stat', () => recordOrderStat(storeId, now));
 }
 
-/** Views per product slug over UTC days from..to (both included), most viewed first. Only this store's rows. */
+/** Views per product slug over the days from..to (both included), most viewed first. Only this store's rows. */
 export async function productViewsFor(storeId: string, range: { from: string; to: string }, limit?: number): Promise<ProductViews[]> {
   const rows = (await ProductDailyStat.aggregate([
     { $match: { store: new mongoose.Types.ObjectId(storeId), day: { $gte: range.from, $lte: range.to } } },

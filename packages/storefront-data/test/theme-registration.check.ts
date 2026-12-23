@@ -76,7 +76,10 @@ check("only the active theme's stylesheet: a theme's own CSS import is replaced,
   const sheets = text("apps", "storefront", "components", "theme-stylesheet.tsx");
   for (const slug of installed) {
     assert.match(sheets, new RegExp(slug + ": dynamic\\(\\(\\) => import\\(\"\\./theme-css/" + slug + "\"\\)\\)"), slug);
-    assert.ok(text("apps", "storefront", "components", "theme-css", slug + ".tsx").includes("themes/" + slug + "/src/styles/" + slug + ".css"), slug);
+    // S13-B5: the loader imports the theme's stylesheet by package name (import boundaries); the theme's "./styles.css" export is that same file.
+    assert.ok(text("apps", "storefront", "components", "theme-css", slug + ".tsx").includes('import "@markaz/theme-' + slug + '/styles.css";'), slug);
+    const themeExports = (JSON.parse(text("themes", slug, "package.json")) as { exports?: Record<string, string> }).exports ?? {};
+    assert.equal(themeExports["./styles.css"], "./src/styles/" + slug + ".css", slug);
   }
   assert.match(text("apps", "storefront", "app", "(store)", "tenant", "[tenantKey]", "layout.tsx"), /<ThemeStylesheet slug=\{effectiveTheme\.slug\} \/>/);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import "../../../../themes/stiletto/src/styles/stiletto.css";
+import "@markaz/theme-stiletto/styles.css";
 
 export default function StilettoStylesheet() {
   return null;

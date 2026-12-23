@@ -1,0 +1,45 @@
+Read sprint-13-prompts/00_CONTEXT.txt completely, then carry out this batch.
+
+First tell me in one sentence what you are about to do. Then create the branch sprint-13-refactor from the current main
+(run git log --oneline -5 and git status --short first; stop if main does not contain the Sprint 12 merge, PR #10).
+
+BATCH S13-B1: AUDIT AND BASELINE. This batch is READ-ONLY for source code: change no application file, add no dependency, change no lockfile.
+The only files you write are in sprint-13-prompts/reports/ (and throwaway scripts under the scratch folder, not in the repo). Local commits only, never push.
+Use narrow commands (git ls-files with a path, not repo-wide scans of node_modules); this PC is slow on big scans.
+
+Part A - Big files
+1. List every source and test file over 600 lines (exclude node_modules, .next, generated, mobile-kit). For each: lines, what it contains (sections), the natural split lines,
+   who imports it, and whether tests pin its behaviour. Re-measure the order detail page and notification templates.
+2. For the order detail page and notification templates: propose the exact split (new file names, what moves) and how output equality is proved
+   (for templates: a test that renders every template before and after with fixed input and compares the text).
+
+Part B - Duplicates
+3. Request body readers (CO-44): find ALL of them (readBody, readJson, readJsonBody, parseBody, readOrderBody and any other). One table: file, route(s) using it, size limit,
+   empty-body behaviour, invalid-JSON error code and status, content-type check. Mark where they DIFFER. Propose one shared reader with options that reproduces each variant exactly.
+4. The same table style for: money formatters (Rs. vs Rs, decimals, paisa/rupee), Pakistan-day / date-range helpers (and every place analytics or dashboard counters use UTC days),
+   error-to-response mapping, CSV export guard (formula injection), pagination parsing (page, limit, max), slug helpers, phone normalisation. Only report real duplicates (same job, 2+ copies).
+5. For each duplicate group: risk (low / medium / high), number of call sites, whether a test already pins it.
+
+Part C - Dependencies
+6. Table of every dependency declared in more than one workspace with different ranges, plus the installed version actually resolved. Include undeclared imports
+   (server-only, zod in mobile-kit, playwright, axe, anything else you find: compare imports with package.json of each workspace).
+7. Propose the alignment target per family (react, typescript, @types/node, eslint, lucide-react, tailwind-merge, mongoose, jose, zustand, others), say what each needs
+   (breaking changes, peer dependencies, Node 22 compatibility) and an order of work from safest to riskiest. Mobile (V2) must keep working or be left on its own line with a written reason.
+
+Part D - Rules and TODOs
+8. Lint today: what ESLint / TypeScript settings each workspace has (eslint 8 vs 9, flat config, strict flags). Propose: file-size warning, import-boundary rules (which tool: eslint-plugin-boundaries,
+   no-restricted-imports, or dependency-cruiser - pick the smallest that works and say why), no non-route exports from Next route files, strictness flags to turn on and how many errors each would show now.
+9. The three "owner-only void" TODOs: where they are, what they guard, what the admin levels allow today, and the options (keep owner-only / allow level X / remove the TODO). Do not decide.
+10. Roadmap theme "farooq" answering 200 (CO-171): find the cause and the fix size.
+
+Part E - Baseline numbers (B8 repeats them identically)
+11. Write down the exact method. Take: test count and test time per workspace, type-check time, build time and output size of the 5 builds (one at a time), first-load JS size of the main pages
+    from the Next build output, number of lint warnings per workspace, count of files over 800 lines.
+12. Carry-over evidence: for each carry-over row tagged Sprint 13 (list in the context) say in one line whether the code already fixes it, with the file as proof. Do not edit csv-files/.
+
+Part F - Plan check
+13. Give an honest point estimate per batch B2..B8 (the tracker says 20 points for the whole sprint; Phase 12 already did about 6) and list the risks, most dangerous first.
+
+Output: sprint-13-prompts/reports/S13-B1_REPORT.md with the tables, the numbers, the proposals and the risk list. Commit the report locally. Create sprint-13-prompts/PROGRESS.txt with one line for B1.
+STOP after the report. Do not start B2. In the final message tell me: the three biggest findings, the duplicate groups ranked by risk, the dependency families that look dangerous,
+the point estimate, and any decision you need from me.

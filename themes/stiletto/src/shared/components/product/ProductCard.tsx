@@ -127,7 +127,7 @@ export function ProductCard({ product, index, variant, fill = false }: ProductCa
         <Link
           href={productLink}
           aria-label={`View details for ${title}`}
-          className="md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)/30 backdrop-blur-md flex items-center justify-center text-[var(--text-inverse)] active:scale-95 transition-transform"
+          className="md:hidden absolute bottom-3 z-10 right-3 w-11 h-11 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)/30 backdrop-blur-md flex items-center justify-center text-[var(--text-inverse)] active:scale-95 transition-transform"
         >
           <Eye className="w-5 h-5" strokeWidth={1.5} />
         </Link>
@@ -146,7 +146,7 @@ export function ProductCard({ product, index, variant, fill = false }: ProductCa
       </div>
 
       <div className="text-center flex flex-col items-center">
-        <Link href={productLink} className="hover:underline">
+        <Link href={productLink} className="relative tap-44 hover:underline">
           <h3 className={`font-sans text-[16px] md:text-[18px] ${tokens.title} font-normal mb-1 text-primary`}>
             {title}
           </h3>

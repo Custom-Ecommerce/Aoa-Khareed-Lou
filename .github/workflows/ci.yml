@@ -42,6 +42,13 @@ jobs:
         run: pnpm check:brand
       - name: No colour literal outside the storefront's styles/tokens.css
         run: pnpm check:tokens
+      # S13-B5 guard rails (also the first steps of `pnpm lint`).
+      - name: Import boundaries (apps import packages and themes by name only; no app imports another app; no package or theme imports an app; the storefront never imports seller or admin code)
+        run: pnpm check:boundaries
+      - name: A Next route, page or layout file exports only what Next reads (no helper exports)
+        run: pnpm check:route-exports
+      - name: Files over 800 lines (a warning, never fails)
+        run: pnpm check:size
       - name: tsc --noEmit, packages/contracts first
         run: pnpm --filter @markaz/contracts run type-check
       - name: tsc --noEmit, every other workspace

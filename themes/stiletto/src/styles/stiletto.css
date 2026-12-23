@@ -155,3 +155,20 @@ footer {
   min-width: 0;
   box-sizing: border-box;
 }
+
+/*
+ * S13-B6 (CO-167): a touch area of at least 44 x 44 px, centred on a small control, without moving or resizing what is drawn. Used where nothing else can
+ * be tapped within reach (a lone link, a badge-sized button). The control must be positioned (relative or absolute). Icon buttons that sit side by side
+ * are made 44 px instead (size-11 md:size-9), so two touch areas never overlap.
+ */
+@utility tap-44 {
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

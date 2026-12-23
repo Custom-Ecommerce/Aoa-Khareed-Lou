@@ -1,0 +1,173 @@
+// Payout, subscription-payment and referral messages. Moved from templates.ts (S13-B3); the texts are unchanged.
+
+import type { TemplateDefinition, TemplateName } from './names';
+
+export const BILLING_TEMPLATES = {
+  payout_paid: {
+    variables: ['storeName', 'payoutAmount', 'payoutMethod', 'payoutReference', 'dashboardLink'],
+    subject: '{{storeName}}: we sent you {{payoutAmount}}',
+    en: [
+      'Good news! {{platformName}} has paid out your earnings from {{storeName}}.',
+      '',
+      'Amount: {{payoutAmount}}',
+      'Sent by: {{payoutMethod}}',
+      'Reference: {{payoutReference}}',
+      '',
+      'See your earnings: {{dashboardLink}}',
+    ],
+    ur: [
+      'خوشخبری! {{platformName}} نے {{storeName}} کی کمائی آپ کو ادا کر دی ہے۔',
+      'رقم: {{payoutAmount}}',
+      'ذریعہ: {{payoutMethod}}',
+      'حوالہ نمبر: {{payoutReference}}',
+      'اپنی کمائی دیکھیں: {{dashboardLink}}',
+    ],
+    whatsapp: '{{platformName}} paid {{payoutAmount}} to you for {{storeName}} ({{payoutMethod}}, ref {{payoutReference}}). {{dashboardLink}}\nآپ کو {{payoutAmount}} ادا کر دیے گئے ہیں۔',
+  },
+  payout_voided: {
+    variables: ['storeName', 'payoutAmount', 'voidReason', 'dashboardLink'],
+    subject: '{{storeName}}: a payout of {{payoutAmount}} was cancelled',
+    en: [
+      'The payout of {{payoutAmount}} for {{storeName}} was cancelled by {{platformName}}.',
+      '',
+      'Reason: {{voidReason}}',
+      '',
+      'The amount is back in your balance and will be included in your next payout. See your earnings: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{storeName}} کی {{payoutAmount}} کی ادائیگی {{platformName}} نے منسوخ کر دی ہے۔',
+      'وجہ: {{voidReason}}',
+      'یہ رقم آپ کے بیلنس میں واپس آ گئی ہے اور اگلی ادائیگی میں شامل ہو گی۔ اپنی کمائی دیکھیں: {{dashboardLink}}',
+    ],
+    whatsapp: 'The payout of {{payoutAmount}} for {{storeName}} was cancelled: {{voidReason}}. {{dashboardLink}}\nآپ کی ادائیگی منسوخ کر دی گئی ہے۔',
+  },
+  payment_claimed: {
+    variables: ['customerName', 'sellerEmail', 'planName', 'paymentAmount', 'paymentMethod', 'paymentReference'],
+    subject: 'Subscription payment to check: {{customerName}}, {{planName}}, {{paymentAmount}}',
+    en: [
+      '{{customerName}} ({{sellerEmail}}) says they paid for the {{planName}} plan.',
+      '',
+      'Amount: {{paymentAmount}}',
+      'Paid by: {{paymentMethod}}',
+      'Reference: {{paymentReference}}',
+      '',
+      'Check the money in your account, then confirm or reject the payment in the admin console under Subscription payments.',
+    ],
+    ur: [
+      '{{customerName}} ({{sellerEmail}}) کا کہنا ہے کہ انہوں نے {{planName}} پلان کی ادائیگی کر دی ہے۔',
+      'رقم: {{paymentAmount}}',
+      'ذریعہ: {{paymentMethod}}',
+      'حوالہ نمبر: {{paymentReference}}',
+      'اپنے اکاؤنٹ میں رقم دیکھیں، پھر ایڈمن کنسول میں ادائیگی کی تصدیق یا انکار کریں۔',
+    ],
+    whatsapp: '{{customerName}} paid {{paymentAmount}} for {{planName}} ({{paymentMethod}}, ref {{paymentReference}}). Please check and confirm.\nادائیگی کی تصدیق درکار ہے۔',
+  },
+  payment_confirmed: {
+    variables: ['customerName', 'planName', 'paymentAmount', 'periodEnd', 'dashboardLink'],
+    subject: 'Your {{planName}} plan payment of {{paymentAmount}} is confirmed',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      'Thank you. We received your payment of {{paymentAmount}} and your {{planName}} plan is active until {{periodEnd}}.',
+      '',
+      'See your plan: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      'شکریہ۔ آپ کی {{paymentAmount}} کی ادائیگی مل گئی ہے اور آپ کا {{planName}} پلان {{periodEnd}} تک فعال ہے۔',
+      'اپنا پلان دیکھیں: {{dashboardLink}}',
+    ],
+    whatsapp: 'Your {{planName}} plan payment of {{paymentAmount}} is confirmed. Active until {{periodEnd}}. {{dashboardLink}}\nآپ کی ادائیگی کی تصدیق ہو گئی ہے۔',
+  },
+  payment_rejected: {
+    variables: ['customerName', 'planName', 'paymentAmount', 'paymentReason', 'dashboardLink'],
+    subject: 'About your {{planName}} plan payment of {{paymentAmount}}',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      'Your payment of {{paymentAmount}} for the {{planName}} plan was not accepted.',
+      '',
+      'Reason: {{paymentReason}}',
+      '',
+      'Your plan page shows where things stand, and you can start again from there: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      'آپ کی {{planName}} پلان کی {{paymentAmount}} کی ادائیگی قبول نہیں کی گئی۔',
+      'وجہ: {{paymentReason}}',
+      'آپ کے پلان کی موجودہ صورتحال اور دوبارہ کوشش کے لیے: {{dashboardLink}}',
+    ],
+    whatsapp: 'We could not accept your {{paymentAmount}} payment for {{planName}}: {{paymentReason}}. {{dashboardLink}}\nآپ کی ادائیگی قبول نہیں ہوئی۔',
+  },
+  subscription_expiring: {
+    variables: ['customerName', 'planName', 'periodEnd', 'dashboardLink'],
+    subject: 'Your {{planName}} plan ends on {{periodEnd}}',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      'Your {{planName}} plan ends on {{periodEnd}}. To keep your limits, renew before then.',
+      '',
+      'Renew your plan: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      'آپ کا {{planName}} پلان {{periodEnd}} کو ختم ہو رہا ہے۔ اپنی حدیں برقرار رکھنے کے لیے اس سے پہلے تجدید کریں۔',
+      'پلان کی تجدید کریں: {{dashboardLink}}',
+    ],
+    whatsapp: 'Your {{planName}} plan ends on {{periodEnd}}. Renew: {{dashboardLink}}\nآپ کا پلان جلد ختم ہو رہا ہے۔',
+  },
+  subscription_expired: {
+    variables: ['customerName', 'planName', 'dashboardLink'],
+    subject: 'Your {{planName}} plan has ended',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      'Your {{planName}} plan has ended and the Free plan limits now apply. Nothing was deleted: your stores, products and orders are all still there. You just cannot add more than the Free plan allows.',
+      '',
+      'Start again any time: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      'آپ کا {{planName}} پلان ختم ہو گیا ہے اور اب Free پلان کی حدیں لاگو ہیں۔ کچھ بھی حذف نہیں ہوا: آپ کے اسٹورز، مصنوعات اور آرڈرز سب موجود ہیں۔',
+      'دوبارہ شروع کرنے کے لیے: {{dashboardLink}}',
+    ],
+    whatsapp: 'Your {{planName}} plan has ended; the Free limits now apply. Nothing was deleted. {{dashboardLink}}\nآپ کا پلان ختم ہو گیا ہے۔',
+  },
+  referral_signed_up: {
+    variables: ['customerName', 'referredName', 'dashboardLink'],
+    subject: '{{referredName}} signed up with your referral link',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      '{{referredName}} created an account on {{platformName}} with your referral code. If the referral qualifies when they make their first plan payment, you earn free time.',
+      '',
+      'See your referrals: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      '{{referredName}} نے آپ کے ریفرل کوڈ سے اکاؤنٹ بنایا ہے۔ ان کی پہلی پلان ادائیگی پر اہل ہونے کی صورت میں آپ کو مفت مدت ملے گی۔',
+      'اپنے ریفرل دیکھیں: {{dashboardLink}}',
+    ],
+    whatsapp: '{{referredName}} signed up with your referral code. {{dashboardLink}}\nآپ کے ریفرل کوڈ سے نیا اکاؤنٹ بنا ہے۔',
+  },
+  referral_rewarded: {
+    variables: ['customerName', 'monthsGained', 'rewardNote', 'dashboardLink'],
+    subject: 'Your referral earned you {{monthsGained}} free month(s)',
+    en: [
+      'Hi {{customerName}},',
+      '',
+      'A seller you referred paid for their first plan, so you earned {{monthsGained}} free month(s).',
+      '',
+      '{{rewardNote}}',
+      '',
+      'See your plan: {{dashboardLink}}',
+    ],
+    ur: [
+      '{{customerName}}، السلام علیکم،',
+      'آپ کے ریفر کیے ہوئے سیلر نے اپنی پہلی پلان ادائیگی کر دی ہے، اس لیے آپ کو {{monthsGained}} ماہ مفت ملے ہیں۔',
+      '{{rewardNote}}',
+      'اپنا پلان دیکھیں: {{dashboardLink}}',
+    ],
+    whatsapp: 'Your referral earned you {{monthsGained}} free month(s). {{rewardNote}} {{dashboardLink}}\nآپ کو مفت مدت ملی ہے۔',
+  },
+} satisfies Partial<Record<TemplateName, TemplateDefinition>>;

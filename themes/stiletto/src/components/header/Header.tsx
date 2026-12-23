@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Heart, User } from "lucide-react";
@@ -115,7 +115,7 @@ export function Header({
             <SearchDrawer data={searchDrawerData} />
             {/* The home page's menu links share this row: below 1180 px there is no room for one more icon without covering them. */}
             <ModeToggle className={isHomePage ? "hidden min-[1180px]:flex" : "hidden md:flex"} />
-            <Link href={paths.favourites} aria-label="Favourites" className="flex size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit">
+            <Link href={paths.favourites} aria-label="Favourites" className="flex size-11 md:size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit">
               <Heart className="size-6 md:size-8" strokeWidth={1.25} />
             </Link>
             <Button variant="ghost" size="icon" className="hover:opacity-60 transition-opacity text-inherit hidden md:flex">

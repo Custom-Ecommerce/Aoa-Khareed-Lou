@@ -1,3 +1,4 @@
+import { formatRupeeAmount } from "@markaz/contracts/rupees";
 import type { AdminOverview } from "@/lib/contracts";
 import { formatRelative } from "@/lib/format";
 import { statusLabel, STORE_STATUS_VALUES, type StoreStatusValue, type Tone } from "@/lib/status";
@@ -117,7 +118,7 @@ export interface KpiTile {
   hint: string;
 }
 
-const money = (amount: number): string => "Rs. " + amount.toLocaleString("en-US");
+const money = (amount: number): string => formatRupeeAmount(amount);
 const plural = (count: number, one: string): string => count + " " + one + (count === 1 ? "" : "s");
 
 /** The five tiles of one period. The unsettled balance is not a period figure: it is everything not yet settled by a payout. */

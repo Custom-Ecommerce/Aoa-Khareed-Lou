@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { readRequestJson } from '@markaz/platform-kit/http-body';
 import { authenticate, type AuthContext } from '@/lib/auth';
 import { MOBILE_PAGE_DEFAULT, MOBILE_PAGE_MAX } from '@/lib/contracts';
 import { HttpError, handleRouteError } from '@/lib/http';
@@ -44,14 +45,10 @@ export function pageNumbers(totalDocs: number, page: number, limit: number): { p
 
 /** Parses a JSON body with a contract schema: 400 naming the field, as the order routes answer. */
 export async function readMobileBody(request: Request): Promise<Record<string, unknown>> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
-  }
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
-  return raw as Record<string, unknown>;
+  // Broken JSON and a value that is not an object (null, an array, a number) get the same answer.
+  const read = await readRequestJson(request, { requireObject: true });
+  if (!read.ok) throw new OrderRequestError(400, 'ORDER_BODY_INVALID', 'The request body must be a JSON object.', { field: null });
+  return read.value as Record<string, unknown>;
 }
 
 interface Schema<T> {

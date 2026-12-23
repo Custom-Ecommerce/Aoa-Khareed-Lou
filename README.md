@@ -2,7 +2,7 @@
 
 A multi-tenant online-store platform for sellers in Pakistan: a seller signs up, builds a store, takes orders (cash on delivery, card, point of sale) and is billed by plan. The platform owner runs it from an admin console. A pnpm + turbo monorepo on Node 22 or newer with pnpm 9. The npm scope is still `@markaz/*`.
 
-Setup, environment variables, deploy order and runbooks: [SETUP.md](SETUP.md). Documents: [docs/](docs/README.md).
+Deploy step by step, environment variables and runbooks: [SETUP.md](SETUP.md). How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); every route: [docs/ROUTE_MAP.md](docs/ROUTE_MAP.md); who may do what: [docs/CAPABILITY_MAP.md](docs/CAPABILITY_MAP.md). Documents: [docs/](docs/README.md).
 
 ## Apps
 

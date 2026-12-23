@@ -3,7 +3,10 @@
 | Document | What it is | State |
 | --- | --- | --- |
 | [../README.md](../README.md) | What the platform is, apps, packages, running and checks | current |
-| [../SETUP.md](../SETUP.md) | Environment, deploy order, runbooks, mobile apps, Theme Lab, brand | current |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Apps, packages, ports, data flow, the caching layer, what is V1 and what is V2 | current (Sprint 13) |
+| [../SETUP.md](../SETUP.md) | The deploy step by step (accounts, environment variables per app, database and indexes, first-deploy steps, domains and purge settings, jobs), local development, how each feature works | current (reordered by deploy steps in Sprint 13) |
+| [ROUTE_MAP.md](ROUTE_MAP.md) | Every page and API route of the five web apps, with methods | current (2026-12-23 snapshot) |
+| [CAPABILITY_MAP.md](CAPABILITY_MAP.md) | Admin levels and seller roles, and what each route needs | current (2026-12-23 snapshot) |
 | [api-v1.md](api-v1.md) | The read-only public API for store owners' tools | current |
 | [mobile-api-v1.md](mobile-api-v1.md) | The frozen API of the two Android apps | current |
 | [mobile-performance.md](mobile-performance.md) | Speed budgets and release checks of the seller app | current; the device measurements are still open |

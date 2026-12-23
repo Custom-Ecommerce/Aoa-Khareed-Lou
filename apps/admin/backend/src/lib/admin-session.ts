@@ -1,5 +1,5 @@
 import { AdminHttpError, authenticateAdmin, requireDatabase } from '@/lib/admin-auth';
-import type { AdminCapability, AdminLevel } from '../../../../../packages/auth/src/admin-levels';
+import type { AdminCapability, AdminLevel } from '@markaz/auth/admin-levels';
 import { PolicyDeniedError, SESSION_USER_FIELDS, SessionRejectedError, adminCan, effectiveAdminLevel, toSessionUserRecord, User } from '@/lib/workspace';
 
 /** The capability of a route that any signed-in admin may use whatever the level (the console's own session check). Only the routes listed in the guard test use it. */

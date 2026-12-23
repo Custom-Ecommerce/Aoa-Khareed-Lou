@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Ban, Loader2, MessageCircle, ShoppingBag, UserX } from "lucide-react";
-import type { CustomerDetail, CustomerNoteResult } from "@markaz/contracts";
+import type { CustomerDetail } from "@markaz/contracts";
 import { whatsappLink } from "@markaz/notifications/whatsapp";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { BackLink } from "@/components/dashboard/shared/BackLink";

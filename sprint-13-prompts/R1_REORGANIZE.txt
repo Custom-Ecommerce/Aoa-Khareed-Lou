@@ -1,0 +1,51 @@
+REPO REORGANIZE (R1): root keeps only code and config; all documentation and project files go under docs/.
+One batch, one fresh session. Read this file completely first, then sprint-13-prompts/00_CONTEXT.txt (standing constraints still apply: local commits only, never push/reset/rebase/clean/stash,
+never touch .env files or ara-* containers, never start Docker Desktop, stage by explicit paths, stop with "BLOCKED: <reason>" as the last line if blocked).
+
+First tell me in one sentence what you are about to do.
+
+PRECONDITIONS (BLOCKED if any fails)
+- Sprint 13 is merged into main: run  git fetch origin 2>/dev/null; git log --oneline -3 main  and  git branch --contains 7308250  (or search main for the commit "S13-B8"). If main does not contain the Sprint 13 work, STOP.
+- Create the branch repo-organize from main. git status must show no changes except the owner's files. Take a safety copy of the ignored and untracked folders first:
+  create a folder named _backup-before-reorg next to the repo (one level above it) (outside the repo) and copy csv-files, sprint-9-prompts, sprint-10-prompts, sprint-11-prompts, sprint-15-prompts, verify there (copy, do not move). If copying fails, BLOCKED.
+
+TARGET LAYOUT (decided by the owner, 2026-12-23)
+Root keeps: README.md, CLAUDE.md, .github, .claude, .gitattributes, .gitignore, .nvmrc, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, turbo.json,
+  apps, packages, themes, scripts, brand, docs, and the ignored tool-output folders verify/ and graphify-out/ (leave those two where they are).
+Everything else moves:
+  SETUP.md                                   -> docs/setup/SETUP.md
+  docs/ARCHITECTURE.md, ROUTE_MAP.md, CAPABILITY_MAP.md -> docs/architecture/
+  docs/api-v1.md, mobile-api-v1.md, mobile-performance.md -> docs/api/
+  docs/themes/                               stays as it is
+  docs/README.md                             stays, rewritten as the index of the new layout
+  index.html (tracker)                       -> docs/project/tracker/index.html
+  versions/                                  -> docs/project/tracker/versions/
+  csv-files/ (ignored, untracked)            -> docs/project/tracker/csv-files/
+  sprint-9-prompts, sprint-10-prompts, sprint-11-prompts, sprint-12-prompts, sprint-13-prompts, sprint-15-prompts (without tools/)
+                                             -> docs/project/sprints/sprint-9, sprint-10, sprint-11, sprint-12, sprint-13, sprint-15 (same content, folder renamed without "-prompts")
+  sprint-15-prompts/tools/                   -> scripts/dev/   (working scripts: dev-throwaway.mjs, stop-servers.sh, run-checks.sh, build-all.sh, sum-tests.cjs and the rest)
+  S678_AUDIT_REPORT.txt, S8-B3_REPORT.txt, VERIFY_REPORT.txt -> docs/project/reports/
+Tracked files move with  git mv  (history is kept). Untracked or ignored folders move with plain mv. Do not delete anything. Do not edit the CONTENT of moved sprint prompts, reports, csv files or the tracker html
+(they are history or the owner's files); only paths in code, scripts, configs, ignore files and live docs change.
+Moved ignored folders must stay ignored: update .gitignore, and edit .git/info/exclude (a local, untracked file) to the new paths, so git status shows nothing new from them.
+
+STEPS
+1. Inventory first: write docs/project/reports/REORG_MAP.md with every old path -> new path (folders, not each file), and run a before count of tracked files (git ls-files | wc -l) and of every ignored/untracked folder's file count.
+2. Do the moves in this order, one commit per group: (a) docs groups and SETUP.md, (b) tracker files and csv-files, (c) sprint folders, (d) tools -> scripts/dev, (e) loose reports. After each group, git status must show only renames.
+3. Fix every reference. For each old path string and for the old folder names, search tracked files:  git grep -n -E "SETUP\.md|docs/(ARCHITECTURE|ROUTE_MAP|CAPABILITY_MAP|api-v1|mobile-api-v1|mobile-performance)|sprint-(9|10|11|12|13|15)-prompts|sprint-15-prompts/tools|csv-files|versions/|index\.html|S678_AUDIT|S8-B3_REPORT|VERIFY_REPORT" -- . ':!docs/project'
+   Update, among others: README.md, CLAUDE.md, docs/README.md and the moved docs (relative links between them), docs/themes/*/DESIGN_BRIEF.md, brand/README.md, scripts/check-brand.mjs (its allow-list and scanned folders: it scanned sprint-12 and sprint-13 prompts),
+   scripts/check-file-size.mjs and check-boundaries (they skip sprint and version folders: point the skips at docs/project), scripts/check-env-coverage.mjs if it mentions docs, scripts/lib/example-stores-catalogue.mjs, tests that read SETUP.md or docs by path,
+   .github workflows, package.json scripts (check:*, tools), the moved scripts/dev/*.mjs and *.sh (their own relative paths), and sprint-13 run-sprint-13.mjs (its DIR) plus its README-RUN.txt. Leave old text INSIDE moved prompts and reports alone, except that 00_CONTEXT.txt of sprint 13 gets one new line at the top: "Moved to docs/project/sprints/sprint-13; tools are now in scripts/dev/."
+   Also keep a tiny note scripts/dev/README.md saying what each script is and the old path (sprint-15-prompts/tools) for people holding old prompts.
+4. Rewrite docs/README.md as the index of the new layout (what is where, one line each). Fix every relative link in docs/setup/SETUP.md, docs/architecture/*, docs/api/*, README.md and CLAUDE.md. Do not change their text otherwise.
+5. Checks, after the LAST edit: re-run the path and anchor checkers you can recreate (every backticked path in the docs exists; every in-page anchor and relative markdown link resolves, in README.md, CLAUDE.md, docs/**/*.md); pnpm install --frozen-lockfile; type-check all workspaces; tests of EVERY workspace;
+   the 7 guards plus B5's three (check:boundaries, route exports, file size); pnpm lint; the dev launcher still works: run  node scripts/dev/dev-throwaway.mjs seller-backend start  against the throwaway database (one server, then stop it with  bash scripts/dev/stop-servers.sh ).
+   Build only the storefront (it reads files at build time) to prove nothing broke. If a check fails, fix the reference (never weaken a test); if you cannot, revert that group's commit and report it.
+6. After-count must match before-count (same number of files, only paths differ). Report any difference.
+
+DELIVER
+- docs/project/reports/REORG_REPORT.md: the final map, counts before and after, commits, every reference changed (file list), checks and numbers, anything left on purpose, and "Decisions for the owner".
+- Tell me in the final message that the OWNER must now: (1) re-open the tracker from docs/project/tracker/index.html (its links to versions/ will work only after the owner's assistant rebuilds it from csv-files; do not edit the html yourself),
+  (2) delete nothing from a folder named _backup-before-reorg next to the repo (one level above it) until he has checked.
+Last line of output must be exactly: REORG DONE   (or BLOCKED: <reason>)
+Do not push.

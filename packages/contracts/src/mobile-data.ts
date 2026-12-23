@@ -51,7 +51,7 @@ export const mobileDashboardSchema = mobileStampSchema.extend({
   revenueThisMonth: z.number().int().min(0).nullable(),
   recentOrders: z.array(mobileOrderListItemSchema),
   /**
-   * Added in S9-B6 (optional, so the contract stays v1). The analytics page's money: every order except cancelled and returned, UTC days, whole rupees;
+   * Added in S9-B6 (optional, so the contract stays v1). The analytics page's money: every order except cancelled and returned, Pakistan days (S13-B6), whole rupees;
    * the week is today and the six days before. null when the role has no analytics (staff, support).
    */
   salesToday: z.number().int().min(0).nullable().optional(),

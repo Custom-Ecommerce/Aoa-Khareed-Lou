@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Loader2, MessageCircle, Search, ShoppingBag, XCircle } from "lucide-react";
 import Link from "next/link";
-import React, { Suspense } from "react";
+import { Suspense } from "react";
 import type { OrderConfirmationPageProps, StorefrontOrder } from "@markaz/storefront-data";
 import { orderTotalRows, paymentSummary, useConfirmedOrder, useOrderLookup, whatHappensNext } from "@markaz/storefront-data/client";
 import { paths } from "../adapters/paths";

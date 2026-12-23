@@ -1,4 +1,5 @@
 import mongoose, { type PipelineStage } from 'mongoose';
+import { addDaysToDay, pakistanDayOf, pakistanDayStart, pakistanDayStartOf } from '@markaz/contracts/pakistan-day';
 import type { Analytics, AnalyticsChannel, AnalyticsChannelSales, AnalyticsFunnel, AnalyticsPeriod } from '@markaz/contracts';
 import { countsAsOrder, countsAsRevenue, NOT_AN_ORDER, NOT_REVENUE } from '@/lib/analytics-rules';
 import { DailyStat, Order, Product } from '@/lib/services';
@@ -7,13 +8,13 @@ import { productViewsFor } from '@/lib/storefront-stats';
 /*
  * Sprint 8 (S8-B7, D-118): a store's analytics, worked out by the database. Every read starts with $match on the store and the date range (index
  * {store, createdAt}); the period is at most 90 days; no order is loaded into memory. The numbers of orders are the same as the earlier in-memory version
- * (test/analytics.test.ts holds the two together). Days are UTC.
+ * (test/analytics.test.ts holds the two together). Days are Pakistan days
+ * (Asia/Karachi, UTC+5, no daylight saving; S13-B6, CO-165): a day starts at 19:00 UTC the day before.
  */
 
 type Row = Record<string, any>;
 
 export const PERIOD_DAYS: Readonly<Record<AnalyticsPeriod, number>> = Object.freeze({ '7d': 7, '30d': 30, '90d': 90 });
-const DAY_MS = 86_400_000;
 export const TOP_CITIES = 5;
 export const TOP_PRODUCTS = 10;
 /** Sprint 10 (S10-B5): the newest cash shifts listed. The same number as the contract's ANALYTICS_SHIFTS_MAX (test/channel-reports.test.ts holds them). */
@@ -21,15 +22,18 @@ export const ANALYTICS_SHIFTS_MAX = 20;
 /** The most distinct city spellings read back to rank (the ranking itself is by orders, then name). */
 const CITY_GROUPS_MAX = 500;
 
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+/** Pakistan time as MongoDB's $dateToString takes it: UTC+5, all year. */
+export const PAKISTAN_TIMEZONE = '+05:00';
 
-/** UTC midnight of the first day of a period that ends today. */
+/** Midnight in Pakistan of the first day of a period that ends today (today = the Pakistan day of `now`). */
 export function periodStart(now: Date, days: number): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)));
+  return pakistanDayStart(addDaysToDay(pakistanDayOf(now), -(days - 1)));
 }
 
+/** The Pakistan days ("YYYY-MM-DD") of a period, oldest first. `since` is a Pakistan midnight (periodStart). */
 export function dayKeys(since: Date, days: number): string[] {
-  return Array.from({ length: days }, (_, i) => dayOf(new Date(since.getTime() + i * DAY_MS)));
+  const first = pakistanDayOf(pakistanDayStartOf(since));
+  return Array.from({ length: days }, (_, i) => addDaysToDay(first, i));
 }
 
 const whole = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0);
@@ -37,13 +41,13 @@ const whole = (value: unknown): number => (typeof value === 'number' && Number.i
 // ---------------------------------------------------------------------------------------------------------------------
 // Pipelines
 
-/** Orders and money by UTC day and status: at most 90 days x 7 statuses of rows. */
+/** Orders and money by Pakistan day and status: at most 90 days x 7 statuses of rows. */
 export function byDayStatusPipeline(store: unknown, since: Date): Row[] {
   return [
     { $match: { store, createdAt: { $gte: since } } },
     {
       $group: {
-        _id: { day: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, status: '$status' },
+        _id: { day: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: PAKISTAN_TIMEZONE } }, status: '$status' },
         count: { $sum: 1 },
         total: { $sum: { $ifNull: ['$total', 0] } },
       },

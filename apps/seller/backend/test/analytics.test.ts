@@ -75,7 +75,9 @@ function oldAnalytics(rows: Row[], period: '7d' | '30d' | '90d', now: Date) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The fixture: oldest first, as a collection holds its rows.
+// The fixture: oldest first, as a collection holds its rows. Every order is made at 15:30 UTC (20:30 in Pakistan), so its UTC day and its Pakistan day are
+// the same, and the period starts (UTC midnight in the reference, Pakistan midnight since S13-B6) hold the same orders: the equality still holds. The
+// Pakistan-day edges (19:00 UTC, 00:00 in Pakistan) are pinned in test/pakistan-days.test.ts.
 
 let seq = 0;
 const line = (productId: string, productTitle: string, unitPrice: number, quantity: number) => ({ productId, productTitle, unitPrice, quantity });
@@ -182,11 +184,12 @@ test('every pipeline starts with $match on the store and the start of the period
     const match = pipeline[0]!.$match;
     assert.ok(match.store instanceof mongoose.Types.ObjectId);
     assert.equal(String(match.store), STORE);
-    assert.equal(match.createdAt.$gte.toISOString(), '2026-10-27T00:00:00.000Z');
+    // S13-B6 (CO-165): the period starts at midnight in Pakistan, 19:00 UTC the day before (was UTC midnight, 2026-10-27T00:00:00.000Z).
+    assert.equal(match.createdAt.$gte.toISOString(), '2026-10-26T19:00:00.000Z');
   }
   assert.deepEqual(diskUse, [true, true, true, true]);
   assert.deepEqual(Object.values(PERIOD_DAYS), [7, 30, 90], 'the range can never be longer than 90 days');
-  assert.equal(periodStart(NOW, 90).toISOString(), '2026-08-28T00:00:00.000Z');
+  assert.equal(periodStart(NOW, 90).toISOString(), '2026-08-27T19:00:00.000Z');
 });
 
 test('orders per day count every order but a cancelled one; the rule is one helper', async () => {

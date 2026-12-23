@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useReturnRequest } from "@markaz/storefront-data/client";
 import type { ReturnReasonCode } from "@markaz/storefront-data";
 

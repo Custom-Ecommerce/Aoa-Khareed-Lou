@@ -25,7 +25,7 @@ export function FavouriteButton({
       aria-pressed={saved}
       aria-label={saved ? `Remove ${title} from favourites` : `Add ${title} to favourites`}
       onClick={() => toggle(productId)}
-      className={`flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm transition-transform active:scale-95 ${className}`}
+      className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm transition-transform active:scale-95 ${className}`}
     >
       <Heart className="h-4 w-4" strokeWidth={1.5} fill={saved ? "currentColor" : "none"} />
     </button>

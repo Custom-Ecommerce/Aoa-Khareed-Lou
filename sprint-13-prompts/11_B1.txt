@@ -1,0 +1,25 @@
+You are running ONE batch of Sprint 13, and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read sprint-13-prompts/00_CONTEXT.txt COMPLETELY (every line).
+2. Read sprint-13-prompts/PROGRESS.txt (it does not exist yet for B1; that is fine) and every file in sprint-13-prompts/reports/ written by earlier batches (the "Decisions for the owner" list and the baseline numbers live there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-13-refactor (this batch creates it from main: first run git log --oneline -5 and git status --short; main must contain the Sprint 12 merge, PR #10, else BLOCKED).
+- Every batch before this one must have a line "DONE" in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under versions/, root index.html, csv-files/, sprint-15-prompts/, .claude/ and sprint-13-prompts/ belong to the owner. Ignore them. Never edit, stage or commit the first five. Always stage by explicit file names (git add <paths>), never git add -A or git add . .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Do not fix things outside this batch; write them in the report instead.
+
+THE BATCH
+Do exactly what sprint-13-prompts/01_S13-B1.txt says (read-only audit and baseline). Its 'STOP after the report' means: end this session after step 5 below. The B1 report must contain the baseline numbers that B8 will compare against.
+
+FINISH (all of it, in this order)
+1. Type-check all workspaces, run the tests of EVERY workspace, run the 7 guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Write sprint-13-prompts/reports/S13-B1_REPORT.md: what changed, files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+3. Add ONE line to sprint-13-prompts/PROGRESS.txt exactly like: B1 DONE <date> <last commit hash> tests <count>
+4. Commit locally (reports and PROGRESS.txt included). Never push.
+5. Your last line of output must be exactly: B1 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.

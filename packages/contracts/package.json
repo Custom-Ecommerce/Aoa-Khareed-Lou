@@ -35,7 +35,11 @@
     "./pos": "./src/pos.ts",
     "./claim-rules": "./src/claim-rules.ts",
     "./site-content": "./src/site-content.ts",
-    "./site-content-seed": "./src/site-content-seed.ts"
+    "./site-content-seed": "./src/site-content-seed.ts",
+    "./rupees": "./src/rupees.ts",
+    "./pakistan-day": "./src/pakistan-day.ts",
+    "./subscription": "./src/subscription.ts",
+    "./admin-settings": "./src/admin-settings.ts"
   },
   "scripts": {
     "build": "tsc",
@@ -44,7 +48,7 @@
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
+    "typescript": "^5.9.3",
     "tsx": "^4.19.1",
     "@types/node": "^22.0.0"
   },

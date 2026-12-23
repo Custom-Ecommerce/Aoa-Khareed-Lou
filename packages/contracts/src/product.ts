@@ -122,10 +122,10 @@ export function variantSetProblems(options: readonly ProductOption[], variants: 
       return;
     }
     variant.optionValues.forEach((value, position) => {
-      if (!options[position].values.includes(value)) {
+      if (!options[position]!.values.includes(value)) {
         problems.push({
           path: ['variants', index, 'optionValues', position],
-          message: '"' + value + '" is not a value of ' + options[position].name + '.',
+          message: '"' + value + '" is not a value of ' + options[position]!.name + '.',
         });
       }
     });

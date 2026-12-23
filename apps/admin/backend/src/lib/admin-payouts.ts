@@ -1,4 +1,4 @@
-import type { CommissionReport, CreatePayoutRequest, PayoutBalanceList, PayoutFullDetails, PayoutList, PayoutRow } from '../../../../../packages/contracts/src/payouts';
+import type { CommissionReport, CreatePayoutRequest, PayoutBalanceList, PayoutFullDetails, PayoutList, PayoutRow } from '@markaz/contracts';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { ACCOUNT_CODES } from '@/lib/admin-account';
 import {

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { BUNDLED_APPEARANCE, readAppearanceBody, resolveAppearance, type AppearanceDeps, type PlatformAppearance } from '../../../storefront/lib/platform-appearance-chain';
 import { APPEARANCE_FILE, createAppearanceStore } from '../../../storefront/lib/platform-appearance-store';
-import { WEBSITE_THEME_IDS } from '../../../../packages/design-tokens/src/index';
+import { WEBSITE_THEME_IDS } from '@markaz/design-tokens';
 
 // Sprint 15 phase 7: how the marketing site resolves the website theme (the chain), what the live and the preview pages are allowed to read, and that the preview
 // stays out of search. The chain is the storefront's own pure code; nothing here needs a server, a network or a database.
