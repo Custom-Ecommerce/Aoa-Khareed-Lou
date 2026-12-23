@@ -6,6 +6,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Surface } from "@/components/shared/Surface";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { checklistProgressText } from "@/lib/checklist-text";
 import { cn } from "@/lib/utils";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { canFixReadiness, canUse, roleCan } from "@/lib/role-access";
@@ -118,7 +119,7 @@ export function OnboardingChecklist({ initial = null }: { initial?: StoreReadine
         <div className="min-w-0">
           <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">Get your store ready</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {done} of {required.length} done. Finish the steps, then go live.
+            {checklistProgressText(done, required.length)}
           </p>
         </div>
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", CHIP_TONE[chip.tone])}>{chip.label}</span>
