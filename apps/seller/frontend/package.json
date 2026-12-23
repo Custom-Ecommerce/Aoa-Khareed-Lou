@@ -37,7 +37,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "^19.0.0",
     "@typescript-eslint/eslint-plugin": "^8.71.1",
-    "eslint": "^8.57.0",
+    "eslint": "^9",
     "eslint-config-next": "^15.5.27",
     "server-only": "0.0.1",
     "tailwindcss": "^4.3.3",
