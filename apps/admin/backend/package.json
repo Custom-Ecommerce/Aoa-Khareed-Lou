@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "next": "^15.5.27",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "mongoose": "^8.24.1",
     "@markaz/auth": "workspace:*",
     "@markaz/billing": "workspace:*",
@@ -27,7 +27,7 @@
   "devDependencies": {
     "typescript": "^5.9.3",
     "@types/node": "^22.9.0",
-    "@types/react": "^19.0.0",
+    "@types/react": "19.2.18",
     "@types/react-dom": "^19.0.0",
     "tsx": "^4.19.1"
   }

@@ -31,8 +31,8 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "^19",
     "next": "^15.5.27",
-    "react": "19.0.1",
-    "react-dom": "19.0.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "tailwindcss": "4.3.2",
     "typescript": "^5.9.3"
   }
