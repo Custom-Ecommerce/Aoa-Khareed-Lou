@@ -97,7 +97,7 @@ export const orderListDaySchema = z
   .string()
   .regex(DAY_PATTERN, { message: 'Use the format YYYY-MM-DD.', abort: true })
   .refine((value) => {
-    const [y, m, d] = value.split('-').map(Number);
+    const [y, m, d] = value.split('-').map(Number) as [number, number, number]; // DAY_PATTERN guarantees three parts
     const date = new Date(Date.UTC(y, m - 1, d));
     return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
   }, 'This is not a real date.');

@@ -79,8 +79,8 @@ export function parseWhere(params: URLSearchParams | ReadonlyArray<readonly [str
     if (!match) {
       throw new WhereParseError('malformed where clause "' + key + '": expected where[field][operator]');
     }
-    const field = match[1];
-    const operatorName = match[2];
+    const field = match[1]!; // KEY_PATTERN has both groups
+    const operatorName = match[2]!;
 
     if (!FIELD_PATTERN.test(field)) {
       throw new WhereParseError('invalid field name "' + field + '"', field);

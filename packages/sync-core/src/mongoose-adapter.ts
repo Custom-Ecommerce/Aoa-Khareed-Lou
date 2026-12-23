@@ -99,7 +99,7 @@ return Object.prototype.hasOwnProperty.call(obj, key);
 
 function revisionFieldFor(entity: string, group: string): string {
 if (entity === 'store' && hasOwn(STORE_REVISION_FIELDS, group)) {
-return STORE_REVISION_FIELDS[group];
+return STORE_REVISION_FIELDS[group]!;
 }
 throw new UnsupportedSyncGroupError(entity, group);
 }
@@ -108,7 +108,7 @@ function allowlistFor(group: string): readonly string[] {
 if (!hasOwn(SYNC_GROUP_ALLOWLISTS, group)) {
 throw new UnsupportedSyncGroupError('?', group);
 }
-return (SYNC_GROUP_ALLOWLISTS as Record<string, readonly string[]>)[group];
+return (SYNC_GROUP_ALLOWLISTS as Record<string, readonly string[]>)[group]!;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

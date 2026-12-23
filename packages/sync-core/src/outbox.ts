@@ -60,7 +60,7 @@ function newEventId(now: number = Date.now()): string {
   const bytes = randomBytes(16);
   let random = '';
   for (let i = 0; i < 16; i += 1) {
-    random += CROCKFORD[bytes[i] % 32];
+    random += CROCKFORD[bytes[i]! % 32];
   }
   return time + random;
 }

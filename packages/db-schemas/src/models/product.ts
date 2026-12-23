@@ -166,7 +166,7 @@ function variantsMatchOptions(this: IProduct, variants: IProductVariant[]): bool
   for (const variant of variants) {
     const values = [...variant.optionValues];
     if (values.length !== options.length) return false;
-    if (!values.every((value, index) => options[index].values.includes(value))) return false;
+    if (!values.every((value, index) => options[index]!.values.includes(value))) return false;
     combinations.add(JSON.stringify(values));
   }
   return combinations.size === variants.length;
