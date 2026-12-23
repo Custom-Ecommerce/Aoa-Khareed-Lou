@@ -1,0 +1,947 @@
+{
+  "home": {
+    "checked": 41,
+    "fails": [
+      {
+        "text": "Demo Store",
+        "ratio": 1.18,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.925 0.045 112.7)",
+        "bg": "rgb(250,249,246)",
+        "size": 15,
+        "tag": "span",
+        "cls": "block min-w-0 max-w-full font-serif uppercase leading-tight tracking-tight [overflow-wrap:anywhere] line-clamp-2 text-[1"
+      },
+      {
+        "text": "Out of stock",
+        "ratio": 1.65,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.719 0.026 71.4)",
+        "bg": "rgb(212,209,206)",
+        "size": 12,
+        "tag": "p",
+        "cls": "font-sans text-[12px] md:text-[13px] text-[var(--showcase-card-muted)] mb-1"
+      }
+    ],
+    "tapSmall": [
+      {
+        "tag": "a",
+        "name": "Shop now",
+        "w": 66,
+        "h": 17,
+        "inlineInSentence": false,
+        "cls": "mz-pb__button"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Shop all",
+        "w": 101,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus-visible:borde"
+      },
+      {
+        "tag": "a",
+        "name": "Collections",
+        "w": 126,
+        "h": 42,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap outline-none focus-visible:border-ring focus-vi"
+      },
+      {
+        "tag": "button",
+        "name": "Add Embroidered Clutch to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Embroidered Clutch",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Embroidered Clutch",
+        "w": 176,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Kids Sandals to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Kids Sandals",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Kids Sandals",
+        "w": 118,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "View All",
+        "w": 117,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 text-sm font-medium whitespace-nowrap transition-all outline-none"
+      },
+      {
+        "tag": "button",
+        "name": "Demo collection",
+        "w": 129,
+        "h": 34,
+        "inlineInSentence": false,
+        "cls": "pb-3 font-sans text-[13px] md:text-[15px] uppercase tracking-[0.05em] transition-all whitespace-nowrap border-b-[2px] cu"
+      },
+      {
+        "tag": "button",
+        "name": "Add Embroidered Clutch to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Embroidered Clutch",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Embroidered Clutch",
+        "w": 176,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Kids Sandals to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Kids Sandals",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Kids Sandals",
+        "w": 118,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Ceramic Tea Set to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Ceramic Tea Set",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Ceramic Tea Set",
+        "w": 147,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Cotton Bedsheet to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Cotton Bedsheet",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Cotton Bedsheet",
+        "w": 147,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Leather Wallet to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Leather Wallet",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Leather Wallet",
+        "w": 137,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Silk Scarf to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Silk Scarf",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Silk Scarf",
+        "w": 98,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Lawn Kurta to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Lawn Kurta",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Lawn Kurta",
+        "w": 98,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Wool Shawl to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Wool Shawl",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Wool Shawl",
+        "w": 98,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Demo Store",
+        "w": 80,
+        "h": 19,
+        "inlineInSentence": false,
+        "cls": "flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 "
+      },
+      {
+        "tag": "a",
+        "name": "Call +923000000100",
+        "w": 143,
+        "h": 20,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Shop",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Collections",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Track order",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      }
+    ]
+  },
+  "newsletterFocus": null,
+  "product": {
+    "checked": 33,
+    "fails": [
+      {
+        "text": "Out of stock",
+        "ratio": 2.37,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.719 0.026 71.4)",
+        "bg": "rgb(250,249,246)",
+        "size": 12,
+        "tag": "p",
+        "cls": "font-sans text-[12px] md:text-[13px] text-[var(--showcase-card-muted)] mb-1"
+      }
+    ],
+    "tapSmall": [
+      {
+        "tag": "a",
+        "name": "Shop now",
+        "w": 66,
+        "h": 17,
+        "inlineInSentence": false,
+        "cls": "mz-pb__button"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "button",
+        "name": "Toggle Magnifier",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-md bg-(--su"
+      },
+      {
+        "tag": "button",
+        "name": "Add Ceramic Tea Set to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "input",
+        "name": "e.g. Prefer 2 Black + 1 Pink if availabl",
+        "w": 343,
+        "h": 42,
+        "inlineInSentence": false,
+        "cls": "w-full h-[42px] px-3 font-sans text-[12px] rounded border border-[var(--separator-border)] bg-transparent text-[var(--fe"
+      },
+      {
+        "tag": "a",
+        "name": "Write A Review",
+        "w": 115,
+        "h": 22,
+        "inlineInSentence": false,
+        "cls": "inline-flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 bg-(--cta) text-(--cta-foreground) text-[9px] sm:text-[11px] "
+      },
+      {
+        "tag": "a",
+        "name": "Be the first to leave a review!",
+        "w": 265,
+        "h": 16,
+        "inlineInSentence": false,
+        "cls": "inline-block text-xs font-bold uppercase tracking-widest text-[var(--featured-text)] underline underline-offset-4 hover:"
+      },
+      {
+        "tag": "button",
+        "name": "Add Embroidered Clutch to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Embroidered Clutch",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Embroidered Clutch",
+        "w": 176,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "button",
+        "name": "Add Kids Sandals to favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex h-9 w-9 items-center justify-center rounded-full bg-(--surface-elevated)/90 text-[var(--featured-text)] shadow-sm t"
+      },
+      {
+        "tag": "a",
+        "name": "View details for Kids Sandals",
+        "w": 40,
+        "h": 40,
+        "inlineInSentence": false,
+        "cls": "md:hidden absolute bottom-3 z-10 right-3 w-10 h-10 rounded-full border border-(--text-inverse)/40 bg-(--surface-inverse)"
+      },
+      {
+        "tag": "a",
+        "name": "Kids Sandals",
+        "w": 118,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Demo Store",
+        "w": 80,
+        "h": 19,
+        "inlineInSentence": false,
+        "cls": "flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 "
+      },
+      {
+        "tag": "a",
+        "name": "Call +923000000100",
+        "w": 143,
+        "h": 20,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Shop",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Collections",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Track order",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      }
+    ]
+  },
+  "collections": {
+    "checked": 14,
+    "fails": [],
+    "tapSmall": [
+      {
+        "tag": "a",
+        "name": "Shop now",
+        "w": 66,
+        "h": 17,
+        "inlineInSentence": false,
+        "cls": "mz-pb__button"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Demo Store",
+        "w": 80,
+        "h": 19,
+        "inlineInSentence": false,
+        "cls": "flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 "
+      },
+      {
+        "tag": "a",
+        "name": "Call +923000000100",
+        "w": 143,
+        "h": 20,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Shop",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Collections",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Track order",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      }
+    ]
+  },
+  "checkoutSubmit": "Place Order (COD)",
+  "checkoutFirstError": "Enter a valid mobile number, for example 0300 1234567",
+  "checkout-after-submit": {
+    "checked": 39,
+    "fails": [
+      {
+        "text": "Enter a valid mobile number, for example 0300 1234",
+        "ratio": 2.77,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.711 0.166 22.2)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-[var(--status-error-text)]"
+      },
+      {
+        "text": "Used for delivery and for order updates on WhatsAp",
+        "ratio": 3.54,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklab(0.178 0 0 / 0.5)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-(--text-primary)/50"
+      },
+      {
+        "text": "We may message you about this cart",
+        "ratio": 3.54,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklab(0.178 0 0 / 0.5)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-(--text-primary)/50"
+      },
+      {
+        "text": "Enter your first name",
+        "ratio": 2.77,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.711 0.166 22.2)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-[var(--status-error-text)]"
+      },
+      {
+        "text": "Enter your last name",
+        "ratio": 2.77,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.711 0.166 22.2)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-[var(--status-error-text)]"
+      },
+      {
+        "text": "Enter your full delivery address",
+        "ratio": 2.77,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.711 0.166 22.2)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-[var(--status-error-text)]"
+      },
+      {
+        "text": "Enter your city",
+        "ratio": 2.77,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.711 0.166 22.2)",
+        "bg": "rgb(255,255,255)",
+        "size": 11,
+        "tag": "p",
+        "cls": "text-[11px] text-[var(--status-error-text)]"
+      },
+      {
+        "text": "Cash on Delivery",
+        "ratio": 3.66,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklab(1 0 0 / 0.4)",
+        "bg": "rgb(0,0,0)",
+        "size": 10,
+        "tag": "span",
+        "cls": ""
+      }
+    ],
+    "tapSmall": [
+      {
+        "tag": "a",
+        "name": "Demo Store",
+        "w": 53,
+        "h": 32,
+        "inlineInSentence": false,
+        "cls": "flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 h-8 sm:h-10 max-w-[160px]"
+      },
+      {
+        "tag": "input",
+        "name": "",
+        "w": 16,
+        "h": 16,
+        "inlineInSentence": false,
+        "cls": "w-4 h-4 rounded border-(--ink-solid)/30 accent-(--cta-strong) cursor-pointer"
+      },
+      {
+        "tag": "input",
+        "name": "",
+        "w": 1,
+        "h": 1,
+        "inlineInSentence": false,
+        "cls": "sr-only"
+      },
+      {
+        "tag": "a",
+        "name": "View Product",
+        "w": 95,
+        "h": 15,
+        "inlineInSentence": false,
+        "cls": "text-[10px] text-(--text-inverse)/60 hover:text-[var(--text-inverse)] flex items-center gap-1 uppercase tracking-wider f"
+      },
+      {
+        "tag": "button",
+        "name": "Have a code?",
+        "w": 88,
+        "h": 16,
+        "inlineInSentence": false,
+        "cls": "text-xs underline underline-offset-2 text-(--text-inverse)/70 hover:text-[var(--text-inverse)]"
+      }
+    ]
+  },
+  "cart": {
+    "checked": 40,
+    "fails": [
+      {
+        "text": "Cart",
+        "ratio": 1.06,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.147 0.004 49.3)",
+        "bg": "rgb(0,0,0)",
+        "size": 16,
+        "tag": "h2",
+        "cls": "font-semibold text-foreground sr-only"
+      }
+    ],
+    "tapSmall": [
+      {
+        "tag": "a",
+        "name": "Shop now",
+        "w": 66,
+        "h": 17,
+        "inlineInSentence": false,
+        "cls": "mz-pb__button"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Favourites",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "flex size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit"
+      },
+      {
+        "tag": "button",
+        "name": "1",
+        "w": 36,
+        "h": 36,
+        "inlineInSentence": false,
+        "cls": "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap outline-none foc"
+      },
+      {
+        "tag": "a",
+        "name": "Demo Store",
+        "w": 80,
+        "h": 19,
+        "inlineInSentence": false,
+        "cls": "flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 "
+      },
+      {
+        "tag": "a",
+        "name": "Call +923000000100",
+        "w": 143,
+        "h": 20,
+        "inlineInSentence": false,
+        "cls": "hover:underline"
+      },
+      {
+        "tag": "a",
+        "name": "Shop",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Collections",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "a",
+        "name": "Track order",
+        "w": 335,
+        "h": 18,
+        "inlineInSentence": false,
+        "cls": "font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity block"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 22,
+        "h": 22,
+        "inlineInSentence": false,
+        "cls": "opacity-70 hover:opacity-100 transition-opacity"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 30,
+        "h": 14,
+        "inlineInSentence": false,
+        "cls": "px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
+      },
+      {
+        "tag": "button",
+        "name": "",
+        "w": 30,
+        "h": 14,
+        "inlineInSentence": false,
+        "cls": "px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
+      },
+      {
+        "tag": "button",
+        "name": "Remove item",
+        "w": 28,
+        "h": 28,
+        "inlineInSentence": false,
+        "cls": "text-[var(--status-error-text)] hover:text-[var(--status-error-text-hover)] p-1.5 transition-colors"
+      }
+    ]
+  }
+}

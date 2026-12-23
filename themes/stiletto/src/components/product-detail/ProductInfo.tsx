@@ -125,7 +125,7 @@ export function ProductInfo({ product, detail, onVariantImage }: ProductInfoProp
                   aria-pressed={value.selected}
                   title={note ?? undefined}
                   onClick={() => setSelected((current) => toggleOption(current, optionIndex, value.value))}
-                  className={`min-w-[44px] min-h-[40px] px-3 py-1 font-sans text-[12px] uppercase tracking-[0.05em] rounded border transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`min-w-[44px] min-h-11 md:min-h-[40px] px-3 py-1 font-sans text-[12px] uppercase tracking-[0.05em] rounded border transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                     value.selected
                       ? "bg-(--cta) text-(--cta-foreground) border-(--cta) font-semibold"
                       : "bg-transparent text-[var(--featured-text)] border-[var(--separator-border)]"
@@ -149,7 +149,7 @@ export function ProductInfo({ product, detail, onVariantImage }: ProductInfoProp
           value={customColorNote}
           onChange={(e) => setCustomColorNote(e.target.value)}
           placeholder="e.g. Prefer 2 Black + 1 Pink if available"
-          className="w-full h-[42px] px-3 font-sans text-[12px] rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+          className="w-full h-11 md:h-[42px] px-3 font-sans text-[12px] rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
         />
       </div>
 

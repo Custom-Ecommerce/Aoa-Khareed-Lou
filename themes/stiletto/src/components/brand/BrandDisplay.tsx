@@ -22,7 +22,7 @@ export function BrandDisplay({ brand, className, compact = false }: BrandDisplay
   return (
     <Link
       href={brand.href || paths.home}
-      className={`flex min-w-0 items-center justify-start transition-opacity hover:opacity-80 ${className || ""}`}
+      className={`flex min-h-11 min-w-0 items-center justify-start transition-opacity hover:opacity-80 ${className || ""}`}
     >
       {showImage ? (
         <Image

@@ -1,0 +1,75 @@
+{
+  "home": {
+    "checked": 42,
+    "fails": [
+      {
+        "text": "Demo Store",
+        "ratio": 1.18,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.925 0.045 112.7)",
+        "bg": "rgb(250,249,246)",
+        "size": 15,
+        "tag": "span",
+        "cls": "block min-w-0 max-w-full font-serif uppercase leading-tight tracking-tight [overflow-wrap:anywhere] line-clamp-2 text-[1"
+      }
+    ],
+    "tapSmall": []
+  },
+  "newsletterFocus": null,
+  "product": {
+    "checked": 34,
+    "fails": [],
+    "tapSmall": []
+  },
+  "collections": {
+    "checked": 15,
+    "fails": [],
+    "tapSmall": []
+  },
+  "checkoutSubmit": "Place Order (COD)",
+  "checkoutFirstError": "Enter a valid mobile number, for example 0300 1234567",
+  "checkout-after-submit": {
+    "checked": 39,
+    "fails": [],
+    "tapSmall": [
+      {
+        "tag": "input",
+        "name": "",
+        "w": 16,
+        "h": 16,
+        "inlineInSentence": false,
+        "cls": "w-4 h-4 rounded border-(--ink-solid)/30 accent-(--cta-strong) cursor-pointer"
+      },
+      {
+        "tag": "input",
+        "name": "",
+        "w": 1,
+        "h": 1,
+        "inlineInSentence": false,
+        "cls": "sr-only"
+      }
+    ]
+  },
+  "cart": {
+    "checked": 40,
+    "fails": [
+      {
+        "text": "Cart",
+        "ratio": 1.06,
+        "need": 4.5,
+        "image": false,
+        "disabled": false,
+        "strike": false,
+        "color": "oklch(0.147 0.004 49.3)",
+        "bg": "rgb(0,0,0)",
+        "size": 16,
+        "tag": "h2",
+        "cls": "font-semibold text-foreground sr-only"
+      }
+    ],
+    "tapSmall": []
+  }
+}

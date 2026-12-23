@@ -1,0 +1,44 @@
+light status-error-text on paper                             2.76 FAIL (needs 4.5)
+light status-error-text on surface-primary                   2.62 FAIL (needs 4.5)
+light status-error-on-band on surface-inverse missing
+light status-error-on-band-hover on surface-inverse missing
+light showcase-card-muted on surface-primary                 2.37 FAIL (needs 4.5)
+light stock-indicator-text on surface-primary                3.58 FAIL (needs 4.5)
+light stock-indicator-text on paper                          3.77 FAIL (needs 4.5)
+light discount-badge-text on discount-badge-bg               3.96 FAIL (needs 4.5)
+light rating-badge-text on rating-badge-bg                   8.75 ok
+light status-warning-text on status-warning-bg               4.84 ok
+light status-positive-text on status-positive-bg             5.39 ok
+light status-positive-text on paper                          5.68 ok
+light featured-card-muted on featured-card-bg                4.95 ok
+light featured-card-muted on surface-primary                 5.46 ok
+light text-muted on surface-secondary                        5.22 ok
+light form-disabled-text on surface-primary                  2.41 FAIL (needs 4.5)
+light promo-banner-text on promo-banner-bg                   7.79 ok
+light nav-mobile-muted on surface-inverse                    5.93 ok
+light icon-muted on paper                                    2.54 FAIL (needs 3)
+light form-label-text on paper                              10.30 ok
+light muted-foreground on background                         5.21 ok
+light ring on background                                     3.32 ok
+dark  status-error-text on paper                             8.40 ok
+dark  status-error-text on surface-primary                   8.40 ok
+dark status-error-on-band on surface-inverse missing
+dark status-error-on-band-hover on surface-inverse missing
+dark  showcase-card-muted on surface-primary                 7.66 ok
+dark  stock-indicator-text on surface-primary               10.89 ok
+dark  stock-indicator-text on paper                         10.89 ok
+dark  discount-badge-text on discount-badge-bg               8.29 ok
+dark  rating-badge-text on rating-badge-bg                  11.58 ok
+dark  status-warning-text on status-warning-bg               8.82 ok
+dark  status-positive-text on status-positive-bg             9.25 ok
+dark  status-positive-text on paper                         11.60 ok
+dark  featured-card-muted on featured-card-bg                7.14 ok
+dark  featured-card-muted on surface-primary                 8.29 ok
+dark  text-muted on surface-secondary                        7.41 ok
+dark  form-disabled-text on surface-primary                  5.69 ok
+dark  promo-banner-text on promo-banner-bg                  11.22 ok
+dark  nav-mobile-muted on surface-inverse                    6.75 ok
+dark  icon-muted on paper                                    5.92 ok
+dark  form-label-text on paper                              11.71 ok
+dark  muted-foreground on background                         8.29 ok
+dark  ring on background                                    10.25 ok

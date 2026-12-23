@@ -111,7 +111,7 @@ function DiscountCodeBox({ storedCode, appliedCode, error, busy, onApply, onRemo
         <span className="min-w-0 truncate">
           Code <span className="font-bold">{appliedCode}</span> applied
         </span>
-        <button type="button" onClick={onRemove} className="shrink-0 underline underline-offset-2 text-(--text-inverse)/70 hover:text-[var(--text-inverse)]">
+        <button type="button" onClick={onRemove} className="relative tap-44 shrink-0 underline underline-offset-2 text-(--text-inverse)/70 hover:text-[var(--text-inverse)]">
           Remove
         </button>
       </div>
@@ -120,7 +120,7 @@ function DiscountCodeBox({ storedCode, appliedCode, error, busy, onApply, onRemo
 
   if (!opened && !storedCode) {
     return (
-      <button type="button" onClick={() => setOpened(true)} className="text-xs underline underline-offset-2 text-(--text-inverse)/70 hover:text-[var(--text-inverse)]">
+      <button type="button" onClick={() => setOpened(true)} className="relative tap-44 text-xs underline underline-offset-2 text-(--text-inverse)/70 hover:text-[var(--text-inverse)]">
         Have a code?
       </button>
     );
@@ -157,9 +157,9 @@ function DiscountCodeBox({ storedCode, appliedCode, error, busy, onApply, onRemo
         </button>
       </div>
       {error && (
-        <div className="flex items-start justify-between gap-3 text-[11px] text-[var(--status-error-text)]">
+        <div className="flex items-start justify-between gap-3 text-[11px] text-[var(--status-error-on-band)]">
           <p role="alert">{error}</p>
-          <button type="button" onClick={onRemove} className="shrink-0 underline underline-offset-2">
+          <button type="button" onClick={onRemove} className="relative tap-44 shrink-0 underline underline-offset-2">
             Remove
           </button>
         </div>
@@ -501,15 +501,15 @@ export function CheckoutSection({
                   />
                 </div>
                 <FieldError id="checkout-phone-error" message={fieldErrors.phone} />
-                <p className="text-[11px] text-(--text-primary)/50">
+                <p className="text-[11px] text-(--text-primary)/70">
                   Used for delivery and for order updates on WhatsApp.
                 </p>
-                <p className="text-[11px] text-(--text-primary)/50" data-testid="abandoned-cart-consent">
+                <p className="text-[11px] text-(--text-primary)/70" data-testid="abandoned-cart-consent">
                   {ABANDONED_CART_CONSENT_LINE}
                 </p>
               </div>
 
-              <label htmlFor="same-on-whatsapp" className="flex items-center gap-2.5 cursor-pointer select-none">
+              <label htmlFor="same-on-whatsapp" className="flex min-h-11 items-center gap-2.5 cursor-pointer select-none">
                 <input
                   id="same-on-whatsapp"
                   type="checkbox"
@@ -677,7 +677,7 @@ export function CheckoutSection({
                               <Link
                                 href={productHref}
                                 target="_blank"
-                                className="text-[10px] text-(--text-inverse)/60 hover:text-[var(--text-inverse)] flex items-center gap-1 uppercase tracking-wider font-semibold transition-colors"
+                                className="relative tap-44 text-[10px] text-(--text-inverse)/60 hover:text-[var(--text-inverse)] flex items-center gap-1 uppercase tracking-wider font-semibold transition-colors"
                               >
                                 View Product
                                 <ExternalLink className="w-3 h-3" />
@@ -694,7 +694,7 @@ export function CheckoutSection({
               {/* Subtotal & Action Footer */}
               <div className="space-y-3 pt-3 border-t border-(--text-inverse)/10 shrink-0 mt-3">
                 {orderError && (
-                  <div className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-text)] text-xs">
+                  <div className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-on-band)] text-xs">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{orderError}</span>
                   </div>
@@ -754,12 +754,12 @@ export function CheckoutSection({
                 </div>
 
                 {blockReason && (
-                  <p role="alert" className="text-[11px] text-[var(--status-error-text)]">{blockReason}</p>
+                  <p role="alert" className="text-[11px] text-[var(--status-error-on-band)]">{blockReason}</p>
                 )}
 
                 {delivery !== "ready" && cartItems.length > 0 ? (
                   <div role={delivery === "failed" ? "alert" : "status"} data-testid="delivery-note" className="flex flex-wrap items-center gap-x-3 text-[11px]">
-                    <p className={delivery === "failed" ? "text-[var(--status-error-text)]" : "text-(--text-inverse)/70"}>{CHECKOUT_DELIVERY_NOTE[delivery]}</p>
+                    <p className={delivery === "failed" ? "text-[var(--status-error-on-band)]" : "text-(--text-inverse)/70"}>{CHECKOUT_DELIVERY_NOTE[delivery]}</p>
                     {delivery === "failed" ? (
                       <button type="button" onClick={retryDelivery} className="inline-flex min-h-11 items-center underline underline-offset-4">
                         Try again
@@ -776,7 +776,7 @@ export function CheckoutSection({
                   {isChecking ? "We are checking your order…" : isSubmitting ? "Processing Order..." : canRetryUnconfirmed ? "Try Again" : paymentMethod === "card" ? "Pay with Card" : "Place Order (COD)"}
                 </Button>
 
-                <div className="flex items-center justify-center gap-2 text-[10px] text-(--text-inverse)/40">
+                <div className="flex items-center justify-center gap-2 text-[10px] text-(--text-inverse)/70">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{paymentMethod === "card" ? "Card payment by Stripe" : "Cash on Delivery"}</span>
                 </div>

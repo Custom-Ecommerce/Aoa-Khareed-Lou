@@ -54,7 +54,7 @@ export function ProductReviewsSection({ productHandle, initialReviews }: Product
 
           <Link
             href={paths.feedback(productHandle)}
-            className="inline-flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 bg-(--cta) text-(--cta-foreground) text-[9px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.1em] font-bold rounded hover:opacity-90 transition-all active:scale-95 shadow-sm whitespace-nowrap"
+            className="relative tap-44 inline-flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 bg-(--cta) text-(--cta-foreground) text-[9px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.1em] font-bold rounded hover:opacity-90 transition-all active:scale-95 shadow-sm whitespace-nowrap"
           >
             <MessageSquarePlus className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
             <span>Write A Review</span>
@@ -70,7 +70,7 @@ export function ProductReviewsSection({ productHandle, initialReviews }: Product
           </p>
           <Link
             href={paths.feedback(productHandle)}
-            className="inline-block text-xs font-bold uppercase tracking-widest text-[var(--featured-text)] underline underline-offset-4 hover:opacity-75"
+            className="relative tap-44 inline-block text-xs font-bold uppercase tracking-widest text-[var(--featured-text)] underline underline-offset-4 hover:opacity-75"
           >
             Be the first to leave a review!
           </Link>
