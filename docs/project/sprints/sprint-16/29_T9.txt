@@ -1,0 +1,36 @@
+You are running ONE batch of Sprint 16 (full testing), and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read docs/project/sprints/sprint-16/00_CONTEXT.txt COMPLETELY (every line).
+2. Read docs/project/sprints/sprint-16/PROGRESS.txt (it does not exist yet for T1; that is fine), BUGS.md, and every file in docs/project/sprints/sprint-16/reports/ written by earlier batches (the "Decisions for the owner" list lives there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-16-testing.
+- Every batch before this one must have a DONE line in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under docs/project/tracker/, docs/project/sprints/sprint-15/, Testing/, csv-files/, .claude/ belong to the owner. Ignore them. Never edit, stage or commit them. Always stage by explicit file names (git add <paths>), never git add -A or git add .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+- CHROME BATCH: use only the Chrome of THIS computer (WHICH CHROME in the context: list_connected_browsers, select_browser, read verify/sprint-16/BROWSER.txt). If the Chrome tools (mcp__claude-in-chrome__*) are not available (load them with ToolSearch once if deferred) or no tab can be opened: STOP with BLOCKED: Chrome, and say what the owner must do (open Chrome, install and sign in to the Claude in Chrome extension, allow it on localhost).
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Bugs found outside this batch's tests are written into BUGS.md and fixed by the BUG RULE only if they block this batch; otherwise note them in the report.
+
+THE BATCH T9 - Security sweep (checklist section 11)
+Run checklist section 11 plus the security-flavoured tests of section 10 (input payloads) with scripts and your Chrome tab. Production builds only. Scripts that stay useful go to scripts/test/ (tracked, throwaway-database only); one-off probes stay in the report.
+- Sessions and cookies: HttpOnly, Secure (explain how it behaves on https; the throwaway setup is http, so check the code path and flags), SameSite; no token in the URL or in localStorage; admin and seller sessions separate; reset and invite links single use and expire.
+- Rate limits: login, sign-up, forgot password, contact, checkout.
+- Authorization: every API route without login gets 401 and with a wrong role 403 (reuse the T7 matrix; do not duplicate it); IDOR with changed ids on every route family; CSRF: a cross-origin form post with the session cookie must be refused (test with a page served from another origin/port).
+- Injection and XSS: a list of payloads ("><img src=x onerror=...>, <script>, {"$ne":null}, ' OR 1=1 --, ${7*7}, {{7*7}}, very long strings, null bytes, unicode tricks) sent through EVERY text field of the portal, admin, storefront forms and search, and through JSON bodies directly; stored values must render as plain text in every place they are shown (portal, admin, storefront, emails read from verify/outbox/, print pages, CSV export).
+- Uploads: wrong extension, a script renamed .jpg, 0 byte, 50 MB, 100 files, SVG with script: all refused or neutralised; served from the safe path with correct content type.
+- Headers and errors: HSTS (production), X-Content-Type-Options, frame protection, CSP present; error pages and API errors never show a stack trace, file path, database name or secret.
+- Secrets: search built output, page source and network responses for env values and key-looking strings. Check robots.txt and sitemap; portal and admin are not indexed.
+- Mobile API routes are off (404 or the "off" answer) with MOBILE_API_ENABLED unset.
+Any hole is P0 or P1: fix at once with a failing test first.
+
+FINISH (all of it, in this order)
+1. Stop the servers (bash scripts/dev/stop-servers.sh) and close your Chrome test tab. Then type-check all workspaces, run the tests of EVERY workspace, run all guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Fill your rows in docs/project/sprints/sprint-16/RESULTS.csv and append your bugs to BUGS.md.
+3. Write docs/project/sprints/sprint-16/reports/S16-T9_REPORT.md: counts per result (PASS / FIXED / NA / OWNER / DEFERRED-S17 / OWNER-DECISION / OPEN), bugs found and fixed (ids, severity), files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+4. Add ONE line to docs/project/sprints/sprint-16/PROGRESS.txt exactly like: T9 DONE <date> <last commit hash> tests <count> bugs <found>/<fixed>
+5. Commit locally (reports, RESULTS.csv, BUGS.md, PROGRESS.txt included). Never push.
+6. Your last line of output must be exactly: T9 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.
