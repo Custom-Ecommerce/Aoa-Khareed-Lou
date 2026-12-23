@@ -57,7 +57,7 @@ export const analyticsSchema = z.object({
   topCities: z.array(z.object({ city: z.string(), orders: count })),
   topProducts: z.array(z.object({ id: z.string(), title: z.string(), revenue: z.number().min(0), orders: count })),
   funnel: analyticsFunnelSchema,
-  /** Visits (counted browser sessions) per UTC day, every day of the period, 0 where none. */
+  /** Visits (counted browser sessions) per Pakistan day (UTC+5; UTC before S13-B6), every day of the period, 0 where none. */
   traffic: z.array(z.object({ date: z.string(), visits: count })),
   topByViews: z.array(z.object({ name: z.string(), slug: z.string(), views: count })),
   topByOrders: z.array(z.object({ name: z.string(), slug: z.string().nullable(), orders: count })),

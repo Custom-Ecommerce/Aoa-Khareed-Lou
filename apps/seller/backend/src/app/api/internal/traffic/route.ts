@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/internal/traffic (S8-B7). Signed by the admin backend only (empty body). The platform's visits and orders of the last 14 UTC days, from the
+ * POST /api/internal/traffic (S8-B7). Signed by the admin backend only (empty body). The platform's visits and orders of the last 14 Pakistan days (UTC days before S13-B6), from the
  * anonymous counters: sums only.
  *   200 { days: [{ day, visits, orders }] }   401 not signed   503 no database
  */

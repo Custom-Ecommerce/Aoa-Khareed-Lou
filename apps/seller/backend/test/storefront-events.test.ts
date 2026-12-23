@@ -111,9 +111,10 @@ function send(body: unknown, headers: Record<string, string> = {}): Promise<Resp
     }),
   );
 }
-const today = () => new Date().toISOString().slice(0, 10);
+// S13-B6 (CO-165): counters are kept per Pakistan day (UTC+5), no longer per UTC day.
+const today = () => new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10);
 
-test('each event adds one to its counter of the store and the UTC day, with an expiry 400 days on', async () => {
+test('each event adds one to its counter of the store and the Pakistan day, with an expiry 400 days on', async () => {
   for (const event of ['page_view', 'add_to_cart', 'add_to_cart', 'checkout_start']) {
     const res = await send({ store: STORE, event });
     assert.equal(res.status, 200, event);
@@ -190,8 +191,9 @@ test('a flood from one address to one store is 429 with Retry-After; another add
 });
 
 test('orders are counted by the server, and a failing count never throws', async () => {
-  await recordOrderStat(STORE, new Date('2026-11-25T23:59:00.000Z'));
-  await recordOrderStat(STORE, new Date('2026-11-26T00:01:00.000Z'));
+  // S13-B6 (CO-165): the day changes at midnight in Pakistan, 19:00 UTC (was UTC midnight: 23:59 and 00:01 UTC).
+  await recordOrderStat(STORE, new Date('2026-11-25T18:59:00.000Z'));
+  await recordOrderStat(STORE, new Date('2026-11-25T19:01:00.000Z'));
   assert.deepEqual(daily.map((r) => [r.day, r.orders]), [['2026-11-25', 1], ['2026-11-26', 1]]);
   fail = true;
   const saved = console.error;

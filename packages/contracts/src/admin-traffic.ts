@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /*
- * Sprint 8 (S8-B7, D-118): the admin overview's platform traffic: visits (counted browser sessions) and new orders per UTC day, the last 14 days. Sums of the
+ * Sprint 8 (S8-B7, D-118): the admin overview's platform traffic: visits (counted browser sessions) and new orders per Pakistan day (UTC day before S13-B6), the last 14 days. Sums of the
  * anonymous counters: no store and no person.
  */
 
