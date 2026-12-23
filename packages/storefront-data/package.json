@@ -23,7 +23,7 @@
     "@markaz/contracts": "workspace:*",
     "@markaz/platform-kit": "workspace:*",
     "zod": "4.4.3",
-    "zustand": "^4.5.2"
+    "zustand": "^4.5.7"
   },
   "peerDependencies": {
     "react": "^19.0.0"
