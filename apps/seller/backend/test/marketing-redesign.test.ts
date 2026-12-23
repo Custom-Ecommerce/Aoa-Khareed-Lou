@@ -6,6 +6,7 @@ import { makeView } from '../../../storefront/lib/site-content-chain';
 import { footerModel, heroModel, isLinkLive, settingsModel, shareImage } from '../../../storefront/lib/site-view';
 import { EMAIL_SHAPE_MESSAGE, SEND_FAILED, firstInvalidField, readContactAnswer, validateContact } from '../../../storefront/lib/contact-form';
 import { faqData, jsonLd, organizationData } from '../../../storefront/lib/structured-data';
+import { platformHomeUrl } from '../../../storefront/lib/platform-home';
 import { galleryThemes, toThemeItem } from '../../../storefront/content/marketing/themes';
 import { navLinks } from '../../../storefront/content/marketing/nav';
 import { buildSeedSections } from '@markaz/contracts/site-content-seed';
@@ -194,4 +195,16 @@ test('the seed does not promise theme pictures: none is uploaded, so none is sho
   const themes = seed().themes!;
   for (const text of [themes.lead.en, themes.pageLead.en, themes.metaDescription.en]) assert.doesNotMatch(text, /laptop|phone|how (each|it) (theme )?looks/i, text);
   assert.ok(themes.items.every((item) => item.image === null));
+});
+
+const systemPage = (name: string): string => readFileSync(join(process.cwd(), '../../storefront/app/(system)', name, 'page.tsx'), 'utf8');
+
+test('BUG-S16-011: the way back from a store that is not serving is the platform address, not the store address again', () => {
+  assert.equal(platformHomeUrl('shop.example'), 'https://shop.example/');
+  assert.equal(platformHomeUrl('https://shop.example/'), 'https://shop.example/');
+  assert.equal(platformHomeUrl('localhost:3000'), 'http://localhost:3000/');
+  for (const name of ['store-unavailable', 'store-not-found']) {
+    assert.match(systemPage(name), /<a href=\{platformHomeUrl\(\)\}/, name);
+    assert.doesNotMatch(systemPage(name), /href="\/"/, name);
+  }
 });
