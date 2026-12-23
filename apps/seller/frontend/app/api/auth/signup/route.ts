@@ -45,7 +45,8 @@ export async function POST(req: NextRequest) {
   const data = await res.json();
 
   if (!res.ok || !data.success) {
-    return NextResponse.json({ error: data.error || data.message || "Signup failed." }, { status: res.status });
+    // BUG-S16-002: the field issues of a 422 go on to the page, which names the field (lib/signup-form.ts).
+    return NextResponse.json({ error: data.error || data.message || "Signup failed.", ...(Array.isArray(data.issues) ? { issues: data.issues } : {}) }, { status: res.status });
   }
 
   // Seller backend returns { success, user, token } — no storeSlug in the response body.
