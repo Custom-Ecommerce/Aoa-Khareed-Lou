@@ -1,0 +1,37 @@
+# CO-171 before (production build of the code before B6 farooq edits, 2026-12-23T04:23:35Z)
+## GET http://localhost:3000/themes/farooq
+HTTP/1.1 404 Not Found
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+Cache-Control: s-maxage=60, stale-while-revalidate=31535940
+Content-Type: text/html; charset=utf-8
+## GET http://localhost:3000/themes/perfecto
+HTTP/1.1 404 Not Found
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+Cache-Control: s-maxage=60, stale-while-revalidate=31535940
+Content-Type: text/html; charset=utf-8
+## GET http://localhost:3000/themes/no-such-theme
+HTTP/1.1 404 Not Found
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Type: text/html; charset=utf-8
+## GET http://localhost:3000/themes/stiletto
+HTTP/1.1 200 OK
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+Cache-Control: s-maxage=60, stale-while-revalidate=31535940
+Content-Type: text/html; charset=utf-8
+## GET http://localhost:3000/themes
+HTTP/1.1 200 OK
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+Cache-Control: s-maxage=60, stale-while-revalidate=31535940
+Content-Type: text/html; charset=utf-8

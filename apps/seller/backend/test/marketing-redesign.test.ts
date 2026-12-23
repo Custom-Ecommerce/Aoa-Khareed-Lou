@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { makeView } from '../../../storefront/lib/site-content-chain';
 import { footerModel, heroModel, isLinkLive, settingsModel, shareImage } from '../../../storefront/lib/site-view';
 import { EMAIL_SHAPE_MESSAGE, SEND_FAILED, firstInvalidField, readContactAnswer, validateContact } from '../../../storefront/lib/contact-form';
@@ -107,6 +109,17 @@ test('a theme without an uploaded picture has no picture at all (no bundled scre
   }
   const given = toThemeItem(galleryThemes()[0]!, { url: 'https://res.cloudinary.com/x.png', alt: 'Example' });
   assert.equal(given.image!.alt, 'Example');
+});
+
+test('CO-171: a coming-soon or archived theme (farooq, perfecto) has no theme page: it is not built ahead and the page answers 404', () => {
+  const slugs = galleryThemes().map((entry) => entry.slug);
+  for (const slug of ['farooq', 'perfecto', 'minimal']) assert.equal(slugs.includes(slug), false, slug);
+  assert.equal(slugs.includes('stiletto'), true);
+  const page = readFileSync(join(process.cwd(), '..', '..', 'storefront', 'app', '(marketing)', '(live)', 'themes', '[slug]', 'page.tsx'), 'utf8');
+  assert.ok(page.includes('return galleryThemes().map((entry) => ({ slug: entry.slug }));'), 'only gallery themes are built ahead');
+  assert.doesNotMatch(page, /THEME_SLUGS/, 'the full manifest (with coming-soon and archived slugs) is not used');
+  assert.match(page, /galleryThemes\(\)\.find\(\(candidate\) => candidate\.slug === slug\)/, 'the page only finds gallery themes');
+  assert.match(page, /if \(found === null\) notFound\(\);/, 'an unknown theme is a 404');
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------ the contact form

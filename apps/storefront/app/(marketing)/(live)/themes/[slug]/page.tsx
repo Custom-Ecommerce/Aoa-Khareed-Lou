@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { THEME_SLUGS } from "@markaz/platform-kit/themes";
 import { ThemeDetailBody } from "@/components/marketing/pages/theme-detail-body";
 import { galleryThemes, toThemeItem } from "@/content/marketing/themes";
 import { BRAND } from "@/lib/brand";
@@ -9,8 +8,12 @@ import { isLinkLive, shareImage, themesModel } from "@/lib/site-view";
 import { loadPlatformAppearance } from "@/lib/platform-theme";
 import { buildPageMetadata } from "@/lib/seo";
 
+/**
+ * Only the themes that can have a page are built ahead (S13-B6, CO-171). A coming-soon theme (farooq) or an archived one is not built: it answers 404 on
+ * demand, exactly like a slug that never existed.
+ */
 export function generateStaticParams() {
-  return THEME_SLUGS.map((slug) => ({ slug }));
+  return galleryThemes().map((entry) => ({ slug: entry.slug }));
 }
 
 /** A theme has a page when it is finished AND the Themes showcase lists it (and the showcase itself is published). */
