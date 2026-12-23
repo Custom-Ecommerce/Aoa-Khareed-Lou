@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@markaz/db-schemas": "workspace:*",
-    "mongoose": "^8.8.0",
+    "mongoose": "^8.24.1",
     "stripe": "^17.4.0"
   },
   "devDependencies": {

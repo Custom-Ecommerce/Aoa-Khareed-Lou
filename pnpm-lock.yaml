@@ -45,7 +45,7 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/sync-core
       mongoose:
-        specifier: ^8.8.0
+        specifier: ^8.24.1
         version: 8.24.1(socks@2.8.10)
       next:
         specifier: ^15.5.27
@@ -768,7 +768,7 @@ importers:
         specifier: workspace:*
         version: link:../db-schemas
       mongoose:
-        specifier: ^8.8.0
+        specifier: ^8.24.1
         version: 8.24.1(socks@2.8.10)
       stripe:
         specifier: ^17.4.0
