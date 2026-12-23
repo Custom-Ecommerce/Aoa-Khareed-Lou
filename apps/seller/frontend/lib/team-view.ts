@@ -70,6 +70,9 @@ export function seatText(seats: SeatInfo): string {
   return `${seats.used} of ${seats.limit} ${seats.limit === 1 ? "seat" : "seats"}`;
 }
 
+/** BUG-S16-010: why nobody can be invited now: the plan has no seats at all, or they are all taken. */
+export const noSeatText = (seats: SeatInfo): string => (seats.limit === 0 ? "Your plan has no team seats." : "All seats of your plan are in use.");
+
 /** Whether a new invitation can be offered. The server checks again (403 PLAN_LIMIT_REACHED). */
 export const hasFreeSeat = (seats: SeatInfo): boolean => seats.limit === null || seats.used < seats.limit;
 
