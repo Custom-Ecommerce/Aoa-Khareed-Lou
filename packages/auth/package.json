@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "jose": "^5.2.3",
+    "jose": "^5.10.0",
     "@markaz/db-schemas": "workspace:*",
     "@markaz/sync-core": "workspace:*"
   }

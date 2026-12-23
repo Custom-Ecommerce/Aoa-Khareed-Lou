@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@markaz/platform-kit": "workspace:*",
-    "jose": "^5.9.6",
+    "jose": "^5.10.0",
     "next": "^15.5.27",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

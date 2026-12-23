@@ -303,7 +303,7 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/sync-core
       jose:
-        specifier: ^5.9.6
+        specifier: ^5.10.0
         version: 5.10.0
       mongoose:
         specifier: ^8.24.1
@@ -746,7 +746,7 @@ importers:
         specifier: ^2.4.3
         version: 2.4.3
       jose:
-        specifier: ^5.2.3
+        specifier: ^5.10.0
         version: 5.10.0
     devDependencies:
       '@types/bcryptjs':
