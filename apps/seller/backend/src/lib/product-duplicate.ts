@@ -77,7 +77,7 @@ async function freeSkus(storeId: string, variants: readonly VariantRow[]): Promi
 
   const options = new Map(skus.map((sku) => [sku, candidates(sku, '-COPY', SKU_MAX)]));
   const wanted = [...options.values()].flat();
-  const holders = (await Product.find({ store: storeId, 'variants.sku': { $in: wanted } }).select('variants.sku').lean()) as unknown as Array<{
+  const holders = (await Product.find({ store: storeId, 'variants.sku': { $in: wanted, $type: 'string' } }).select('variants.sku').lean()) as unknown as Array<{
     variants: Array<{ sku?: string | null }>;
   }>;
   const taken = new Set(holders.flatMap((holder) => holder.variants.flatMap((variant) => (variant.sku ? [variant.sku] : []))));

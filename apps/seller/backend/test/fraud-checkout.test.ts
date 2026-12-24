@@ -6,6 +6,7 @@ import { BlockedContact, Order, Product, Return, StockMovement, Store } from '@/
 import { storefrontOrderCreatedResponseSchema } from '@/lib/contracts';
 import { readFraud } from '@/lib/fraud';
 import { resetRateLimits } from '../src/lib/storefront/rate-limit';
+import { textConditionsHold } from './support/text-condition';
 
 // Sprint 5 EP-11 (D-107): the storefront order route with the blocklist and the risk rules. The blocklist is asked right after the method
 // checks and BEFORE the order is priced or any stock is taken; the risk rules run on the priced total, still before any stock moves, and
@@ -138,7 +139,7 @@ beforeEach(() => {
   };
   OrderModel.findOne = (filter: any) => ({
     lean: async () => {
-      const hit = orders.find((o) => Object.entries(filter).every(([k, v]) => String(o[k]) === String(v)));
+      const hit = orders.find((o) => Object.entries(filter).every(([k, v]) => (k === '$and' ? textConditionsHold(o, v) : String(o[k]) === String(v))));
       return hit ? structuredClone(hit) : null;
     },
   });

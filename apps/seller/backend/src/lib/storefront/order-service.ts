@@ -4,6 +4,7 @@ import type { RiskAssessment } from '@markaz/contracts';
 import { isDuplicateKeyError } from '@/lib/http';
 import { discountRefusalMessage, toWholeRupees } from '@/lib/contracts';
 import { confirmationFieldsOf } from '@/lib/fraud';
+import { isText } from '@/lib/is-text';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { Order, Product } from '@/lib/services';
 import { CARD_SESSION_LIFETIME_MS } from '@/lib/storefront/card-config';
@@ -82,7 +83,7 @@ function duplicateOn(err: unknown, field: string): boolean {
 }
 
 async function findByKey(storeId: string, idempotencyKey: string): Promise<OrderRow | null> {
-  const row = await Order.findOne({ store: storeId, idempotencyKey }).lean();
+  const row = await Order.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean();
   return (row as unknown as OrderRow | null) ?? null;
 }
 

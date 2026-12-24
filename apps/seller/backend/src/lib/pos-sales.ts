@@ -21,6 +21,7 @@ import {
   toWholeRupees,
 } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
+import { isText } from '@/lib/is-text';
 import { restoreOrderStock, type RestoreLine } from '@/lib/order-stock';
 import { approveWithManagerPin } from '@/lib/pos-pin';
 import { RETURN_RESTOCK_REASON, markOrderReturnedIfAllBack } from '@/lib/return-actions';
@@ -278,7 +279,7 @@ async function saleSavedMeanwhile(err: unknown, storeId: string, idempotencyKey:
   if (!(err instanceof HttpError) || err.errorCode !== 'OUT_OF_STOCK') return null;
   for (const wait of SAME_KEY_WAITS_MS) {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    const saved = (await Order.findOne({ store: storeId, idempotencyKey }).lean()) as unknown as Row | null;
+    const saved = (await Order.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean()) as unknown as Row | null;
     if (saved) return saved;
   }
   return null;
@@ -319,7 +320,7 @@ function replayOf(existing: Row, fingerprint: string): SaleResult {
  */
 export async function createSale(storeId: string, actor: PosActor, body: PosSaleRequest, idempotencyKey: string, now: Date = new Date()): Promise<SaleResult> {
   const fingerprint = saleFingerprint(body);
-  const existing = (await Order.findOne({ store: storeId, idempotencyKey }).lean()) as unknown as Row | null;
+  const existing = (await Order.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean()) as unknown as Row | null;
   if (existing) return replayOf(existing, fingerprint);
 
   const shift = await openShiftOf(storeId, actor);
@@ -454,7 +455,7 @@ export async function createSale(storeId: string, actor: PosActor, body: PosSale
     await releaseAll(storeId, reserved, orderObjectId);
     const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
     if (isDuplicateKeyError(err) && 'idempotencyKey' in pattern) {
-      const winner = (await Order.findOne({ store: storeId, idempotencyKey }).lean()) as unknown as Row | null;
+      const winner = (await Order.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean()) as unknown as Row | null;
       if (winner) return replayOf(winner, fingerprint);
     }
     throw err;

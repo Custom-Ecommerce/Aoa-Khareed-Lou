@@ -133,7 +133,8 @@ export async function buildKpi(now: Date = new Date()): Promise<AdminKpi> {
   const [channelsToday, channels7, channels30] = (await Promise.all([start.today, start.last7, start.last30].map((from) => Order.aggregate(channelPipeline(from, now) as never)))) as Agg[];
   const [unsettled, statusGroups, ordersToday, orders7, orders30, planGroups, sellerTotal, topGroups] = await Promise.all([
     CommissionEntry.aggregate([{ $match: { settledAt: null } }, { $group: { _id: null, total: { $sum: '$balanceEffect' } } }] as never) as unknown as Promise<Agg>,
-    Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }] as never) as unknown as Promise<Agg>,
+    // Sorted first, so the counts come from the { status, createdAt, _id } index and not from every order (BUG-S16-077).
+    Order.aggregate([{ $sort: { status: 1 } }, { $group: { _id: '$status', count: { $sum: 1 } } }] as never) as unknown as Promise<Agg>,
     Order.countDocuments({ createdAt: { $gte: start.today } } as never),
     Order.countDocuments({ createdAt: { $gte: start.last7 } } as never),
     Order.countDocuments({ createdAt: { $gte: start.last30 } } as never),

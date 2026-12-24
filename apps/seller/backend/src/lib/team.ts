@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import type { TeamAcceptResponse, TeamInviteInfo, TeamListResponse, TeamMember } from '@markaz/contracts';
 import { INVITE_INVALID_MESSAGE, TEAM_ERROR_CODES, TEAM_INVITE_TTL_DAYS } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
+import { isText } from '@/lib/is-text';
 import { databaseReady, enqueueEmail, runAfterResponse, sellerDashboardLink } from '@/lib/notifications';
 import { assertWithinPlan, canCheckPlans, cashierSeatLimit, loadEffectivePlan, seatKindOfRole } from '@/lib/plan';
 import { sellerPortalLink } from '@/lib/account-support';
@@ -262,7 +263,7 @@ export async function removeMember(storeId: string, actor: TeamActor, memberId: 
 /** What the accept page may show to a person holding a VALID token; anything else is { valid: false } (one neutral answer). */
 export async function inviteInfo(token: unknown, now: Date = new Date()): Promise<TeamInviteInfo> {
   if (!isRawTokenShape(token)) return { valid: false };
-  const row = (await StoreMember.findOne({ tokenHash: hashAuthToken(token), status: 'invited', expiresAt: { $gt: now } })
+  const row = (await StoreMember.findOne({ tokenHash: hashAuthToken(token), ...isText('tokenHash'), status: 'invited', expiresAt: { $gt: now } })
     .select('store email role')
     .lean()) as unknown as Row | null;
   if (!row) return { valid: false };
@@ -285,7 +286,7 @@ export async function acceptInvite(actor: { userId: string; userObjectId: mongoo
   let row: Row | null;
   try {
     row = (await StoreMember.findOneAndUpdate(
-      { tokenHash: hashAuthToken(token), status: 'invited', expiresAt: { $gt: now }, email },
+      { tokenHash: hashAuthToken(token), ...isText('tokenHash'), status: 'invited', expiresAt: { $gt: now }, email },
       { $set: { status: 'active', user: actor.userObjectId, acceptedAt: now }, $unset: { tokenHash: 1, expiresAt: 1 }, $inc: { revision: 1 } },
       { new: true },
     ).lean()) as unknown as Row | null;

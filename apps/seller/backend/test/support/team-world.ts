@@ -11,6 +11,7 @@ import { SELLER_AUDIENCE } from '@/lib/accounts';
 import { resolveStoreAccess, setMembershipListLoader, setMembershipLoader } from '../../src/lib/data-plane';
 import { setPlanLoader } from '../../src/lib/plan';
 import { setSessionUserLoader } from '../../src/lib/session-user';
+import { textConditionsHold } from './text-condition';
 
 // Sprint 8 (S8-B2, D-118): a store's team: the invite flow, the owner-only team routes, membership checked on every request, the roles of the settings groups
 // (tax: owner and manager), the workspace list with roles. Models are in memory; no database; email goes to the stubbed outbox.
@@ -96,6 +97,7 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 export function matches(row: Row, filter: Row): boolean {
   return Object.entries(filter).every(([key, wanted]: [string, any]) => {
+    if (key === '$and') return textConditionsHold(row, wanted);
     if (wanted && typeof wanted === 'object' && !(wanted instanceof Date) && !(wanted instanceof mongoose.Types.ObjectId)) {
       if ('$in' in wanted) return wanted.$in.map(String).includes(String(row[key]));
       if ('$gt' in wanted) return row[key] instanceof Date && row[key].getTime() > wanted.$gt.getTime();

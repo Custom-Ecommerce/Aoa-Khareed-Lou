@@ -7,6 +7,7 @@ import { setPlanLoader } from '../src/lib/plan';
 import { buildStoreLookup } from '../src/lib/storefront/store-key';
 import { toStorefrontStoreDto, verifiedDomainOf } from '../src/lib/storefront/store-dto';
 import { domainCacheHeaders } from '../src/lib/storefront/domain-cache';
+import { textConditionsHold } from './support/text-condition';
 
 // S7-B6 (D-118): the public lookup of a store by its custom domain. The models are stubbed in memory: the lookup filter is applied to the stores
 // below, so "unverified does not resolve" is the filter the route really builds, not a copy of it. No database.
@@ -35,7 +36,7 @@ beforeEach(() => {
   StoreModel.findOne = (filter: Record<string, unknown>) => {
     filters.push(filter);
     // A Mongo-like match of equality filters.
-    const row = stores.find((candidate) => Object.entries(filter).every(([key, want]) => candidate[key] === want));
+    const row = stores.find((candidate) => Object.entries(filter).every(([key, want]) => (key === '$and' ? textConditionsHold(candidate, want) : candidate[key] === want)));
     return { lean: async () => (row ? structuredClone(row) : null) };
   };
   restore = () => {
@@ -62,12 +63,12 @@ test('a verified domain resolves to its store, with the domain in the record and
   assert.equal(res.headers.get('Cache-Tag'), 'domain-resolve:shop.zara.pk');
   assert.equal(res.headers.get('Vercel-Cache-Tag'), 'domain-resolve:shop.zara.pk');
   assert.match(res.headers.get('Cache-Control') ?? '', /public/);
-  assert.deepEqual(filters, [{ domain: 'shop.zara.pk', customDomainStatus: 'verified' }]);
+  assert.deepEqual(filters, [{ domain: 'shop.zara.pk', $and: [{ domain: { $type: 'string' } }], customDomainStatus: 'verified' }]);
 });
 
 test('the host is normalised with the S7-B5 helper: case, a port-less punycode form, and what it refuses never reaches the database', async () => {
   assert.equal((await lookup('SHOP.Zara.PK')).status, 200);
-  assert.deepEqual(filters.at(-1), { domain: 'shop.zara.pk', customDomainStatus: 'verified' });
+  assert.deepEqual(filters.at(-1), { domain: 'shop.zara.pk', $and: [{ domain: { $type: 'string' } }], customDomainStatus: 'verified' });
   filters = [];
   for (const bad of ['localhost', '127.0.0.1', 'shop.localhost', 'a.internal', 'https://shop.zara.pk', 'shop.zara.pk:3000', 'x'.repeat(300) + '.com', 'markazify.com']) {
     process.env.STOREFRONT_URL = 'https://markazify.com';

@@ -3,6 +3,7 @@ import {
   STOREFRONT_STORE_LOOKUPS,
 } from '@/lib/contracts';
 import { validateCustomDomain } from '@/lib/domain-validation';
+import { isText } from '@/lib/is-text';
 import { StorefrontHttpError } from '@/lib/storefront/errors';
 
 export type StoreLookupBy = 'slug' | 'handle' | 'domain';
@@ -39,7 +40,7 @@ export function buildStoreLookup(rawKey: string, by: StoreLookupBy | null): Stor
     // a platform host, a reserved name, a bad shape) cannot be a stored domain, so it never reaches the database.
     const checked = validateCustomDomain(key);
     if (!checked.ok) return null;
-    return { by: mode, key: checked.host, filter: { domain: checked.host, customDomainStatus: 'verified' } };
+    return { by: mode, key: checked.host, filter: { domain: checked.host, ...isText('domain'), customDomainStatus: 'verified' } };
   }
   if (!STOREFRONT_SLUG_PATTERN.test(key)) return null;
   return { by: mode, key, filter: mode === 'slug' ? { slug: key } : { internalHandle: key } };

@@ -189,7 +189,7 @@ export function matches(row: ProductRow, filter: Doc): boolean {
     if (key === 'variants') return row.variants.some((candidate) => variantMatches(candidate, (value as { $elemMatch: Doc }).$elemMatch));
     if (value === null) return (row[key] ?? null) === null;
     if (key === 'deletedBy.role') return (row.deletedBy as { role?: string } | null)?.role !== (value as { $ne: string }).$ne;
-    if (typeof value === 'object' && value !== null && '$type' in value) return !!row[key];
+    if (typeof value === 'object' && value !== null && '$type' in value && !('$lt' in value) && !('$in' in value)) return !!row[key];
     if (typeof value === 'object' && value !== null && '$regex' in value) {
       const { $regex, $options } = value as { $regex: string; $options?: string };
       return new RegExp($regex, $options).test(String(row[key]));
