@@ -27,3 +27,10 @@ assert.match(drawer, /if \(query === ""\) return;/, "an empty box goes nowhere")
 assert.match(drawer, /name="q"[\s\S]{0,200}maxLength=\{MAX_SEARCH_LENGTH\}/);
 assert.match(drawer, /<button type="submit" aria-label="Search"/);
 assert.doesNotMatch(source("components/header/MobileMenuSheet.tsx"), /<Search /, "the menu has no picture of a search that is not a button: the header's own search is beside it");
+
+// ---- BUG-S16-050: the page draws one row per collection, so a product in none was counted at the top and shown nowhere
+const catalog = source("pages/catalog-page.tsx");
+assert.match(catalog, /products\.filter\(\(product\) => !categories\.some\(\(category\) => productMatchesCategory\(product, category\)\)\)/);
+assert.match(catalog, /others\.length > 0 \? <SingleCollectionProductGrid products=\{others\} \/> : null/);
+
+console.log("stiletto search-and-list checks passed");
