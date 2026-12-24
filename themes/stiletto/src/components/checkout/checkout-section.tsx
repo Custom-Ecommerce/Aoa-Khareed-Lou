@@ -694,7 +694,7 @@ export function CheckoutSection({
               {/* Subtotal & Action Footer */}
               <div className="space-y-3 pt-3 border-t border-(--text-inverse)/10 shrink-0 mt-3">
                 {orderError && (
-                  <div className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-on-band)] text-xs">
+                  <div role="alert" className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-on-band)] text-xs">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{orderError}</span>
                   </div>

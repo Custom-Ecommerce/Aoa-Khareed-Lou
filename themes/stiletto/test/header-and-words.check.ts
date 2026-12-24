@@ -22,3 +22,6 @@ const words = 0.9 + 0.1 * picture;
 const heroRatio = (linear(words) + 0.05) / (linear(picture) + 0.05);
 assert.ok(heroRatio >= 4.5, "hero words over a white picture: " + heroRatio.toFixed(2) + ":1");
 
+// ---- BUG-S16-046: a refused order (sold out, price changed) is announced, as in the other themes
+assert.match(source("components/checkout/checkout-section.tsx"), /\{orderError && \(\s*<div role="alert"/);
+
