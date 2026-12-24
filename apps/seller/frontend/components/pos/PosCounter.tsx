@@ -36,6 +36,7 @@ import {
   saleErrorText,
   serializeCounter,
   setQty,
+  typedEntries,
   type Cart,
   type OtherPaymentMethod,
   type PendingAttempt,
@@ -119,10 +120,12 @@ export function PosCounter() {
     setCart(kept.cart);
     setPending(kept.pending);
     setUncertain(kept.pending !== null);
-    if (kept.cart.discount) {
-      setDiscountType(kept.cart.discount.type);
-      setDiscountText(String(kept.cart.discount.value));
-    }
+    const typed = typedEntries(kept.cart);
+    setDiscountType(typed.discountType);
+    setDiscountText(typed.discountText);
+    setCashText(typed.cashText);
+    setOtherText(typed.otherText);
+    setSplitOpen(Object.keys(typed.otherText).length > 0);
     setRestored(true);
   }, [storageKey]);
 

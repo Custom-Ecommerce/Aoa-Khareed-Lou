@@ -146,6 +146,13 @@ export type OtherPaymentMethod = (typeof OTHER_PAYMENT_METHODS)[number];
 export const paymentTextProblem = (texts: readonly string[]): string | null =>
   texts.some((text) => text.trim() !== "" && parseRupees(text) === null) ? "Enter the payment in whole rupees, such as 1000." : null;
 
+/** What the discount and payment boxes say for a kept cart, so the screen and the sum agree after a reload. */
+export function typedEntries(cart: Cart): { discountType: PosDiscount["type"]; discountText: string; cashText: string; otherText: Partial<Record<OtherPaymentMethod, string>> } {
+  const textOf = (method: PosSalePaymentMethod): string => String(cart.payments.find((p) => p.method === method && p.amount > 0)?.amount ?? "");
+  const others = OTHER_PAYMENT_METHODS.map((method) => [method, textOf(method)] as const).filter(([, text]) => text !== "");
+  return { discountType: cart.discount?.type ?? "percent", discountText: cart.discount ? String(cart.discount.value) : "", cashText: textOf("cash"), otherText: Object.fromEntries(others) };
+}
+
 /** The payments with an amount, as the sale sends them. Nothing typed at all: the whole total in cash (the common counter case). */
 export function effectivePayments(cart: Cart, total: number): PosPayment[] {
   const typed = cart.payments.filter((p) => p.amount > 0);

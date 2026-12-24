@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { ScanBuffer, codeToLookUp } from "../lib/pos-scanner";
 import { EMPTY_CART, finishBlockedReason, paymentState, type Cart } from "../lib/pos-cart";
 import { OTHER_PAYMENT_METHODS, paymentTextProblem } from "../lib/pos-cart";
+import { typedEntries } from "../lib/pos-cart";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -53,4 +54,13 @@ test("BUG-S16-027: a payment that is not whole rupees is never taken as the exac
   const counter = read("components/pos/PosCounter.tsx");
   assert.match(counter, /const entryProblem = discountProblem \?\? paymentProblem;/);
   assert.match(counter, /value=\{otherText\[method\] \?\? ""\}/, "the words of the box are the ones that are checked");
+});
+
+test("BUG-S16-028: the discount and the payments kept over a reload are back in their boxes", () => {
+  const kept = cartOf({ discount: { type: "amount", value: 50 }, payments: [{ method: "cash", amount: 5000 }, { method: "jazzcash", amount: 150 }] });
+  assert.deepEqual(typedEntries(kept), { discountType: "amount", discountText: "50", cashText: "5000", otherText: { jazzcash: "150" } });
+  assert.deepEqual(typedEntries(cartOf()), { discountType: "percent", discountText: "", cashText: "", otherText: {} });
+  const counter = read("components/pos/PosCounter.tsx");
+  const restore = counter.slice(counter.indexOf("const kept = parseCounter"), counter.indexOf("setRestored(true)"));
+  for (const call of ["setDiscountText(typed.discountText)", "setCashText(typed.cashText)", "setOtherText(typed.otherText)", "setSplitOpen("]) assert.ok(restore.includes(call), call);
 });
