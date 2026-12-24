@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { hasVisibleText } from './visible-text';
 
 /**
  * Store categories. A seller owns the categories of their store. The limits and the slug pattern are the single
@@ -31,7 +32,8 @@ const nameSchema = z
   .string()
   .trim()
   .min(1, 'Enter a name.')
-  .max(CATEGORY_NAME_MAX, 'The name can be at most ' + CATEGORY_NAME_MAX + ' characters.');
+  .max(CATEGORY_NAME_MAX, 'The name can be at most ' + CATEGORY_NAME_MAX + ' characters.')
+  .refine(hasVisibleText, 'Enter a name.');
 
 const slugSchema = z
   .string()

@@ -3,6 +3,7 @@ import { compareAtPriceProblem, rupeesInputSchema, wholeRupeesSchema } from './m
 import { objectIdSchema } from './object-id';
 import type { StockStatus } from './stock-status';
 import { productChannelsSchema, type ProductChannels } from './sales-channel';
+import { hasVisibleText } from './visible-text';
 
 /** A relation as the frontend reads it: the ObjectId, or the populated document (depth 1). */
 const populatedRef = z.object({
@@ -187,7 +188,7 @@ export function containsHtmlTag(text: string): boolean {
 
 const NO_HTML = 'Use plain text: HTML tags are not allowed.';
 
-const productTitleSchema = z.string().trim().min(1, 'Enter a title.').max(PRODUCT_TITLE_MAX);
+const productTitleSchema = z.string().trim().min(1, 'Enter a title.').max(PRODUCT_TITLE_MAX).refine(hasVisibleText, 'Enter a title.');
 
 const productSlugSchema = z
   .string()

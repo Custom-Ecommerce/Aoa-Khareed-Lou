@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { hasVisibleText } from './visible-text';
 
 /*
  * The checkout contract: who is ordering and what the cart costs. One definition for the browser form, the BFF, the
  * seller backend's routes and the order service, so a rule cannot be changed on one side and forgotten on the other.
- * Only zod is imported here: the storefront bundles this file for the browser through @markaz/contracts/checkout.
+ * Only zod and the small visible-text check are imported here: the storefront bundles this file for the browser through @markaz/contracts/checkout.
  */
 
 /* ------------------------------------------- phone ------------------------------------------- */
@@ -98,7 +99,7 @@ function requiredLine(min: number, max: number, requiredMessage: string, tooLong
   return z
     .string({ error: requiredMessage })
     .transform(singleLine)
-    .pipe(z.string().min(min, requiredMessage).max(max, tooLongMessage));
+    .pipe(z.string().min(min, requiredMessage).max(max, tooLongMessage).refine(hasVisibleText, requiredMessage));
 }
 
 /**

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { hasVisibleText } from '@markaz/contracts';
 import { STORE_SLUG_MAX_LENGTH, STORE_SLUG_MIN_LENGTH, isReservedLabel } from '@markaz/platform-kit/reservation';
 import { authenticate } from '@/lib/auth';
 import { seedStoreDemoData } from '@/lib/demo-data';
@@ -19,7 +20,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 
 const createStoreSchema = z
   .object({
-    name: z.string().trim().min(2).max(80),
+    name: z.string().trim().min(2).max(80).refine(hasVisibleText, 'Enter a store name.'),
     slug: z
       .string()
       .trim()

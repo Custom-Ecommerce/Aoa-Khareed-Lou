@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { hasVisibleText } from './visible-text';
 
 /**
  * Sprint 7 (S7-B4): the contact messages (a shopper to a store, a visitor to the platform) and the support tickets (a seller to the platform). All strict:
@@ -25,7 +26,7 @@ export const TICKET_INVALID = 'TICKET_INVALID';
 export const TICKET_REVISION_CONFLICT = 'TICKET_REVISION_CONFLICT';
 export const TICKET_CLOSED = 'TICKET_CLOSED';
 
-const name = z.string('Enter your name.').trim().min(1, 'Enter your name.').max(CONTACT_NAME_MAX, 'The name can be at most 100 characters.');
+const name = z.string('Enter your name.').trim().min(1, 'Enter your name.').max(CONTACT_NAME_MAX, 'The name can be at most 100 characters.').refine(hasVisibleText, 'Enter your name.');
 const emailText = z.string().trim().max(CONTACT_EMAIL_MAX, 'The email can be at most 200 characters.');
 const email = emailText.pipe(z.string().email('Enter a valid email address.'));
 const phone = z
@@ -37,7 +38,8 @@ const message = z
   .string('Write a message.')
   .trim()
   .min(CONTACT_MESSAGE_MIN, 'Write a message of at least 5 characters.')
-  .max(CONTACT_MESSAGE_MAX, 'The message can be at most 3000 characters.');
+  .max(CONTACT_MESSAGE_MAX, 'The message can be at most 3000 characters.')
+  .refine(hasVisibleText, 'Write a message.');
 
 /**
  * POST a store's contact form. `website` is the HONEYPOT: a field no person sees or fills. A filled one is a bot: the route answers success and stores

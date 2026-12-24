@@ -55,6 +55,8 @@ export * from './admin-settings';
 export * from './admin-overview';
 // EP-03: the checkout contract, also bundled alone for the browser as @markaz/contracts/checkout.
 export * from './checkout';
+// Sprint 16 (BUG-S16-086): a name has to show something.
+export * from './visible-text';
 // Track B: the public storefront API wire contract.
 export * from './storefront';
 // Sprint 4 EP-07: seller alerts and the email switches.
