@@ -6,6 +6,7 @@ import { ScanBuffer, codeToLookUp } from "../lib/pos-scanner";
 import { EMPTY_CART, finishBlockedReason, paymentState, type Cart } from "../lib/pos-cart";
 import { OTHER_PAYMENT_METHODS, paymentTextProblem } from "../lib/pos-cart";
 import { typedEntries } from "../lib/pos-cart";
+import { voidErrorText } from "../lib/pos-shift-view";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -63,4 +64,11 @@ test("BUG-S16-028: the discount and the payments kept over a reload are back in 
   const counter = read("components/pos/PosCounter.tsx");
   const restore = counter.slice(counter.indexOf("const kept = parseCounter"), counter.indexOf("setRestored(true)"));
   for (const call of ["setDiscountText(typed.discountText)", "setCashText(typed.cashText)", "setOtherText(typed.otherText)", "setSplitOpen("]) assert.ok(restore.includes(call), call);
+});
+
+test("BUG-S16-029: a void without an answer says to look at the sales, not to press Finish", () => {
+  assert.equal(voidErrorText(0, null, null), "The connection dropped before the answer came. Close this and open Recent sales again to see if the sale was voided.");
+  assert.equal(voidErrorText(403, "PIN_INVALID", "x"), "That PIN is not right.");
+  assert.equal(voidErrorText(409, "SHIFT_NOT_OPEN", "Open a shift first: the cash goes in or out of your drawer."), "Open a shift first: the cash goes in or out of your drawer.");
+  assert.match(read("components/pos/RecentSalesSheet.tsx"), /setVoidError\(voidErrorText\(/);
 });
