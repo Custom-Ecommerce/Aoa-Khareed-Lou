@@ -8,6 +8,7 @@ import { cn } from "../lib/cn";
 import { Button } from "../ui/button";
 import { Sheet } from "../ui/sheet";
 import { Picture } from "./picture";
+import { pictureAt } from "@markaz/storefront-data";
 
 type GalleryImage = ProductDetailVM["gallery"][number];
 type Video = ProductDetailVM["videos"][number];
@@ -33,7 +34,7 @@ function Viewer({ images, index, title, onIndex, onClose }: { images: GalleryIma
           <div className="absolute inset-0 overflow-auto">
             {image ? (
               <button type="button" aria-label={zoomed ? "Zoom out" : "Zoom in"} aria-pressed={zoomed} onClick={() => setZoomed((value) => !value)} className={cn("flex items-center justify-center", zoomed ? "w-[220%] cursor-zoom-out md:w-[160%]" : "size-full cursor-zoom-in")}>
-                <img src={image.url} alt={image.alt || title} className={cn("animate-fade", zoomed ? "w-full" : "max-h-full max-w-full object-contain")} />
+                <img src={pictureAt(image.url, 2400)} alt={image.alt || title} className={cn("animate-fade", zoomed ? "w-full" : "max-h-full max-w-full object-contain")} />
               </button>
             ) : null}
           </div>

@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { Button } from "../ui/button";
 import { useMilli } from "./store-context";
 
@@ -99,8 +99,8 @@ export function Hero() {
     <section aria-label="Featured" className="relative flex h-[70svh] max-h-[40rem] min-h-[28rem] items-end justify-center overflow-hidden bg-muted md:h-[34rem] lg:h-[clamp(34rem,78svh,46rem)] lg:max-h-none">
       {image ? (
         <picture>
-          {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictures.phone} /> : null}
-          <img src={image} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
+          {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(pictures.phone) ?? pictures.phone} sizes="100vw" /> : null}
+          <img {...pictureSources(image, HERO_SIZES)} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
         </picture>
       ) : media ? (
         <HeroVideo media={media} />

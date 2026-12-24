@@ -4,7 +4,7 @@ import { ChevronDown, Heart, Menu, MessageCircle, Moon, PackageSearch, Search, S
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { storePaths, useCart, whatsappHref, type CategoryVM, type NavLinkVM, type StoreVM } from "@markaz/storefront-data";
+import { storePaths, useCart, whatsappHref, type CategoryVM, type NavLinkVM, type StoreVM, pictureAt } from "@markaz/storefront-data";
 import { useColorMode, useFavourites } from "@markaz/storefront-data/client";
 import { cn } from "../lib/cn";
 import { Sheet } from "../ui/sheet";
@@ -35,7 +35,7 @@ function Logo({ store }: { store: StoreVM }) {
   return (
     <Link href="/" className="inline-flex min-h-11 max-w-44 items-center justify-center md:max-w-60">
       {store.logoUrl ? (
-        <img src={store.logoUrl} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
+        <img src={pictureAt(store.logoUrl, 400)} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
       ) : showWordmark ? (
         <Wordmark className="h-7 w-auto max-w-full md:h-8" />
       ) : (

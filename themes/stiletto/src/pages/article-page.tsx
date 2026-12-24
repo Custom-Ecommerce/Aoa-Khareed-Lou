@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ArticlePageProps } from "@markaz/storefront-data";
-import { storePaths } from "@markaz/storefront-data";
+import { storePaths, pictureSources } from "@markaz/storefront-data";
 import { ContentBody } from "../components/content/ContentBody";
 import { StilettoFooter, StilettoHeader } from "./shell";
 
@@ -31,7 +31,7 @@ export function ArticlePage({ article }: ArticlePageProps) {
           {article.coverUrl ? (
             <div className="mb-10 aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--separator-border)] bg-(--ink-solid)/5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={article.coverUrl} alt="" className="size-full object-cover" />
+              <img {...pictureSources(article.coverUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" className="size-full object-cover" />
             </div>
           ) : null}
 

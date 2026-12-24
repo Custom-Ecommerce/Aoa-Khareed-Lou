@@ -2,6 +2,8 @@ export { toMoney } from "./domain/money";
 // S11-B9d1: the seller's own words and pictures, read the same way by every theme.
 export { HERO_PHONE_MEDIA, aboutOf, categoryBannerOf, heroPicturesOf, heroWordsOf, introOf, letterIconDataUrl } from "./domain/store-content";
 export type { AboutContent, HeroPictures, HeroWords } from "./domain/store-content";
+// BUG-S16-079: a seller's picture in the width it is drawn.
+export { HERO_SIZES, pictureAt, pictureSources, pictureSrcSet } from "./domain/picture";
 export { settingsPageOf, storePageLinks } from "./domain/store-pages";
 export type { SettingsPage, StoreWords } from "./domain/store-pages";
 export { STORE_TEMPORARY_PATH, STORE_TEMPORARY_RETRY_AFTER_SECONDS, safeReturnPath, storeLookupRedirect, storeTemporaryPageHtml, withShortRetry } from "./domain/store-lookup";

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { aboutOf, storePaths, type ProductCardVM, type StoreVM } from "@markaz/storefront-data";
+import { aboutOf, storePaths, type ProductCardVM, type StoreVM, pictureAt, pictureSources } from "@markaz/storefront-data";
 import { cn } from "../../lib/cn";
 import { Button } from "../../ui/button";
 import { Picture } from "../picture";
@@ -28,10 +28,10 @@ export function Story({ store, products }: { store: StoreVM; products: ProductCa
       <div className="bg-surface">
         <div className={cn("m-wrap grid items-center gap-8 py-10 lg:gap-20 lg:py-20", hasPicture && "lg:grid-cols-2")}>
           {banner ? (
-            <img src={banner} alt="" loading="lazy" width={1200} height={900} className="aspect-[4/3] w-full object-cover" />
+            <img {...pictureSources(banner, "(min-width: 1024px) 50vw, 100vw")} alt="" loading="lazy" width={1200} height={900} className="aspect-[4/3] w-full object-cover" />
           ) : store.logoUrl ? (
             <div className="flex aspect-[4/3] items-center justify-center bg-background p-10">
-              <img src={store.logoUrl} alt="" loading="lazy" width={320} height={160} className="max-h-40 w-auto max-w-full object-contain" />
+              <img src={pictureAt(store.logoUrl, 400)} alt="" loading="lazy" width={320} height={160} className="max-h-40 w-auto max-w-full object-contain" />
             </div>
           ) : pair.length === 2 ? (
             // Two pictures, the second set lower: the shop's own goods, not a stock scene.

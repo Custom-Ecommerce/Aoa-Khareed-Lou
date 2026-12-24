@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, storePaths, type HeroWords, type ProductCardVM } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, storePaths, type HeroWords, type ProductCardVM, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { smallOf } from "../lib/assets";
 import { Picture } from "./picture";
 import { Price } from "./price";
@@ -135,8 +135,8 @@ export function Hero({ chips }: { chips: ProductCardVM[] }) {
       <div className="relative h-[62svh] max-h-[34rem] min-h-[24rem] overflow-hidden bg-media md:h-[34rem] lg:h-[clamp(36rem,86svh,48rem)] lg:max-h-none">
         {image ? (
           <picture>
-            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictures.phone} /> : null}
-            <img src={image} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
+            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(pictures.phone) ?? pictures.phone} sizes="100vw" /> : null}
+            <img {...pictureSources(image, HERO_SIZES)} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
           </picture>
         ) : media ? (
           <HeroVideo media={media} />

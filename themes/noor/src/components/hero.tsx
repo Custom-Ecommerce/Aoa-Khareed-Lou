@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { useNoor } from "./store-context";
 
 /** Motion only when the shopper has not asked for less of it and is not saving data. False on the server and in the first render. */
@@ -97,8 +97,8 @@ export function Hero() {
       <div className="absolute inset-0 animate-settle">
         {image ? (
           <picture>
-            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictures.phone} /> : null}
-            <img src={image} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
+            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(pictures.phone) ?? pictures.phone} sizes="100vw" /> : null}
+            <img {...pictureSources(image, HERO_SIZES)} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
           </picture>
         ) : media ? (
           <>

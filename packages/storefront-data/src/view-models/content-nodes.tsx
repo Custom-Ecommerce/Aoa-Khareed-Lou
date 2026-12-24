@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ContentTree, InlineNode } from "@markaz/platform-kit/content-markdown";
+import { pictureSources } from "../domain/picture";
 
 /**
  * Sprint 7 (S7-B3): renders the SAFE TREE of an article or a page as React elements. Every text is a React child, so React escapes it; there is no
@@ -39,7 +40,7 @@ function renderInline(nodes: InlineNode[], classes: ContentClasses): ReactNode[]
       }
       case "image":
         // eslint-disable-next-line @next/next/no-img-element
-        return <img key={index} src={node.src} alt={node.alt} loading="lazy" className={classes.image} />;
+        return <img key={index} {...pictureSources(node.src, "(min-width: 1280px) 1200px, 100vw")} alt={node.alt} loading="lazy" className={classes.image} />;
     }
   });
 }
