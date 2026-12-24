@@ -8,7 +8,8 @@
 
 export function formatCurrency(amount: string, currencyCode: string): string {
   if (currencyCode === "PKR") {
-    return `Rs. ${amount}`;
+    // The same grouping as the product page, the cart and the checkout: "Rs. 11,999" (BUG-S16-043).
+    return `Rs. ${Number(amount).toLocaleString("en-PK")}`;
   }
 
   if (currencyCode === "USD") {

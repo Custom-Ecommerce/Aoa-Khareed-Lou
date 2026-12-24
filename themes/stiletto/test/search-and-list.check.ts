@@ -4,7 +4,6 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { toStilettoProduct } from "../src/adapters/product";
 import { formatCurrency } from "../src/shared/lib/services/pricing/formatCurrency";
 
 const source = (file: string): string => readFileSync(new URL("../src/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -14,3 +13,8 @@ const grid = source("components/collection/SingleCollectionProductGrid.tsx");
 assert.match(grid, /\{emptyText \?\? "No products available in this collection yet\."\}/);
 const searchPage = source("pages/search-page.tsx");
 assert.match(searchPage, /emptyText=\{query \? `Nothing found for "\$\{query\}"\./, "a search is not a collection");
+
+// ---- BUG-S16-043
+assert.equal(formatCurrency("11999", "PKR"), "Rs. 11,999");
+assert.equal(formatCurrency("650", "PKR"), "Rs. 650");
+assert.equal(formatCurrency("1234567", "PKR"), "Rs. 1,234,567");
