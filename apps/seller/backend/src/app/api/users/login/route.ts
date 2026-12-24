@@ -66,7 +66,7 @@ async function spendHashTime(password: string): Promise<void> {
  *
  * Sprint 4 EP-08.US05.T01 (D-093): failures are counted per account (10 per 15 minutes) and per IP (30 per 15 minutes)
  * on the shared counters; past either limit the answer is 429 with Retry-After, before any password check. A successful
- * login clears the account counter but not the IP counter. Unknown email, wrong password and a suspended or blocked
+ * login clears the account counter but not the IP counter. Unknown email, wrong password, an admin account and a suspended or blocked
  * account all get the same 401 text. The token carries the account's tokenVersion.
  *
  * D-097: that throttle is the only lock. The old 8-failure 423 lockout was removed because it answered differently
@@ -110,6 +110,9 @@ export async function POST(request: Request): Promise<Response> {
 
     const ok = await verifyPassword(body.data.password, passwordHash);
     if (!ok) return await failed();
+
+    // BUG-S16-053: this door is for sellers only. An admin works in the admin console, where the level is checked; here an admin session could name any store.
+    if (user.role !== 'seller') return await failed();
 
     // D-093: a suspended or blocked account cannot sign in, and is told nothing more than a wrong password would be.
     const status = (user as { accountStatus?: unknown }).accountStatus;
