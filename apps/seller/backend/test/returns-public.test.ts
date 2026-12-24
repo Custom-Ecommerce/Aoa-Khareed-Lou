@@ -303,6 +303,13 @@ test('two requests racing for the last unit never keep more than was delivered',
   assert.equal(world.returns.length, statuses.filter((status) => status === 201).length, 'a refused request leaves no return behind');
 });
 
+test('BUG-S16-083: of requests racing for the last unit exactly ONE is saved, never none (a double tap on Send)', async () => {
+  world.order({ items: [{ productId: P1, variantId: V1, productTitle: 'Shirt', variantTitle: 'M', unitPrice: 1000, quantity: 1, stockDeducted: true }], subtotal: 1000, discountAmount: 0 });
+  const statuses = (await Promise.all([request(), request(), request()])).map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 422, 422]);
+  assert.equal(world.returns.length, 1);
+});
+
 // ------------------------------------------------------------------------------------------------------------ rate limiting
 
 test('rate limit per order number: many addresses guessing one order are stopped (429)', async () => {
