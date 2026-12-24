@@ -115,3 +115,10 @@ test("BUG-S16-033: broadcasts and articles show the date in Pakistan, whatever t
     else process.env.TZ = zone;
   }
 });
+
+test("BUG-S16-034: the broadcast page does not say there is nothing while it is still loading", () => {
+  const page = read("app/(dashboard)/s/[storeId]/broadcast/page.tsx");
+  assert.match(page, /history\.length === 0 && !historyError && !firstHistory\.loading \?/);
+  assert.match(page, /customers\.length === 0 && !customersBusy && !customersError && !firstCustomers\.loading \?/);
+  assert.equal(page.match(/<TableSkeleton /g)?.length, 2, "both lists show that they are loading");
+});
