@@ -442,6 +442,7 @@ test('refund: between Rs. 1 and what is left of the paid value of what came back
   assert.equal(tooMuch.status, 422);
   const answer = await json(tooMuch);
   assert.equal(answer.code, 'REFUND_EXCEEDS_CAP');
+  assert.match(JSON.stringify(answer), /At most Rs\. 2,250 can still be refunded on this return\./, 'BUG-S16-013: thousands separator, as everywhere else');
   assert.equal(answer.field, 'amount');
   assert.equal(stored(ret._id).refundAmount, null, 'nothing was recorded');
   for (const amount of [0, -1, 1.5, '100']) assert.equal((await call(refundPOST, 'POST', String(ret._id), { body: { amount, method: 'cash' } })).status, 400, String(amount));

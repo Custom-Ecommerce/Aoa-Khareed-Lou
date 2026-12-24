@@ -232,7 +232,7 @@ export async function recordRefund(storeId: string, id: string, actor: Actor, bo
   const recorded = whole(current.refundAmount);
   const room = refundRoom(cap, recorded);
   if (body.amount > room) {
-    throw new HttpError(422, room === 0 ? 'Nothing is left to refund on this return.' : 'At most Rs. ' + room + ' can still be refunded on this return.', 'REFUND_EXCEEDS_CAP', 'amount');
+    throw new HttpError(422, room === 0 ? 'Nothing is left to refund on this return.' : 'At most Rs. ' + room.toLocaleString('en-US') + ' can still be refunded on this return.', 'REFUND_EXCEEDS_CAP', 'amount');
   }
   const total = recorded + body.amount;
   const completed = total >= cap;
