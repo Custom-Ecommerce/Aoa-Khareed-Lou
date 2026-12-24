@@ -26,6 +26,9 @@ export function discountDatesProblem(startDate: string | Date | null | undefined
   return new Date(endDate).getTime() > new Date(startDate).getTime() ? null : 'The end date must be after the start date.';
 }
 
+/** The most uses a code can be limited to. No limit is an empty box. */
+export const DISCOUNT_USES_MAX = 1_000_000;
+
 /** A discount as the seller dashboard reads it. */
 export const discountSchema = z.object({
   id: objectIdSchema,
@@ -59,7 +62,7 @@ export const createDiscountSchema = z
     type: z.enum(DISCOUNT_ACTIVE_TYPES),
     value: z.number(),
     minOrderAmount: wholeRupeesSchema.nullable().optional(),
-    maxUses: z.number().int().min(0).nullable().optional(),
+    maxUses: z.number().int().min(0).max(DISCOUNT_USES_MAX, 'Use at most 1,000,000.').nullable().optional(),
     startDate: isoDate.nullable().optional(),
     endDate: isoDate.nullable().optional(),
     applicableProducts: z.array(objectIdSchema).optional(),
@@ -81,7 +84,7 @@ export const updateDiscountSchema = z
   .object({
     value: z.number().optional(),
     minOrderAmount: wholeRupeesSchema.nullable().optional(),
-    maxUses: z.number().int().min(0).nullable().optional(),
+    maxUses: z.number().int().min(0).max(DISCOUNT_USES_MAX, 'Use at most 1,000,000.').nullable().optional(),
     startDate: isoDate.nullable().optional(),
     endDate: isoDate.nullable().optional(),
     isActive: z.boolean().optional(),
