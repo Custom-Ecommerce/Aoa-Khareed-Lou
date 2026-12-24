@@ -3,6 +3,7 @@
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useState } from "react";
+import { discountErrorText } from "@/lib/discount-form";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
@@ -82,11 +83,6 @@ const dayEnd = (day: string): string | null => (day ? new Date(`${day}T23:59:59.
 
 const optionalNumber = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
-function errorText(body: unknown, fallback: string): string {
-  const data = body as { issues?: Array<{ message?: string }>; errors?: Array<{ message?: string }>; error?: unknown } | null;
-  return data?.issues?.[0]?.message ?? data?.errors?.[0]?.message ?? (typeof data?.error === "string" ? data.error : fallback);
-}
-
 export default function DashboardDiscountsPage() {
   const storeFetch = useStoreFetch();
   const active = useStoreQuery<PayloadFindResponse<DiscountDoc>>("discounts", "/api/dashboard/discounts");
@@ -152,7 +148,7 @@ export default function DashboardDiscountsPage() {
       });
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        setFormError(errorText(data, "Could not save this code."));
+        setFormError(discountErrorText(data, "Could not save this code."));
         return;
       }
       setShowForm(false);
@@ -173,7 +169,7 @@ export default function DashboardDiscountsPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setActionError(errorText(await res.json().catch(() => null), "Could not update this code."));
+        setActionError(discountErrorText(await res.json().catch(() => null), "Could not update this code."));
         return;
       }
       reload();

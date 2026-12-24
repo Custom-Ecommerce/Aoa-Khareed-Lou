@@ -7,6 +7,7 @@ import { EMPTY_CART, finishBlockedReason, paymentState, type Cart } from "../lib
 import { OTHER_PAYMENT_METHODS, paymentTextProblem } from "../lib/pos-cart";
 import { typedEntries } from "../lib/pos-cart";
 import { voidErrorText } from "../lib/pos-shift-view";
+import { discountErrorText } from "../lib/discount-form";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -78,4 +79,13 @@ test("BUG-S16-030: the browser does not put a saved login into the manager PIN a
   const pin = dialog.slice(dialog.indexOf('id="approval-pin"'), dialog.indexOf("autoFocus"));
   assert.match(pin, /autoComplete="new-password"/, "browsers ignore off on a password box");
   assert.match(read("components/pos/RecentSalesSheet.tsx"), /id="void-reason"[^>]*autoComplete="off"/);
+});
+
+test("BUG-S16-031: a refused discount code says what is wrong, not only Invalid request", () => {
+  const refused = { error: "Invalid request", code: "VALIDATION_FAILED", details: [{ path: ["value"], message: "A percentage must be between 1 and 100" }] };
+  assert.equal(discountErrorText(refused, "Could not save this code."), "A percentage must be between 1 and 100");
+  assert.equal(discountErrorText({ error: "A discount with this code already exists" }, "x"), "A discount with this code already exists");
+  assert.equal(discountErrorText({ issues: [{ message: "Too long" }] }, "x"), "Too long");
+  assert.equal(discountErrorText(null, "Could not save this code."), "Could not save this code.");
+  assert.match(read("app/(dashboard)/s/[storeId]/discounts/page.tsx"), /setFormError\(discountErrorText\(data, /);
 });
