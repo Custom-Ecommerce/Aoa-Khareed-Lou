@@ -84,7 +84,7 @@ export function ProductsList({ storeId, filters, canWrite, seed }: { storeId: st
           />
         )
       ) : (
-        <ProductsTable key={`${filters.status}:${filters.stock}:${filters.page}:${filters.q}`} products={products} trash={filters.status === "trash"} onChanged={() => void query.refetch()} />
+        <ProductsTable key={`${filters.status}:${filters.stock}:${filters.page}:${filters.q}`} products={products} trash={filters.status === "trash"} canWrite={canWrite} onChanged={() => void query.refetch()} />
       )}
 
       {pastEnd ? null : <Pager page={filters.page} totalPages={list.totalPages ?? 0} hrefFor={(page) => hrefOf({ page })} />}

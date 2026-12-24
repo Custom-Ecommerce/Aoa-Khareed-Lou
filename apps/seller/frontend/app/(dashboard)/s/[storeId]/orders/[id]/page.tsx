@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
+import { useDashboard } from "@/lib/dashboard-context";
+import { orderForRole } from "@/lib/role-access";
 import { storeHref } from "@/lib/store-routes";
 import { formatDateTime as dateTime, formatRs as money } from "@/lib/format";
 import { ArrowLeft, Phone } from "lucide-react";
@@ -106,6 +108,7 @@ export default function OrderDetailPage() {
 
 function OrderDetail({ params }: { params: { storeId: string; id: string } }) {
   const storeFetch = useStoreFetch();
+  const { activeStore } = useDashboard();
   // S12-B3: read through the cache layer. Always asked afresh on opening; after a save it is read again quietly.
   const query = useStoreQuery<DashboardOrderDetail>("orderDetail", `/api/dashboard/orders/${params.id}`);
   const { refetch } = query;
@@ -201,7 +204,7 @@ function OrderDetail({ params }: { params: { storeId: string; id: string } }) {
     </Link>
   );
 
-  const order = query.data?.id ? query.data : null;
+  const order = query.data?.id ? orderForRole(activeStore.role, query.data) : null;
 
   // A re-read that fails keeps the order on screen; these are only for a page that has nothing to show yet.
   if (order === null) {

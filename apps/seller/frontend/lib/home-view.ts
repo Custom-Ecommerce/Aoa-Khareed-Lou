@@ -3,6 +3,7 @@
  * is null and its line is left out, never shown as zero. Pure: no I/O.
  */
 import { bannerNeedsAction, bannerText, type PlanUsageData } from "./plan-usage";
+import { roleCan } from "./role-access";
 import { roleSeesMenu } from "./role-menu";
 
 /** A plan that ends within this many days is something to act on. */
@@ -74,7 +75,7 @@ export interface FirstStep {
  */
 export function firstSteps(input: { role: string | null | undefined; productCount: number | null; activeTheme: string | null | undefined; live: boolean }): FirstStep[] {
   const steps: FirstStep[] = [];
-  if (input.productCount === 0 && roleSeesMenu(input.role, "/products")) steps.push({ key: "product", title: "Add your first product", detail: "A name, a price and one photo are enough to start." });
+  if (input.productCount === 0 && roleCan(input.role, "products.write")) steps.push({ key: "product", title: "Add your first product", detail: "A name, a price and one photo are enough to start." });
   if ((!input.activeTheme || input.activeTheme === STARTING_THEME) && roleSeesMenu(input.role, "/online-store")) steps.push({ key: "theme", title: "Choose a theme", detail: "Pick how your store looks. You can change it any time." });
   if (input.live) steps.push({ key: "share", title: "Share your store link", detail: "Send it on WhatsApp or put it in your Instagram profile." });
   return steps;

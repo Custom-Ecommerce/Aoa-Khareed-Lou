@@ -29,7 +29,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { roleCan } from "@/lib/role-access";
 import { displayPhone } from "@/lib/customer-view";
 import { formatDate, formatRs } from "@/lib/format";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
@@ -204,6 +205,7 @@ function ReturnCard({
   onOpen: (kind: "reject" | "receive" | "refund") => void;
 }) {
   const left = refundLeft(ret.refundCap, ret.refundAmount);
+  const canRefund = roleCan(useDashboard().activeStore.role, "returns.refund");
   const wa = decisionText !== null ? whatsappLink(ret.contactPhone, decisionText) : null;
   return (
     <SectionCard>
@@ -301,7 +303,7 @@ function ReturnCard({
               Mark received
             </Button>
           ) : null}
-          {ret.status === "received" && ret.paymentMethod !== "card" && left > 0 ? (
+          {canRefund && ret.status === "received" && ret.paymentMethod !== "card" && left > 0 ? (
             <Button className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => onOpen("refund")}>
               Record a refund
             </Button>

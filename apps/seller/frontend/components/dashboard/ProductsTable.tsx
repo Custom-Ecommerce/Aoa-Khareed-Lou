@@ -62,14 +62,18 @@ function StockCell({ product }: { product: SellerProductSummary }) {
   );
 }
 
-function TitleBlock({ product, href }: { product: SellerProductSummary; href: string }) {
+function TitleBlock({ product, href }: { product: SellerProductSummary; href: string | null }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Thumb src={product.imageUrl} className="size-12" />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <Link href={href} className="inline-flex min-h-11 max-w-64 items-center font-medium underline-offset-4 hover:underline md:min-h-0" dir="auto" title={product.title}>
-          <span className="line-clamp-2 break-words">{product.title}</span>
-        </Link>
+        {href === null ? (
+          <span className="line-clamp-2 max-w-64 break-words font-medium" dir="auto" title={product.title}>{product.title}</span>
+        ) : (
+          <Link href={href} className="inline-flex min-h-11 max-w-64 items-center font-medium underline-offset-4 hover:underline md:min-h-0" dir="auto" title={product.title}>
+            <span className="line-clamp-2 break-words">{product.title}</span>
+          </Link>
+        )}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {product.categories[0]?.name ? <span className="max-w-40 truncate">{product.categories[0].name}</span> : <span>No category</span>}
           {product.isDemo ? <Badge variant="secondary">Demo</Badge> : null}
@@ -82,7 +86,7 @@ function TitleBlock({ product, href }: { product: SellerProductSummary; href: st
 }
 
 /** The seller's product list, or the trash view when `trash` is set. The rows are the list's; `onChanged` reads them again after a save. Table from 1280 px (the content column is about 960 px wide next to the sidebar), one card per product below. */
-export function ProductsTable({ products, trash, onChanged }: { products: SellerProductSummary[]; trash: boolean; onChanged: () => void }) {
+export function ProductsTable({ products, trash, canWrite, onChanged }: { products: SellerProductSummary[]; trash: boolean; canWrite: boolean; onChanged: () => void }) {
   const storeFetch = useStoreFetch();
   const href = useStoreHref();
   const router = useRouter();
@@ -131,6 +135,7 @@ export function ProductsTable({ products, trash, onChanged }: { products: Seller
 
   /** The one action beside the menu, and the menu itself (publish, duplicate, delete). */
   function actions(p: SellerProductSummary) {
+    if (!canWrite) return null;
     if (trash) {
       return p.trash?.restorable ? (
         <div className="flex items-center justify-end gap-1">
@@ -172,9 +177,12 @@ export function ProductsTable({ products, trash, onChanged }: { products: Seller
     );
   }
 
+  /** The title opens the edit page, so it is plain text for a role that cannot edit (a cashier). */
+  const editHref = (p: SellerProductSummary): string | null => (canWrite ? href(`/products/${p.id}`) : null);
+
   const titleColumn: ColumnDef<SellerProductSummary> = {
     header: "Product",
-    render: (p) => <TitleBlock product={p} href={href(`/products/${p.id}`)} />,
+    render: (p) => <TitleBlock product={p} href={editHref(p)} />,
   };
 
   const trashColumns: ColumnDef<SellerProductSummary>[] = [
@@ -215,13 +223,13 @@ export function ProductsTable({ products, trash, onChanged }: { products: Seller
         {products.map((p) => (
           <li key={p.id} data-row-id={p.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-3">
             <div className="flex items-start gap-2">
-              {trash ? null : (
+              {trash || !canWrite ? null : (
                 <span className="flex size-11 shrink-0 items-center justify-center">
                   <Checkbox aria-label={`Select ${p.title}`} checked={selected.has(p.id)} onCheckedChange={(checked) => toggle(p.id, checked === true)} />
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <TitleBlock product={p} href={href(`/products/${p.id}`)} />
+                <TitleBlock product={p} href={editHref(p)} />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -243,7 +251,7 @@ export function ProductsTable({ products, trash, onChanged }: { products: Seller
 
       {/* Desktop: a table whose header stays in view and whose scroll, if any, stays inside it. */}
       <div className="hidden xl:block">
-        <DataTable data={products} columns={trash ? trashColumns : listColumns} keyExtractor={(p) => p.id} stickyHeader caption={trash ? "Products in trash" : "Products"} />
+        <DataTable data={products} columns={trash ? trashColumns : canWrite ? listColumns : listColumns.slice(1, -1)} keyExtractor={(p) => p.id} stickyHeader caption={trash ? "Products in trash" : "Products"} />
       </div>
 
       {selectedRows.length > 0 ? (
