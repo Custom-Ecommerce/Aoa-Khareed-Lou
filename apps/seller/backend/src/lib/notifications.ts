@@ -186,6 +186,8 @@ interface OrderFields {
   unconfirmed: boolean;
   /** Sprint 8 (S8-B1): "Tax (included): Rs. 170" when the order carries tax, else an empty string (the templates then leave the line out). */
   taxLine: string;
+  /** BUG-S16-066: the discount and the delivery charge, one line each, so the lines of an order message add up to its total. Empty when there is neither. */
+  charges: string[];
   items: Array<{ title: string; variantTitle: string | null; quantity: number; unitPrice: number }>;
 }
 
@@ -196,6 +198,17 @@ export function taxLineOf(row: Record<string, unknown>): string {
   const tax = readOrderTax(row);
   if (tax.taxAmount <= 0 || tax.taxMode === null) return '';
   return taxLineLabel(typeof row.taxLabel === 'string' ? row.taxLabel : null, tax.taxMode) + ': ' + notifications.formatRupees(tax.taxAmount);
+}
+
+/** The discount and delivery lines of an order message (BUG-S16-066); a zero amount has no line. */
+export function chargeLinesOf(row: Record<string, unknown>): string[] {
+  const discount = Number(row.discountAmount ?? 0);
+  const delivery = Number(row.deliveryCharges ?? 0);
+  const code = typeof row.discountCode === 'string' && row.discountCode.trim() !== '' ? ' (' + row.discountCode.trim() + ')' : '';
+  return [
+    ...(discount > 0 ? ['Discount' + code + ': -' + notifications.formatRupees(discount)] : []),
+    ...(delivery > 0 ? ['Delivery: ' + notifications.formatRupees(delivery)] : []),
+  ];
 }
 
 function orderFields(order: unknown): OrderFields {
@@ -213,6 +226,7 @@ function orderFields(order: unknown): OrderFields {
     trackingNumber: str(row.trackingNumber),
     unconfirmed: readConfirmationStatus(row.confirmationStatus) === 'unconfirmed',
     taxLine: taxLineOf(row),
+    charges: chargeLinesOf(row),
     items: items.map((item) => ({
       title: str(item.productTitle) || 'Item',
       variantTitle: str(item.variantTitle) || null,
@@ -232,7 +246,7 @@ export async function sendOrderPlaced(storeId: string, order: unknown): Promise<
   const store = await loadStoreNotifyInfo(storeId);
   if (!store) return;
 
-  const items = notifications.formatItems(o.items);
+  const items = [notifications.formatItems(o.items), ...o.charges].join('\n');
   const total = notifications.formatRupees(o.total);
 
   await enqueueEmail({
