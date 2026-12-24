@@ -58,6 +58,10 @@ const unreachableTransport: StorefrontTransport = {
   getProducts: async () => {
     throw new TransportUnavailableError("timeout");
   },
+  // The paged list is down as well: the search reads the whole store through it (BUG-S16-038).
+  listProducts: async () => {
+    throw new TransportUnavailableError("timeout");
+  },
   getProduct: async () => {
     throw new TransportUnavailableError("timeout");
   },
