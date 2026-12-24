@@ -84,6 +84,33 @@ check("only the active theme's stylesheet: a theme's own CSS import is replaced,
   assert.match(text("apps", "storefront", "app", "(store)", "tenant", "[tenantKey]", "layout.tsx"), /<ThemeStylesheet slug=\{effectiveTheme\.slug\} \/>/);
 });
 
+// BUG-S16-080: when the storefront's server code imported the themes itself, every store page made the shopper load the scripts of all four themes.
+check("only the active theme's scripts: one client component loads each theme on demand, and no server file imports a theme", () => {
+  const view = text("apps", "storefront", "components", "theme-view.tsx");
+  assert.match(view, /^"use client";/);
+  for (const slug of installed) {
+    assert.ok(view.includes(slug + ': dynamic(() => import("@markaz/theme-' + slug + '").then('), slug + " is loaded on demand");
+    // The registry says these for every theme, without loading it; and a page that is a client component already can be drawn from another one.
+    const entry = text("themes", slug, "src", "index.ts");
+    assert.match(entry, /wantsChrome: true/, slug);
+    for (const [, name] of view.matchAll(/^ {2}"([A-Z][A-Za-z]+)",$/gm)) if (name !== "Layout") assert.match(entry, new RegExp("\\b" + name + ": \\w+"), slug + " has the page " + name);
+    for (const [, file] of entry.matchAll(/from "(\.\/[^"]+)"/g)) {
+      const source = [file + ".tsx", file + "/index.tsx"].map((name) => join(root, "themes", slug, "src", name)).find((path) => existsSync(path));
+      assert.match(readFileSync(source as string, "utf8"), /^["']use client["'];/, slug + " " + file);
+    }
+  }
+  const stack = ["app", "components", "containers", "context", "lib"].map((dir) => join(root, "apps", "storefront", dir));
+  while (stack.length > 0) {
+    const path = stack.pop()!;
+    if (!existsSync(path)) continue;
+    if (statSync(path).isDirectory()) stack.push(...readdirSync(path).map((name) => join(path, name)));
+    else if (/\.tsx?$/.test(path)) {
+      const source = readFileSync(path, "utf8");
+      if (/(import\(|from )["']@markaz\/theme-/.test(source)) assert.match(source, /^["']use client["'];/, path.slice(root.length) + " imports a theme on the server");
+    }
+  }
+});
+
 check("the store pages never use the platform's next-themes (the theme scope owns the mode) and there is no public demo route", () => {
   // Sprint 15 phase 3: the stores and the system pages have root layouts of their own; no app/layout.tsx may wrap them again.
   assert.equal(existsSync(join(root, "apps", "storefront", "app", "layout.tsx")), false);

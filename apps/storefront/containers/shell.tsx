@@ -16,7 +16,7 @@ export function StoreShell({
   children,
 }: {
   snapshot: TenantSnapshot;
-  theme: ThemeModule;
+  theme: Pick<ThemeModule, "Layout">;
   chrome?: StoreChromeVM;
   /** Sprint 7 (S7-B3): the footer links the store's pages and blog add. */
   contentLinks?: FooterLink[];
