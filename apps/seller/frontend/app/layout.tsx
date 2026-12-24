@@ -20,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: `${name} Seller Portal`, template: `%s | ${name}` },
     description: `Manage your store on the ${name} platform.`,
+    robots: { index: false, follow: false },
   };
 }
 
