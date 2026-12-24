@@ -9,6 +9,7 @@ import { typedEntries } from "../lib/pos-cart";
 import { voidErrorText } from "../lib/pos-shift-view";
 import { discountErrorText } from "../lib/discount-form";
 import { dayEnd, dayStart, toDayInput } from "../lib/discount-form";
+import { formatArticleDate } from "../lib/articles";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -99,4 +100,18 @@ test("BUG-S16-032: a discount code starts and ends on Pakistan days, whatever th
   assert.equal(dayStart(""), null);
   assert.equal(dayEnd(""), null);
   assert.equal(toDayInput(null), "");
+});
+
+test("BUG-S16-033: broadcasts and articles show the date in Pakistan, whatever the computer is set to", () => {
+  const page = read("app/(dashboard)/s/[storeId]/broadcast/page.tsx");
+  assert.match(page, /\{formatDateTime\(row\.createdAt\)\}/);
+  assert.equal(page.includes("toLocaleString("), false);
+  const zone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    assert.equal(formatArticleDate("2026-12-23T19:30:00.000Z"), "24 Dec 2026");
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
 });

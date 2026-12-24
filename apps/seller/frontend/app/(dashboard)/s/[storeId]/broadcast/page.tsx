@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
+import { formatDateTime } from "@/lib/format";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 
@@ -231,7 +232,7 @@ export default function DashboardBroadcastPage() {
             <li key={row.id} className="flex flex-col gap-1 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">{row.subject}</p>
-                <p className="text-xs text-muted-foreground">{new Date(row.createdAt).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</p>
               </div>
               <p className="text-sm text-muted-foreground">
                 {row.recipientCount} recipient{row.recipientCount === 1 ? "" : "s"}: {row.counts.sent} sent, {row.counts.queued} queued, {row.counts.failed} failed, {row.counts.skipped} skipped
