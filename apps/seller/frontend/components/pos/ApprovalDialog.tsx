@@ -87,7 +87,7 @@ export function ApprovalDialog({
                   className="h-12 text-center text-2xl tracking-[0.5em]"
                   type="password"
                   inputMode="numeric"
-                  autoComplete="off"
+                  autoComplete="new-password"
                   maxLength={6}
                   value={pin}
                   autoFocus

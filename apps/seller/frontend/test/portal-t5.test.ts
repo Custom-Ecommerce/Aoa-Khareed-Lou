@@ -72,3 +72,10 @@ test("BUG-S16-029: a void without an answer says to look at the sales, not to pr
   assert.equal(voidErrorText(409, "SHIFT_NOT_OPEN", "Open a shift first: the cash goes in or out of your drawer."), "Open a shift first: the cash goes in or out of your drawer.");
   assert.match(read("components/pos/RecentSalesSheet.tsx"), /setVoidError\(voidErrorText\(/);
 });
+
+test("BUG-S16-030: the browser does not put a saved login into the manager PIN and the void reason", () => {
+  const dialog = read("components/pos/ApprovalDialog.tsx");
+  const pin = dialog.slice(dialog.indexOf('id="approval-pin"'), dialog.indexOf("autoFocus"));
+  assert.match(pin, /autoComplete="new-password"/, "browsers ignore off on a password box");
+  assert.match(read("components/pos/RecentSalesSheet.tsx"), /id="void-reason"[^>]*autoComplete="off"/);
+});

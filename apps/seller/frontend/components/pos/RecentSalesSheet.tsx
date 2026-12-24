@@ -150,7 +150,7 @@ export function RecentSalesSheet({
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="void-reason">Reason</Label>
-          <Input id="void-reason" className="h-12 text-base" maxLength={POS_VOID_REASON_MAX} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="For example: wrong item rung up" />
+          <Input id="void-reason" autoComplete="off" className="h-12 text-base" maxLength={POS_VOID_REASON_MAX} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="For example: wrong item rung up" />
         </div>
       </ApprovalDialog>
     </>
