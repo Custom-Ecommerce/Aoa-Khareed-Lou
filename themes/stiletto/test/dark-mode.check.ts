@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { THEME_APPEARANCE } from "../../../packages/contracts/src/theme-config";
-import { parseThemeTokenCss, themeTokenProblems } from "../../../packages/contracts/src/theme-tokens";
+import { AA_UI, contrastRatio, parseOklch, parseThemeTokenCss, themeTokenProblems } from "../../../packages/contracts/src/theme-tokens";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
@@ -37,6 +37,17 @@ for (const [name, value] of Object.entries(LIGHT)) assert.equal(sets.light[name]
 const accents = Object.fromEntries(appearance.accents.filter((a) => a !== "default").map((a) => [a, appearance.accentTokens![a as "rose"]!]));
 assert.deepEqual(themeTokenProblems(sets, accents), []);
 assert.deepEqual(JSON.parse(readFileSync(join(root, "docs", "themes", "stiletto", "accents.json"), "utf8")), appearance.accentTokens, "accents.json is the source");
+
+// ---- BUG-S16-040 (CO-237): the edge of a form box is seen on every surface a form stands on
+for (const mode of ["light", "dark"] as const) {
+  for (const token of ["form-border", "form-border-hover"]) {
+    for (const surface of ["surface-primary", "surface-elevated", "panel"]) {
+      const ratio = contrastRatio(parseOklch(sets[mode][token]!)!, parseOklch(sets[mode][surface]!)!);
+      // The boxes of the checkout have a 5% tint, which costs a little: hence a margin over 3:1.
+      assert.ok(ratio >= AA_UI + 0.3, mode + " " + token + " on " + surface + " is " + ratio.toFixed(2) + ":1");
+    }
+  }
+}
 
 // ---- dark mode keeps a seller's light-mode colours out, and the browser's own controls dark
 const css = source("styles/stiletto.css");
