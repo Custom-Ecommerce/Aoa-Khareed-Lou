@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { LevelLink } from "@/components/shared/level-link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
+import { useCan } from "@/components/dashboard/capabilities";
 import { DataTable, TablePagination, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -41,9 +42,9 @@ const COLUMNS: Array<Column<AdminSellerListItem>> = [
         <ul className="flex min-w-0 flex-col gap-1" aria-label={"Stores of " + seller.name}>
           {seller.stores.map((store) => (
             <li key={store.id} className="flex min-w-0 flex-wrap items-center gap-2">
-              <Link href={"/stores/" + store.id} className="block truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
+              <LevelLink capability="stores.read" href={"/stores/" + store.id} className="block truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
                 {store.name}
-              </Link>
+              </LevelLink>
               <StatusBadge status={store.status} />
               {store.members && store.members.active + store.members.invited > 0 ? (
                 <span className="shrink-0 text-xs text-muted-foreground" title={store.members.active + " active, " + store.members.invited + " invited"}>
@@ -106,6 +107,9 @@ export function SellersView() {
   const [changing, setChanging] = useState<AdminSellerListItem | null>(null);
   // Sprint 6 EP-12.US02.T03: the Store limit dialog.
   const [limiting, setLimiting] = useState<AdminSellerListItem | null>(null);
+  // Customer support reads the sellers; only a level that may change them gets the buttons.
+  const canStatus = useCan("sellers.status");
+  const canLimit = useCan("sellers.store_limit");
   const columns = useMemo<Array<Column<AdminSellerListItem>>>(
     () => [
       ...COLUMNS,
@@ -114,26 +118,28 @@ export function SellersView() {
         header: "Plan",
         cell: (seller) => <PlanCell plan={plans.get(seller.id) ?? null} unavailable={plansFetch.error !== null} />,
       },
-      {
+      ...(canStatus || canLimit ? [{
         key: "actions",
         header: "Actions",
-        cell: (seller) => (
+        cell: (seller: AdminSellerListItem) => (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" aria-label={"Store limit of " + seller.name} onClick={() => setLimiting(seller)}>
-              Store limit
-            </Button>
+            {canLimit ? (
+              <Button variant="outline" size="sm" aria-label={"Store limit of " + seller.name} onClick={() => setLimiting(seller)}>
+                Store limit
+              </Button>
+            ) : null}
             {seller.accountStatus === "blocked" ? (
               <span className="self-center text-xs text-muted-foreground">Blocked</span>
-            ) : (
+            ) : !canStatus ? null : (
               <Button variant={seller.accountStatus === "suspended" ? "outline" : "destructive"} size="sm" onClick={() => setChanging(seller)}>
                 {seller.accountStatus === "suspended" ? "Unsuspend" : "Suspend"}
               </Button>
             )}
           </div>
         ),
-      },
+      }] : []),
     ],
-    [plans, plansFetch.error],
+    [plans, plansFetch.error, canStatus, canLimit],
   );
 
   return (

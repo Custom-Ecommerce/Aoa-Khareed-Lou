@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useCan } from "@/components/dashboard/capabilities";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,7 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
  * update). A 409 means someone else changed the settings: the message is shown with a reload button.
  */
 export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSettings; onReload: () => void }) {
+  const canWrite = useCan("settings.write");
   const [saved, setSaved] = useState<AdminPlatformSettings>(settings);
   const [values, setValues] = useState<SettingsFormValues>(formFromSettings(settings));
   const [errors, setErrors] = useState<SettingsFormErrors>({});
@@ -130,6 +132,12 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} noValidate aria-label="Platform settings" className="flex flex-col gap-5">
+          {!canWrite ? (
+            <p role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+              Only an owner can change the settings. You can see them here.
+            </p>
+          ) : null}
+          <fieldset disabled={!canWrite} className="contents">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="settings-rate">Default commission rate (gateway orders)</Label>
             <div className="relative w-40 max-w-full">
@@ -400,7 +408,7 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
             <FieldError id="settings-note-error" message={shown.stripeCommissionNote} />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          {canWrite ? <div className="flex flex-col gap-1.5">
             <Label htmlFor="settings-reason">Reason for the change (required)</Label>
             <Textarea
               id="settings-reason"
@@ -412,7 +420,8 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
               onChange={(event) => change("reason", event.target.value)}
             />
             <FieldError id="settings-reason-error" message={shown.reason} />
-          </div>
+          </div> : null}
+          </fieldset>
 
           {notice !== null ? (
             <p role="status" className="text-sm text-muted-foreground">
@@ -425,7 +434,7 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
             </p>
           ) : null}
 
-          <div className="flex flex-wrap justify-end gap-2">
+          {canWrite ? <div className="flex flex-wrap justify-end gap-2">
             {conflict ? (
               <Button variant="outline" className="min-h-11 md:min-h-9" onClick={reload} disabled={mutation.pending}>
                 Reload settings
@@ -438,7 +447,7 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
               {mutation.pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               Save settings
             </Button>
-          </div>
+          </div> : null}
         </form>
       </CardContent>
     </Card>

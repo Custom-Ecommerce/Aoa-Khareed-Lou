@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { AdminPayment } from "@markaz/contracts";
 import { TablePagination } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { useCapabilities } from "@/components/dashboard/capabilities";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -133,7 +134,8 @@ export function PaymentsView() {
 }
 
 function PaymentCard({ payment, onAction }: { payment: AdminPayment; onAction: (action: PaymentAction) => void }) {
-  const actions = availablePaymentActions(payment);
+  const capabilities = useCapabilities();
+  const actions = availablePaymentActions(payment, (capability) => capabilities === null || capabilities.includes(capability));
   const proof = safeProofHref(payment.proofUrl);
   return (
     <li className="rounded-xl border border-border bg-card p-4" data-status={payment.status}>

@@ -83,8 +83,12 @@ export const formatRs = (amount: number): string => formatRupeeAmount(amount);
 
 export type PaymentAction = "confirm" | "reject" | "void";
 
-/** The actions an operator has on a payment in its status. Confirm needs the seller to have said they paid; void is the way back for a confirmed one. */
-export function availablePaymentActions(payment: Pick<AdminPayment, "status">): PaymentAction[] {
+/** The actions an operator has on a payment in its status, of those the level may do. Confirm needs the seller to have said they paid; void is the way back for a confirmed one. */
+export function availablePaymentActions(payment: Pick<AdminPayment, "status">, can: (capability: string) => boolean = () => true): PaymentAction[] {
+  return statusActions(payment).filter((action) => can(action === "void" ? "payments.void" : "payments.decide"));
+}
+
+function statusActions(payment: Pick<AdminPayment, "status">): PaymentAction[] {
   switch (payment.status) {
     case "claimed":
       return ["confirm", "reject"];

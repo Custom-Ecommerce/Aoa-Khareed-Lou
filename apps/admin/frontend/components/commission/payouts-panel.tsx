@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LevelLink } from "@/components/shared/level-link";
 import { Search } from "lucide-react";
 import type { PanelProps } from "@/lib/commission";
 import { PayoutDialog } from "@/components/commission/payout-dialog";
@@ -22,9 +22,9 @@ function columns(onPay: (row: PayoutBalanceRow) => void, onReport: (row: PayoutB
       key: "store",
       header: "Store",
       cell: (row) => (
-        <Link href={"/stores/" + row.storeId} className="block max-w-56 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
+        <LevelLink capability="stores.read" href={"/stores/" + row.storeId} className="block max-w-56 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
           {row.storeName}
-        </Link>
+        </LevelLink>
       ),
     },
     {

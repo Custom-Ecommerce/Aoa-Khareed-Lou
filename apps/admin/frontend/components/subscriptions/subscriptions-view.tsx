@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
+import { useCan } from "@/components/dashboard/capabilities";
 import { DataTable, TablePagination, type Column } from "@/components/shared/data-table";
 import { FilterTile } from "@/components/shared/filter-tile";
 import { SUBSCRIPTION_PAGES, SubNav } from "@/components/shared/sub-nav";
@@ -117,7 +118,12 @@ export function SubscriptionsView() {
   // Sprint 6 EP-14: create, edit and archive, each behind its own dialog.
   const [editing, setEditing] = useState<AdminSubscriptionPlan | "new" | null>(null);
   const [archiving, setArchiving] = useState<AdminSubscriptionPlan | null>(null);
-  const tableColumns = useMemo(() => columns((plan) => setEditing(plan), (plan) => setArchiving(plan)), []);
+  // Finance and operations read the plans; only a level that writes them gets the buttons.
+  const canWrite = useCan("plans.write");
+  const tableColumns = useMemo(() => {
+    const all = columns((plan) => setEditing(plan), (plan) => setArchiving(plan));
+    return all.filter((column) => canWrite || column.key !== "actions");
+  }, [canWrite]);
   const hasOldTiers = data ? TIER_VALUES.some((tier) => data.counts[tier] > 0) : false;
 
   return (
@@ -129,10 +135,12 @@ export function SubscriptionsView() {
             The plans sellers can subscribe to. A plan is data: its price is whole rupees and its limits are enforced. Payment is manual first; Stripe is off.
           </p>
         </div>
-        <Button className="min-h-11 md:min-h-8" onClick={() => setEditing("new")}>
-          <Plus aria-hidden />
-          New plan
-        </Button>
+        {canWrite ? (
+          <Button className="min-h-11 md:min-h-8" onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
+            New plan
+          </Button>
+        ) : null}
       </div>
 
       <SubNav label="Subscriptions" items={SUBSCRIPTION_PAGES} />

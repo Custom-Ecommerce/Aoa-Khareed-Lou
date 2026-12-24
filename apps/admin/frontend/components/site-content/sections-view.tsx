@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, TriangleAlert } from "lucide-react";
+import { useCan } from "@/components/dashboard/capabilities";
 import { usePlatformName } from "@/components/shared/platform-name";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ function ListSkeleton() {
 export function SectionsView() {
   const { data, error, loading, refetch } = useAdminFetch((signal) => listSiteSections(signal), [], { kind: "siteContent", name: "siteSections" });
   const platformName = usePlatformName();
+  const seesContact = useCan("contact.read");
+  const seesBanner = useCan("settings.read");
   // Sprint 15 phase 9: where the whole site stands, in one line of chips (live, waiting to publish, not written).
   const tally = data === null ? null : (["published", "draft_changes", "not_set"] as const).map((state) => ({ state, count: data.sections.filter((section) => section.state === state).length }));
 
@@ -66,20 +69,26 @@ export function SectionsView() {
         </ul>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Kept elsewhere</CardTitle>
-          <CardDescription>These are not part of the site content.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Link href="/contact" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            Contact inbox
-          </Link>
-          <Link href="/platform-banner" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            Platform banner
-          </Link>
-        </CardContent>
-      </Card>
+      {seesContact || seesBanner ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Kept elsewhere</CardTitle>
+            <CardDescription>These are not part of the site content.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {seesContact ? (
+              <Link href="/contact" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                Contact inbox
+              </Link>
+            ) : null}
+            {seesBanner ? (
+              <Link href="/platform-banner" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                Platform banner
+              </Link>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {error !== null && data === null ? (
         <Card role="alert" className="flex flex-col items-center gap-4 border-destructive/20 bg-destructive/8 px-6 py-12 text-center">
