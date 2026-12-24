@@ -37,7 +37,7 @@ import {
   type Cart,
   type PendingAttempt,
 } from "@/lib/pos-cart";
-import { ScanBuffer, cameraScanSupported, enterAction } from "@/lib/pos-scanner";
+import { ScanBuffer, cameraScanSupported, codeToLookUp, enterAction } from "@/lib/pos-scanner";
 import { storeHref } from "@/lib/store-routes";
 import { ApprovalDialog } from "./ApprovalDialog";
 import { CameraScanDialog } from "./CameraScanDialog";
@@ -194,6 +194,8 @@ export function PosCounter() {
     async (code: string, scanned: boolean) => {
       const q = code.trim();
       if (q === "") return;
+      // Only this code: the next scan may already be in the box when this answer comes.
+      const clearBox = () => setQuery((current) => (current.trim() === q ? "" : current));
       const answer = await readAnswer<{ products: PosCatalogProduct[] }>(storeFetch(`${posPath(storeId, "products")}?q=${encodeURIComponent(q)}`, { cache: "no-store" }));
       if (!answer.ok || !answer.data) {
         setNotice({ tone: "error", text: answer.status === 0 ? "Could not reach the server to look up the code." : "The search did not work. Try again." });
@@ -202,10 +204,10 @@ export function PosCounter() {
       const action = enterAction(answer.data.products, q, scanned);
       if (action.kind === "add") {
         add(action.product, action.variant);
-        setQuery("");
+        clearBox();
       } else if (action.kind === "not_found") {
         setNotice({ tone: "error", text: action.message });
-        setQuery("");
+        clearBox();
       } else {
         setResults(answer.data.products);
       }
@@ -296,7 +298,8 @@ export function PosCounter() {
     const result = scanRef.current.push(event.key, event.timeStamp || performance.now());
     if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
-      void submitCode(event.currentTarget.value, result?.scanned ?? false);
+      void submitCode(codeToLookUp(event.currentTarget.value, result), result?.scanned ?? false);
+      if (result?.scanned) setQuery("");
     }
   }
 

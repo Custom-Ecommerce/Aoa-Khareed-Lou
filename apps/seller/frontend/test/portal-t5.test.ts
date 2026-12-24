@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { ScanBuffer, codeToLookUp } from "../lib/pos-scanner";
+//IMPORTS
+
+// Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
+
+const read = (file: string): string => readFileSync(join(process.cwd(), ...file.split("/")), "utf8").replace(/\r\n/g, "\n");
+
+test("BUG-S16-024: a scan is looked up alone, not together with the text left in the search box", () => {
+  const buffer = new ScanBuffer();
+  let at = 1000;
+  for (const key of "gift") buffer.push(key, (at += 180));
+  at += 900;
+  for (const key of "8964000000002") buffer.push(key, (at += 8));
+  assert.equal(codeToLookUp("gift8964000000002", buffer.push("Enter", at + 8)), "8964000000002");
+  for (const key of "socks") buffer.push(key, (at += 180));
+  assert.equal(codeToLookUp("red socks", buffer.push("Enter", at + 180)), "red socks", "typed by a person: the whole box");
+  const counter = read("components/pos/PosCounter.tsx");
+  assert.match(counter, /submitCode\(codeToLookUp\(event\.currentTarget\.value, result\)/);
+  assert.match(counter, /setQuery\(\(current\) => \(current\.trim\(\) === q \? "" : current\)\)/, "an answer never wipes what was typed or scanned after it");
+});

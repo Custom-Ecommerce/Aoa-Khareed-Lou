@@ -51,6 +51,9 @@ export class ScanBuffer {
   }
 }
 
+/** What Enter looks up: a scan is its own code, whatever text was still in the box; typing is the whole box. */
+export const codeToLookUp = (boxText: string, entry: { code: string; scanned: boolean } | null): string => (entry?.scanned ? entry.code : boxText);
+
 const norm = (value: string | null | undefined): string => (value ?? "").trim().toLowerCase();
 
 /** The variant whose barcode or SKU is exactly the code (letters in any case), in the search answer; null when none or more than one. */
