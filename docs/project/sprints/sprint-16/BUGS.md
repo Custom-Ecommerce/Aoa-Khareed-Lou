@@ -41,3 +41,18 @@ One row per defect, appended by each batch (never rewrite another batch's rows).
 | BUG-S16-035 | T5 | 4.40 | billing page | it offered card payments and switching off cash, though the platform has cards off | P2 | FIXED | 1601f97 | seller-portal test/portal-t5.test.ts |
 | BUG-S16-036 | T5 | 4.40 | billing page | after an upgrade request the message pointed below, the details are above | P3 | FIXED | 1077d65 | seller-portal test/portal-t5.test.ts |
 | BUG-S16-037 | T5 | 4.29 | discounts list | an ended or used up code was shown as Active | P3 | FIXED | def2c26 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-038 | T6 | 5.2 5.3 | all themes, products and search | only the newest 24 products were listed and searched; older ones could not be found | P1 | FIXED | f274013, 76bc9bc | storefront-data test/catalog-whole-store.check.ts |
+| BUG-S16-039 | T6 | 5.9 | Milli, Rang, Noor checkout | a code refused at Place order was said only inside the closed summary, so the button seemed dead on a phone | P2 | FIXED | 0af1a90 | storefront-data test/checkout-code-refusal.check.ts |
+| BUG-S16-040 | T6 | 5.27 | Stiletto forms (CO-237) | the edges of form boxes were about 1.4:1 | P3 | FIXED | 2b7188b 441728f | theme-stiletto test/field-borders.check.ts, dark-mode.check.ts |
+| BUG-S16-041 | T6 | 5.27 | platform banner (CO-237) | the Shop now button was 17 px high on a phone | P3 | FIXED | b9c4196 | storefront-data test/platform-banner.check.ts |
+| BUG-S16-042 | T6 | 5.3 | Stiletto search | a search without result said that a collection is empty | P3 | FIXED | a91b999 | theme-stiletto test/search-and-list.check.ts |
+| BUG-S16-043 | T6 | 5.3 | Stiletto product cards | prices had no comma (Rs. 11999) | P3 | FIXED | 665e473 | theme-stiletto test/search-and-list.check.ts |
+| BUG-S16-044 | T6 | 5.3 | Stiletto header | the search box did nothing on Enter; the search picture in the menu was not a button | P1 | FIXED | cc19e2a | theme-stiletto test/search-and-list.check.ts |
+| BUG-S16-045 | T6 | 5.27 | Stiletto home | hero words could not be read over a light part of the picture | P2 | FIXED | 7896d1b | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-046 | T6 | 5.17 | Stiletto checkout | a refused order was not announced to a screen reader | P3 | FIXED | dad65e2 | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-047 | T6 | 5.27 | Stiletto header and cart | icon buttons had no name; a person button did nothing | P2 | FIXED | 7769bd2 | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-048 | T6 | 5.20 | order, review and article dates | UTC or device days, so 00:00 to 05:00 in Pakistan showed the day before | P3 | FIXED | a8903d1 | storefront-data test/pakistan-dates.check.ts |
+| BUG-S16-049 | T6 | 5.4 | Stiletto product page | the colour wish a shopper typed was lost | P2 | FIXED | 6f67189, 97c138b | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-050 | T6 | 5.2 | Stiletto All Products | a product in no collection (old data) was counted but not shown | P3 | FIXED | 8dd8282 | theme-stiletto test/search-and-list.check.ts |
+| BUG-S16-051 | T6 | 5.5 | Stiletto review page | the stars were 20 px wide | P3 | FIXED | 3e1cf2a | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-052 | T6 | 5.8 | Stiletto cart | Size: N/A, Color: N/A for a product without options | P3 | FIXED | d2de9a5 | theme-stiletto test/header-and-words.check.ts |
