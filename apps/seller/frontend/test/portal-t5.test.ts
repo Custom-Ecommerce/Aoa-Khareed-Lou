@@ -131,3 +131,10 @@ test("BUG-S16-035: billing offers card payments only where the platform takes th
   assert.match(page, /const codLocked = codEnabled && !cardAvailable;/);
   assert.match(page, /so it stays on\./);
 });
+
+test("BUG-S16-036: after asking for a plan the message points to where the payment details are", () => {
+  const section = read("components/dashboard/SubscriptionSection.tsx");
+  assert.equal(section.includes("Payment details are ready below."), false);
+  assert.equal(section.match(/"Payment details are ready above the plans\."/g)?.length, 2);
+  assert.ok(section.indexOf('"Pay for the "') < section.indexOf('title="Plans"'), "the details stand above the plans");
+});
