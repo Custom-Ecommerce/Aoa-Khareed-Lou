@@ -31,7 +31,7 @@ export function Hero({
           <picture>
             {imageSrcMobile ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(imageSrcMobile) ?? imageSrcMobile} sizes="100vw" /> : null}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...pictureSources(imageSrc, HERO_SIZES)} alt="" className="w-full h-full object-cover opacity-90" />
+            <img {...pictureSources(imageSrc, HERO_SIZES)} alt="" fetchPriority="high" className="w-full h-full object-cover opacity-90" />
           </picture>
         ) : videoSrc ? (
           <video

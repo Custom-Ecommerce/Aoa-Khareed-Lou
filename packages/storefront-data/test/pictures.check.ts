@@ -35,4 +35,9 @@ assert.deepEqual(plain, [], "these pictures load the seller's original file");
 for (const theme of ["milli", "rang", "noor"]) {
   assert.match(readFileSync(join(root, "themes", theme, "src/lib/assets.ts"), "utf8"), /pictureSrcSet\(url\)[\s\S]*pictureAt\(url, 400\)/, theme);
 }
+// BUG-S16-082: the big picture at the top is what a shopper waits for, so every theme asks the browser to load it first.
+for (const hero of ["milli/src/components/hero.tsx", "rang/src/components/hero.tsx", "noor/src/components/hero.tsx", "stiletto/src/components/hero/Hero.tsx"]) {
+  const tag = readFileSync(join(root, "themes", hero), "utf8").match(/<img\b[^>]*HERO_SIZES[^>]*>/)?.[0] ?? "";
+  assert.match(tag, /fetchPriority="high"/, hero);
+}
 console.log("pictures checks passed");
