@@ -37,3 +37,9 @@ test("BUG-S16-018: an import row over the plan limit does not show the code", ()
   assert.match(page, /\{importMessage\(row\.message\)\}/);
   assert.match(page, /importMessage\(report\.failedCsv\)/, "the file of failed rows too");
 });
+
+test("BUG-S16-020: the phone menu closes when a link in it is followed", () => {
+  const sidebar = read("components/dashboard/DashboardSidebar.tsx");
+  assert.match(sidebar, /useEffect\(\(\) => setOpenMobile\(false\), \[pathname, setOpenMobile\]\)/);
+  assert.match(sidebar, /<SidebarContent onClick=\{closeOnLink\}>/, "also the link of the page already open");
+});

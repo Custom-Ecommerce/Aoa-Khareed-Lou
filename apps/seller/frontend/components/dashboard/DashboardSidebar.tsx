@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   SidebarGroup,
   SidebarGroupContent,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { PreviewStoreButton } from "@/components/dashboard/PreviewStoreButton";
 import { SidebarScrollArea } from "@/components/dashboard/SidebarScrollArea";
@@ -161,6 +162,7 @@ export function DashboardSidebar({ initialOpenGroups }: { initialOpenGroups: rea
   const pathname = usePathname();
   const basePath = storeBasePath(storeId);
   const storeFetch = useStoreFetch();
+  const { setOpenMobile } = useSidebar();
   const [unread, setUnread] = useState<number | null>(null);
   // Which groups are open: the seller's choice (a cookie the server already read), plus the group of the page being looked at.
   const [openGroups, setOpenGroups] = useState<readonly NavGroupId[]>(initialOpenGroups);
@@ -177,6 +179,12 @@ export function DashboardSidebar({ initialOpenGroups }: { initialOpenGroups: rea
       clearInterval(timer);
     };
   }, [storeFetch, pathname]);
+  // The phone menu lies over the page, so it closes when the page changes, and when the link of the page already open is tapped.
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+  const closeOnLink = (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("a")) setOpenMobile(false);
+  };
+
   // Compare against the store-relative part of the URL ("/s/42/orders/7" → "/orders/7").
   const relativePath = pathname.startsWith(basePath) ? pathname.slice(basePath.length) || "/" : pathname;
 
@@ -219,7 +227,7 @@ export function DashboardSidebar({ initialOpenGroups }: { initialOpenGroups: rea
       </div>
 
       <SidebarScrollArea>
-      <SidebarContent>
+      <SidebarContent onClick={closeOnLink}>
         {NAV_GROUPS.map((group) => ({ group, links: group.links.filter((link) => roleSeesMenu(activeStore?.role, link.href)) }))
           // S8-B3: the menu shows only what the role may use (the backend is what enforces it); a group left empty is not shown.
           .filter(({ links }) => links.length > 0)
