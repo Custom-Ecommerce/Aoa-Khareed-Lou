@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clientAddressHeaders } from "@/lib/client-address";
+import { crossSiteRefusal } from "@/lib/proxy";
 import { LOGIN_INPUT_MESSAGE } from "@/lib/login-form";
 
 const PAYLOAD_API_URL = process.env.SELLER_BACKEND_API_URL || "http://localhost:4001";
@@ -21,6 +22,9 @@ const PAYLOAD_API_URL = process.env.SELLER_BACKEND_API_URL || "http://localhost:
  * instead of the Admin Backend (port 4000).
  */
 export async function POST(req: NextRequest) {
+  // Another site must not sign this browser in to an account of its choice.
+  const refused = crossSiteRefusal(req);
+  if (refused) return refused;
   let body: { email?: string; password?: string };
   try {
     body = await req.json();
