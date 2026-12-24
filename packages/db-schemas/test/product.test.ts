@@ -133,7 +133,9 @@ test('product slug is unique per store, and catalog indexes lead with store', ()
   const unique = indexes.find(([fields]) => 'slug' in fields && 'store' in fields);
   assert.ok(unique, 'store+slug index exists');
   assert.equal(unique[1].unique, true);
-  for (const [fields] of indexes) assert.equal(Object.keys(fields)[0], 'store');
+  // BUG-S16-076: two jobs read the products of EVERY store: the console's list (newest first) and the clean-up of old trash. Only these two may start without it.
+  const platformWide = indexes.map(([fields]) => fields).filter((fields) => Object.keys(fields)[0] !== 'store');
+  assert.deepEqual(platformWide, [{ createdAt: -1, _id: -1 }, { deletedAt: 1 }]);
 });
 
 test('price sorting is indexed on minPrice, and the SKU helper index does not claim uniqueness', () => {
