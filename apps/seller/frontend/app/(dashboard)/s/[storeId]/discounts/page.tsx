@@ -2,6 +2,7 @@
 
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { groupPatch } from "@/lib/store-settings-form";
 import { useState } from "react";
 import { dayEnd, dayStart, discountErrorText, discountStatus, toDayInput } from "@/lib/discount-form";
 
@@ -71,6 +72,30 @@ function datesLabel(d: DiscountDoc): string {
 
 const optionalNumber = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
+/** A code as the form shows it. */
+function formOf(discount: DiscountDoc) {
+  return {
+    code: discount.code,
+    type: discount.type,
+    value: String(discount.value),
+    minOrderAmount: discount.minOrderAmount == null ? "" : String(discount.minOrderAmount),
+    maxUses: discount.maxUses == null ? "" : String(discount.maxUses),
+    startDate: toDayInput(discount.startDate),
+    endDate: toDayInput(discount.endDate),
+  };
+}
+
+/** What the form sends, in the shape the API takes. */
+function fieldsOf(form: { value: string; minOrderAmount: string; maxUses: string; startDate: string; endDate: string }) {
+  return {
+    value: Number(form.value),
+    minOrderAmount: optionalNumber(form.minOrderAmount),
+    maxUses: optionalNumber(form.maxUses),
+    startDate: dayStart(form.startDate),
+    endDate: dayEnd(form.endDate),
+  };
+}
+
 export default function DashboardDiscountsPage() {
   const storeFetch = useStoreFetch();
   const active = useStoreQuery<PayloadFindResponse<DiscountDoc>>("discounts", "/api/dashboard/discounts");
@@ -104,15 +129,7 @@ export default function DashboardDiscountsPage() {
 
   function openEdit(discount: DiscountDoc) {
     setEditing(discount);
-    setForm({
-      code: discount.code,
-      type: discount.type,
-      value: String(discount.value),
-      minOrderAmount: discount.minOrderAmount == null ? "" : String(discount.minOrderAmount),
-      maxUses: discount.maxUses == null ? "" : String(discount.maxUses),
-      startDate: toDayInput(discount.startDate),
-      endDate: toDayInput(discount.endDate),
-    });
+    setForm(formOf(discount));
     setFormError(null);
     setShowForm(true);
   }
@@ -121,18 +138,19 @@ export default function DashboardDiscountsPage() {
     e.preventDefault();
     setSaving(true);
     setFormError(null);
-    const shared = {
-      value: Number(form.value),
-      minOrderAmount: optionalNumber(form.minOrderAmount),
-      maxUses: optionalNumber(form.maxUses),
-      startDate: dayStart(form.startDate),
-      endDate: dayEnd(form.endDate),
-    };
+    const shared = fieldsOf(form);
+    // Only what changed is sent: a save never undoes what another tab saved in between (BUG-S16-088).
+    const payload = editing ? groupPatch(fieldsOf(formOf(editing)), shared) : { ...shared, code: form.code.trim().toUpperCase(), type: form.type };
+    if (payload === null) {
+      setSaving(false);
+      setShowForm(false);
+      return;
+    }
     try {
       const res = await storeFetch(editing ? `/api/dashboard/discounts/${editing.id}` : "/api/dashboard/discounts", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? shared : { ...shared, code: form.code.trim().toUpperCase(), type: form.type }),
+        body: JSON.stringify(payload),
       });
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok) {
