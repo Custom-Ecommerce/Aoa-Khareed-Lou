@@ -318,10 +318,10 @@ export function CheckoutPage() {
             </fieldset>
           </Step>
 
-          {flow.orderError ? (
+          {flow.orderError ?? flow.codeRefusal ? (
             <div role="alert" className="flex items-start gap-3 rounded-soft border border-destructive p-4">
               <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
-              <p className="text-small font-semibold text-destructive">{flow.orderError}</p>
+              <p className="text-small font-semibold text-destructive">{flow.orderError ?? flow.codeRefusal}</p>
             </div>
           ) : null}
           {flow.blockReason ? (
