@@ -84,7 +84,7 @@ export function ReviewOrder({ orderId, phone }: { orderId: string; phone: string
         >
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Item</span>
-            <select className="h-11 rounded-lg border border-(--st-gray-300) bg-(--panel) px-2" value={chosen} onChange={(event) => setProductId(event.target.value)}>
+            <select className="h-11 rounded-lg border border-(--form-border) bg-(--panel) px-2" value={chosen} onChange={(event) => setProductId(event.target.value)}>
               {items.map((item) => (
                 <option key={item.productId} value={item.productId}>
                   {item.productTitle}
@@ -104,7 +104,7 @@ export function ReviewOrder({ orderId, phone }: { orderId: string; phone: string
                   aria-checked={rating === star}
                   aria-label={`${star} out of 5: ${RATING_WORDS[star]}`}
                   onClick={() => setRating(star)}
-                  className={`size-11 leading-none ${star <= rating ? "text-amber-400" : "text-(--st-gray-300)"}`}
+                  className={`size-11 leading-none ${star <= rating ? "text-amber-400" : "text-(--form-border)"}`}
                 >
                   ★
                 </button>
@@ -115,18 +115,18 @@ export function ReviewOrder({ orderId, phone }: { orderId: string; phone: string
 
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Your name (shown with the review)</span>
-            <input className="h-11 rounded-lg border border-(--st-gray-300) px-2" maxLength={40} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="e.g. Fatima K." />
+            <input className="h-11 rounded-lg border border-(--form-border) px-2" maxLength={40} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="e.g. Fatima K." />
           </label>
 
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Title (optional)</span>
-            <input className="h-11 rounded-lg border border-(--st-gray-300) px-2" maxLength={80} value={title} onChange={(event) => setTitle(event.target.value)} />
+            <input className="h-11 rounded-lg border border-(--form-border) px-2" maxLength={80} value={title} onChange={(event) => setTitle(event.target.value)} />
           </label>
 
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Your review</span>
             <textarea
-              className="rounded-lg border border-(--st-gray-300) p-2"
+              className="rounded-lg border border-(--form-border) p-2"
               rows={4}
               required
               minLength={5}

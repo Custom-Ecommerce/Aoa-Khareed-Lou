@@ -194,7 +194,7 @@ function FeedbackFormContent() {
                           type="button"
                           onClick={() => setRating(star)}
                           className={`transition-transform active:scale-125 focus:outline-none ${
-                            star <= rating ? "text-amber-400" : "text-(--st-gray-300)"
+                            star <= rating ? "text-amber-400" : "text-(--form-border)"
                           }`}
                         >
                           ★
@@ -216,7 +216,7 @@ function FeedbackFormContent() {
                         value={orderNumber}
                         onChange={(e) => setOrderNumber(e.target.value)}
                         placeholder="e.g. ORD-ABCD2345"
-                        className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                        className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                       />
                     </div>
                     <div>
@@ -232,7 +232,7 @@ function FeedbackFormContent() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. 0300 1234567"
-                        className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                        className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -248,7 +248,7 @@ function FeedbackFormContent() {
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
                       placeholder="e.g. Fatima K."
-                      className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                      className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                     />
                   </div>
 
@@ -263,7 +263,7 @@ function FeedbackFormContent() {
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="How was it?"
-                      className="w-full p-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all leading-relaxed"
+                      className="w-full p-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all leading-relaxed"
                     />
                   </div>
 

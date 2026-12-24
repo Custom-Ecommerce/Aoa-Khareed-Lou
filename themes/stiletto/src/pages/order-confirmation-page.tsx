@@ -107,7 +107,7 @@ function AskForDetails({ lookup }: { lookup: ReturnType<typeof useOrderLookup> }
           ? "Too many attempts. Please wait a minute and try again."
           : "We could not check your order right now. Please try again."
         : null);
-  const field = "w-full h-11 bg-white/10 border border-white/20 rounded-lg px-3.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/60";
+  const field = "w-full h-11 bg-white/10 border border-white/50 rounded-lg px-3.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/60";
 
   return (
     <div className={card}>

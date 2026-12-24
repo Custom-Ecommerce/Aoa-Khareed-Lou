@@ -100,7 +100,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
                     </label>
                     <select
                       id={id}
-                      className="h-11 rounded-lg border border-(--st-gray-300) bg-(--panel) px-2"
+                      className="h-11 rounded-lg border border-(--form-border) bg-(--panel) px-2"
                       value={quantities[keyOf(line)] ?? 0}
                       onChange={(event) => setQuantities({ ...quantities, [keyOf(line)]: Number(event.target.value) })}
                     >
@@ -116,7 +116,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
           </ul>
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Reason</span>
-            <select className="h-11 rounded-lg border border-(--st-gray-300) bg-(--panel) px-2" value={reasonCode} onChange={(event) => setReasonCode(event.target.value as ReturnReasonCode)}>
+            <select className="h-11 rounded-lg border border-(--form-border) bg-(--panel) px-2" value={reasonCode} onChange={(event) => setReasonCode(event.target.value as ReturnReasonCode)}>
               {REASONS.map((reason) => (
                 <option key={reason.value} value={reason.value}>
                   {reason.label}
@@ -126,7 +126,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-bold uppercase tracking-wider text-(--st-gray-800)">Note (optional)</span>
-            <textarea className="rounded-lg border border-(--st-gray-300) p-2" rows={3} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} />
+            <textarea className="rounded-lg border border-(--form-border) p-2" rows={3} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} />
           </label>
           {request.message ? (
             <p role="alert" className="text-(--st-rose-700)">

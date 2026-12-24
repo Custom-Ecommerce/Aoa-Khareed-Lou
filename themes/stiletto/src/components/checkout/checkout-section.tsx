@@ -48,7 +48,7 @@ const createEmptyAddress = (): AddressDetails => ({
 });
 
 const inputBaseClasses =
-  "w-full h-11 bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid)/40 transition-colors";
+  "w-full h-11 bg-(--ink-solid)/5 border border-(--form-border) rounded-xl pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid) transition-colors";
 const labelBaseClasses =
   "text-xs text-(--text-primary)/70 tracking-wider uppercase font-medium";
 
@@ -74,7 +74,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function PaymentOption({ selected, title, description, onSelect }: { selected: boolean; title: string; description: string; onSelect: () => void }) {
   return (
-    <label className="p-4 bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl flex items-start gap-3 cursor-pointer">
+    <label className="p-4 bg-(--ink-solid)/5 border border-(--form-border) rounded-xl flex items-start gap-3 cursor-pointer">
       <input type="radio" name="paymentMethod" checked={selected} onChange={onSelect} className="sr-only" />
       <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-(--cta-strong) flex items-center justify-center shrink-0">
         {selected && <span className="w-2 h-2 rounded-full bg-(--cta-strong)" />}
@@ -150,7 +150,7 @@ function DiscountCodeBox({ storedCode, appliedCode, error, busy, onApply, onRemo
               apply();
             }
           }}
-          className="min-w-0 flex-1 h-10 rounded-lg border border-(--text-inverse)/20 bg-(--on-media-bg)/5 px-3 text-xs uppercase text-[var(--text-inverse)] placeholder:normal-case placeholder:text-(--text-inverse)/40 focus:outline-none focus:border-(--text-inverse)/50"
+          className="min-w-0 flex-1 h-10 rounded-lg border border-(--text-inverse)/50 bg-(--on-media-bg)/5 px-3 text-xs uppercase text-[var(--text-inverse)] placeholder:normal-case placeholder:text-(--text-inverse)/40 focus:outline-none focus:border-(--text-inverse)"
         />
         <button type="button" onClick={apply} disabled={busy || text.trim() === ""} className="h-10 shrink-0 rounded-lg border border-(--text-inverse)/30 px-3 text-xs font-semibold text-[var(--text-inverse)] disabled:opacity-50">
           {busy ? "Checking…" : "Apply"}
@@ -584,7 +584,7 @@ export function CheckoutSection({
                 }}
                 aria-invalid={fieldErrors.notes ? true : undefined}
                 aria-describedby={fieldErrors.notes ? "order-notes-error" : undefined}
-                className={`w-full bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid)/40 transition-colors resize-none ${fieldErrors.notes ? inputErrorClasses : ""}`}
+                className={`w-full bg-(--ink-solid)/5 border border-(--form-border) rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid) transition-colors resize-none ${fieldErrors.notes ? inputErrorClasses : ""}`}
               />
               <FieldError id="order-notes-error" message={fieldErrors.notes} />
             </div>

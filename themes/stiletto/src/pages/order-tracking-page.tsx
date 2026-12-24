@@ -90,7 +90,7 @@ function TrackOrderContent({ initialOrderId }: { initialOrderId: string }) {
                       value={lookup.values.orderId}
                       onChange={(e) => lookup.setField("orderId", e.target.value)}
                       aria-invalid={lookup.errors.orderId ? true : undefined}
-                      className="w-full h-11 bg-(--panel)/80 border border-[var(--separator-border)] rounded-lg px-3.5 text-sm text-[var(--featured-text)] focus:border-(--ink-solid) focus:outline-none transition-all"
+                      className="w-full h-11 bg-(--panel)/80 border border-(--form-border) rounded-lg px-3.5 text-sm text-[var(--featured-text)] focus:border-(--ink-solid) focus:outline-none transition-all"
                     />
                   </div>
 
@@ -108,7 +108,7 @@ function TrackOrderContent({ initialOrderId }: { initialOrderId: string }) {
                       value={lookup.values.phone}
                       onChange={(e) => lookup.setField("phone", e.target.value)}
                       aria-invalid={lookup.errors.phone ? true : undefined}
-                      className="w-full h-11 bg-(--panel)/80 border border-[var(--separator-border)] rounded-lg px-3.5 text-sm text-[var(--featured-text)] focus:border-(--ink-solid) focus:outline-none transition-all"
+                      className="w-full h-11 bg-(--panel)/80 border border-(--form-border) rounded-lg px-3.5 text-sm text-[var(--featured-text)] focus:border-(--ink-solid) focus:outline-none transition-all"
                     />
                   </div>
                 </div>
