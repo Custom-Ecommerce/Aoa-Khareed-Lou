@@ -43,3 +43,11 @@ test("BUG-S16-020: the phone menu closes when a link in it is followed", () => {
   assert.match(sidebar, /useEffect\(\(\) => setOpenMobile\(false\), \[pathname, setOpenMobile\]\)/);
   assert.match(sidebar, /<SidebarContent onClick=\{closeOnLink\}>/, "also the link of the page already open");
 });
+
+test("BUG-S16-021: Try again loads the page that failed, not the store list", () => {
+  const notice = read("components/dashboard/WorkspaceNotice.tsx");
+  const offline = notice.slice(notice.indexOf('case "BACKEND_OFFLINE"'));
+  assert.match(offline, /<ReloadButton>Try again<\/ReloadButton>/);
+  assert.doesNotMatch(offline, /href: "\/"/);
+  assert.match(read("components/dashboard/shared/ReloadButton.tsx"), /window\.location\.reload\(\)/);
+});
