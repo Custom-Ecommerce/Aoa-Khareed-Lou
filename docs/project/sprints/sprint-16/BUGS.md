@@ -25,3 +25,19 @@ One row per defect, appended by each batch (never rewrite another batch's rows).
 | BUG-S16-019 | T4 | 4.12 | product import | a column with an unknown name was dropped without a word, so its values were lost unseen | P2 | FIXED | 390c7ca | seller-backend test/product-bulk-import.test.ts |
 | BUG-S16-020 | T4 | 4.2 | seller portal menu on a phone | the menu stayed open over the page after a link was tapped | P2 | FIXED | 881ca16 | seller-portal test/portal-t4.test.ts |
 | BUG-S16-021 | T4 | 4.2 | seller portal, "Can't reach the server" | "Try again" opened the store list, not the page that had failed | P3 | FIXED | fac45a5 | seller-portal test/portal-t4.test.ts |
+| BUG-S16-022 | T5 | 4.54 | counter sale API | a retry of the sale that took the last unit was answered "out of stock", though the sale was saved | P2 | FIXED | e98e76b | seller-backend test/pos-sales.test.ts |
+| BUG-S16-023 | T5 | 4.51 | counter, Recent sales | Void was offered on a sale that was already refunded | P2 | FIXED | 3c0f2cf | seller-backend test/pos-sales.test.ts |
+| BUG-S16-024 | T5 | 4.47 | counter search | a scan while text was in the box was looked up together with that text, so nothing was found | P2 | FIXED | 68c1fd9 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-025 | T5 | 4.48 4.55 | counter cart | on a low laptop screen the cart items had only 24 px | P2 | FIXED | de2ef52 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-026 | T5 | 4.48 | counter discount | a discount that cannot be read (150 %) kept its last valid part (15 %) and Finish stayed on | P2 | FIXED | db33c4e | seller-portal test/portal-t5.test.ts |
+| BUG-S16-027 | T5 | 4.49 | counter payment | an amount that is not whole rupees was taken as exact cash without a word | P2 | FIXED | d66f5fe | seller-portal test/portal-t5.test.ts |
+| BUG-S16-028 | T5 | 4.49 | counter payment | after a reload the payment boxes were empty but the kept amounts still counted | P2 | FIXED | b8be63f | seller-portal test/portal-t5.test.ts |
+| BUG-S16-029 | T5 | 4.51 | counter void | a void whose answer was lost said "Press Finish again" | P3 | FIXED | 68b97e7 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-030 | T5 | 4.51 | counter void | the browser filled a saved login into the reason and PIN | P3 | FIXED | 4968c68 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-031 | T5 | 4.29 | discount form | a refused code said only "Invalid request" | P2 | FIXED | d4332e1 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-032 | T5 | 4.29 | discount form | the first and last day followed the computer's time zone, not Pakistan | P3 | FIXED | 64b807f | seller-portal test/portal-t5.test.ts |
+| BUG-S16-033 | T5 | 4.31 4.35 | broadcast and blog lists | dates followed the computer's time zone, not Pakistan | P3 | FIXED | 5f7ecaf | seller-portal test/portal-t5.test.ts |
+| BUG-S16-034 | T5 | 4.31 | broadcast page | it said there was nothing while the lists were still loading | P3 | FIXED | d5301dc | seller-portal test/portal-t5.test.ts |
+| BUG-S16-035 | T5 | 4.40 | billing page | it offered card payments and switching off cash, though the platform has cards off | P2 | FIXED | 1601f97 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-036 | T5 | 4.40 | billing page | after an upgrade request the message pointed below, the details are above | P3 | FIXED | 1077d65 | seller-portal test/portal-t5.test.ts |
+| BUG-S16-037 | T5 | 4.29 | discounts list | an ended or used up code was shown as Active | P3 | FIXED | def2c26 | seller-portal test/portal-t5.test.ts |
