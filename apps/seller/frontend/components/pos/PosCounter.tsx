@@ -159,7 +159,9 @@ export function PosCounter() {
 
   const totals = useMemo(() => cartTotals(cart, ctx?.tax ?? null), [cart, ctx?.tax]);
   const payment = useMemo(() => paymentState(cart, totals.total), [cart, totals.total]);
-  const blocked = finishBlockedReason({ online, busy, shiftOpen: Boolean(ctx?.openShift), cart, payment });
+  const discountProblem = parseDiscount(discountType, discountText).problem;
+  const entryProblem = discountProblem;
+  const blocked = finishBlockedReason({ online, busy, shiftOpen: Boolean(ctx?.openShift), cart, payment, entryProblem });
   const locked = uncertain || busy;
 
   const edit = useCallback(
@@ -219,7 +221,7 @@ export function PosCounter() {
   const finish = useCallback(
     async (approval?: ManagerApproval) => {
       if (finishingRef.current) return; // a double click is one attempt
-      if (finishBlockedReason({ online, busy: false, shiftOpen: Boolean(ctx?.openShift), cart, payment }) !== null) return;
+      if (finishBlockedReason({ online, busy: false, shiftOpen: Boolean(ctx?.openShift), cart, payment, entryProblem }) !== null) return;
       if (!approval && discountNeedsPin(cart, ctx?.discountLimitPercent ?? 0)) {
         setApprovalError(null);
         setApprovalOpen(true);
@@ -264,7 +266,7 @@ export function PosCounter() {
       setNotice({ tone: "error", text: saleErrorText(answer.status, answer.code, answer.message) });
       if (answer.code === "SHIFT_NOT_OPEN") void loadContext();
     },
-    [cart, ctx?.discountLimitPercent, ctx?.openShift, loadContext, online, payment, pending, storeFetch, storeId, totals.total, uncertain],
+    [cart, ctx?.discountLimitPercent, ctx?.openShift, entryProblem, loadContext, online, payment, pending, storeFetch, storeId, totals.total, uncertain],
   );
 
   // Counter keys. A printable key typed while nothing is focused goes to the search box (a scanner never needs a click first).
@@ -307,7 +309,7 @@ export function PosCounter() {
     setDiscountType(type);
     setDiscountText(text);
     const parsed = parseDiscount(type, text);
-    if (!parsed.problem) edit((current) => ({ ...current, discount: parsed.discount }));
+    edit((current) => ({ ...current, discount: parsed.discount }));
   }
 
   function setCash(text: string) {
@@ -360,7 +362,6 @@ export function PosCounter() {
 
   const shift = ctx.openShift;
   const count = itemCount(cart);
-  const discountProblem = parseDiscount(discountType, discountText).problem;
   const otherPayments = cart.payments.filter((p) => p.method !== "cash");
 
   const renderCart = (prefix: "side" | "drawer") => (

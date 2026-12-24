@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ScanBuffer, codeToLookUp } from "../lib/pos-scanner";
+import { EMPTY_CART, finishBlockedReason, paymentState, type Cart } from "../lib/pos-cart";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -28,4 +29,17 @@ test("BUG-S16-025: the items of the cart stay visible on a low laptop screen", (
   assert.match(counter, /aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col overflow-y-auto"/, "the whole column scrolls when it does not fit");
   assert.match(counter, /<div className="min-h-48 flex-1 overflow-y-auto px-4 py-3">/, "the items never shrink away");
   assert.match(counter, /className="sticky bottom-0 [^"]*bg-card[^"]*">\n\s*<Button className="h-14 text-lg" disabled=\{blocked/, "Finish stays in reach");
+});
+
+const cartOf = (over: Partial<Cart> = {}): Cart => ({ ...EMPTY_CART, lines: [{ productId: "p", variantId: "v", title: "Socks", variantTitle: "", sku: null, unitPrice: 650, stock: 9, qty: 1 }], ...over });
+
+test("BUG-S16-026: a discount that cannot be read is not taken off, and Finish waits", () => {
+  const cart = cartOf();
+  const input = { online: true, busy: false, shiftOpen: true, cart, payment: paymentState(cart, 650) };
+  assert.equal(finishBlockedReason(input), null);
+  assert.equal(finishBlockedReason({ ...input, entryProblem: "A percent discount is at most 100." }), "A percent discount is at most 100.");
+  const counter = read("components/pos/PosCounter.tsx");
+  assert.match(counter, /edit\(\(current\) => \(\{ \.\.\.current, discount: parsed\.discount \}\)\)/);
+  assert.doesNotMatch(counter, /if \(!parsed\.problem\) edit/, "15 % does not stay when the text became 150");
+  assert.equal(counter.match(/finishBlockedReason\(\{[^}]*entryProblem/g)?.length, 2, "the button and the F9 key");
 });

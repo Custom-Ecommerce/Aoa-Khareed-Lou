@@ -270,6 +270,8 @@ export interface FinishInput {
   shiftOpen: boolean;
   cart: Cart;
   payment: PaymentState;
+  /** A typed discount or payment that cannot be read: nothing is sold on a guess. */
+  entryProblem?: string | null;
 }
 
 /** Why Finish is disabled, or null when it may be pressed. The network check comes first: the counter never sells offline (D-124). */
@@ -278,6 +280,7 @@ export function finishBlockedReason(input: FinishInput): string | null {
   if (input.busy) return "Saving the sale…";
   if (!input.shiftOpen) return "Open a shift before you sell.";
   if (input.cart.lines.length === 0) return "Scan or search a product to start a sale.";
+  if (input.entryProblem) return input.entryProblem;
   if (!input.payment.ok) return input.payment.message;
   return null;
 }
