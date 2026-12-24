@@ -46,7 +46,7 @@ export function Hero({
             <source src={videoSrc} type="video/mp4" />
           </video>
         ) : null}
-        <div className="absolute inset-0 bg-(--surface-inverse)/20" />
+        <div className="absolute inset-0 bg-(--surface-inverse)/55" />
       </div>
 
       <div className="relative z-10 px-6 md:px-16 pt-[120px] pb-8 md:pb-12 max-w-container-max mx-auto w-full h-full flex flex-col md:flex-row">
