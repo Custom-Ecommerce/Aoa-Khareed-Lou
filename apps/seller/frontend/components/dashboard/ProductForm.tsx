@@ -27,6 +27,7 @@ import { VariantBuilder } from "@/components/dashboard/VariantBuilder";
 import { ProductSeo } from "@/components/dashboard/ProductSeo";
 import { ProductVideos } from "@/components/dashboard/ProductVideos";
 import type { VideoEntry } from "@/components/dashboard/ProductVideos";
+import { uploadProblem } from "@/lib/media";
 import { slugDraft, slugify } from "@/lib/slug";
 import { thumbUrl } from "@/lib/thumb-url";
 
@@ -173,6 +174,11 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
     setUploading(true);
     try {
       for (const file of files.slice(0, remaining)) {
+        const problem = file.type.startsWith("video/") ? "Use a JPG, PNG, WebP or GIF image." : uploadProblem(file);
+        if (problem) {
+          toast.error(`${file.name}: ${problem}`);
+          continue;
+        }
         const body = new FormData();
         body.set("file", file);
         body.set("alt", form.title || "Product image");
@@ -185,6 +191,8 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
         const doc = data.doc ?? data;
         setForm((f) => ({ ...f, images: [...f.images, { id: doc.id, url: doc.url ?? "" }] }));
       }
+    } catch {
+      toast.error("Could not reach the server. Please try again.");
     } finally {
       setUploading(false);
       e.target.value = "";

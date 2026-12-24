@@ -57,7 +57,9 @@ async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAn
   form.append('signature', signature);
 
   const res = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/' + resource + '/upload', { method: 'POST', body: form });
-  if (!res.ok) throw new HttpError(502, label + ' upload was refused');
+  // 400 is Cloudinary's answer for a file it cannot read (a broken one, or another type with a picture's name): the seller's to fix. Anything else is not.
+  if (res.status === 400) throw new HttpError(422, 'This file could not be read as a ' + (resource === 'image' ? 'picture' : 'video') + '. It may be damaged. Choose another one.');
+  if (!res.ok) throw new HttpError(502, label + ' upload did not work. Please try again in a moment.');
   const json = (await res.json()) as UploadAnswer;
   if (!json.secure_url || !json.public_id) throw new HttpError(502, label + ' upload returned no address');
   return { ...json, secure_url: json.secure_url, public_id: json.public_id };

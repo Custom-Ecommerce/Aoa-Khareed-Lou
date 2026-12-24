@@ -119,14 +119,15 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (!(file instanceof Blob)) return jsonError(422, 'file is required');
     const fields = mediaUploadFieldsSchema.safeParse({ alt: form.get('alt') });
     if (!fields.success) return jsonError(422, 'alt is required (1 to 200 characters)');
+    if (file.size === 0) return jsonError(422, 'This file is empty. Choose another one.');
     const isVideo = file.type.startsWith('video/');
     if (isVideo) {
       const types: readonly string[] = MEDIA_VIDEO_MIME_TYPES;
       if (!types.includes(file.type)) return refusal(415, 'MEDIA_VIDEO_FORMAT', 'Use an MP4, WebM or MOV video.');
       if (file.size > MEDIA_VIDEO_MAX_BYTES) return refusal(413, 'MEDIA_VIDEO_TOO_LARGE', 'A video can be at most 50 MB.');
     } else {
-      if (!ALLOWED_TYPES.includes(file.type)) return jsonError(415, 'unsupported image type');
-      if (file.size > MAX_BYTES) return jsonError(413, 'image is larger than 10 MB');
+      if (!ALLOWED_TYPES.includes(file.type)) return jsonError(415, 'Use a JPG, PNG, WebP or GIF image.');
+      if (file.size > MAX_BYTES) return jsonError(413, 'An image can be at most 10 MB.');
     }
 
     assertCan(ctx.actor, 'create', 'media', ['alt']);
