@@ -53,6 +53,7 @@ const STOCK_REASON_LABELS: Record<string, string> = {
   storefront_order: "Customer order",
   storefront_order_released: "Order not saved, stock returned",
   order_cancelled: "Order cancelled, stock returned",
+  return_restock: "Customer return, stock returned",
 };
 
 /** The reason on a stock history row. A seller's own typed reason, or an unknown one, is shown as it is, without underscores. */
