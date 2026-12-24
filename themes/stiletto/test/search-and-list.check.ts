@@ -18,3 +18,12 @@ assert.match(searchPage, /emptyText=\{query \? `Nothing found for "\$\{query\}"\
 assert.equal(formatCurrency("11999", "PKR"), "Rs. 11,999");
 assert.equal(formatCurrency("650", "PKR"), "Rs. 650");
 assert.equal(formatCurrency("1234567", "PKR"), "Rs. 1,234,567");
+
+// ---- BUG-S16-044: typing a word and pressing Enter (or the magnifier) opens the results
+const drawer = source("components/header/SearchDrawer.tsx");
+assert.match(drawer, /<form role="search" action=\{paths\.search\} onSubmit=\{submit\}/);
+assert.match(drawer, /router\.push\(paths\.searchFor\(query\)\);/);
+assert.match(drawer, /if \(query === ""\) return;/, "an empty box goes nowhere");
+assert.match(drawer, /name="q"[\s\S]{0,200}maxLength=\{MAX_SEARCH_LENGTH\}/);
+assert.match(drawer, /<button type="submit" aria-label="Search"/);
+assert.doesNotMatch(source("components/header/MobileMenuSheet.tsx"), /<Search /, "the menu has no picture of a search that is not a button: the header's own search is beside it");

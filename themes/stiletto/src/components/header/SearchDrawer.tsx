@@ -1,4 +1,7 @@
+import { MAX_SEARCH_LENGTH } from "@markaz/storefront-data";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "../../shared/components/primitives/sheet";
 import { Button } from "../../shared/components/primitives/button";
@@ -12,13 +15,23 @@ export interface SearchDrawerProps {
 }
 
 export function SearchDrawer({ data }: SearchDrawerProps) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const query = text.trim();
+    if (query === "") return;
+    setOpen(false);
+    router.push(paths.searchFor(query));
+  };
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          data-source="partial" data-source-note="Popular collections come from the store's categories. The search box does not search in the source design." data-section="search-drawer" className="hover:opacity-60 transition-opacity text-inherit"
+          data-source="partial" data-source-note="Popular collections come from the store's categories." data-section="search-drawer" className="hover:opacity-60 transition-opacity text-inherit"
         >
           <Search className="size-6 md:size-8" strokeWidth={1.25} />
         </Button>
@@ -29,14 +42,23 @@ export function SearchDrawer({ data }: SearchDrawerProps) {
       >
         <SheetTitle className="sr-only">{headerDictionary.searchTitle}</SheetTitle>
         <div className="flex justify-between items-center mb-8 border-b border-[var(--nav-mobile-border)] pb-4 mt-8">
-          <div className="flex items-center gap-4 w-full">
-            <Search className="w-[26px] h-[26px] opacity-70" strokeWidth={1.25} />
+          <form role="search" action={paths.search} onSubmit={submit} className="flex items-center gap-4 w-full">
+            <button type="submit" aria-label="Search" className="relative tap-44 shrink-0">
+              <Search className="w-[26px] h-[26px] opacity-70" strokeWidth={1.25} />
+            </button>
             <Input
               type="text"
+              name="q"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              maxLength={MAX_SEARCH_LENGTH}
+              autoComplete="off"
+              enterKeyHint="search"
+              aria-label={headerDictionary.searchPlaceholder}
               placeholder={headerDictionary.searchPlaceholder}
               className="border-none bg-transparent outline-none w-full font-sans text-xl shadow-none h-auto px-0 placeholder:text-[var(--nav-mobile-muted)] focus-visible:ring-0"
             />
-          </div>
+          </form>
         </div>
         <div>
           <h4 className="font-sans text-[14px] text-[var(--nav-mobile-muted)] mb-6">
@@ -47,6 +69,7 @@ export function SearchDrawer({ data }: SearchDrawerProps) {
               <Link
                 key={collection}
                 href={paths.searchFor(collection)}
+                onClick={() => setOpen(false)}
                 className="font-sans text-[16px] text-[var(--nav-mobile-text)] hover:opacity-60 transition-opacity"
               >
                 {collection}
