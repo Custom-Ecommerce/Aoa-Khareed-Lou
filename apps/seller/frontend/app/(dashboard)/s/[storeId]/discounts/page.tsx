@@ -3,7 +3,7 @@
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useState } from "react";
-import { discountErrorText } from "@/lib/discount-form";
+import { dayEnd, dayStart, discountErrorText, toDayInput } from "@/lib/discount-form";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
@@ -64,22 +64,10 @@ function usedLabel(d: DiscountDoc): string {
   return typeof d.maxUses === "number" ? `${d.usedCount} / ${d.maxUses}` : `${d.usedCount} used`;
 }
 
-/** The yyyy-mm-dd a date input needs, in the seller's own timezone. */
-function toDayInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 function datesLabel(d: DiscountDoc): string {
   if (!d.startDate && !d.endDate) return "Any time";
   return `${d.startDate ? toDayInput(d.startDate) : "Now"} to ${d.endDate ? toDayInput(d.endDate) : "no end"}`;
 }
-
-/** A code runs from the start of its first day to the end of its last, in the seller's own timezone. */
-const dayStart = (day: string): string | null => (day ? new Date(`${day}T00:00:00`).toISOString() : null);
-const dayEnd = (day: string): string | null => (day ? new Date(`${day}T23:59:59.999`).toISOString() : null);
 
 const optionalNumber = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 

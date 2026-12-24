@@ -1,3 +1,5 @@
+import { pakistanToday } from "./format";
+
 /** The reading and writing of the discount code form (sales tools). */
 
 type Messages = Array<{ message?: string }>;
@@ -8,3 +10,10 @@ export function discountErrorText(body: unknown, fallback: string): string {
   const details = Array.isArray(data?.details) ? (data.details as Messages) : undefined;
   return details?.[0]?.message ?? data?.issues?.[0]?.message ?? data?.errors?.[0]?.message ?? (typeof data?.error === "string" ? data.error : fallback);
 }
+
+/** The yyyy-mm-dd a date input needs, the day in Pakistan. */
+export const toDayInput = (iso: string | null | undefined): string => (iso ? pakistanToday(new Date(iso)) : "");
+
+/** A code runs from the start of its first day to the end of its last, on Pakistan days (no daylight saving there). */
+export const dayStart = (day: string): string | null => (day ? new Date(`${day}T00:00:00.000+05:00`).toISOString() : null);
+export const dayEnd = (day: string): string | null => (day ? new Date(`${day}T23:59:59.999+05:00`).toISOString() : null);

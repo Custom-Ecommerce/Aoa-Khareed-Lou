@@ -8,6 +8,7 @@ import { OTHER_PAYMENT_METHODS, paymentTextProblem } from "../lib/pos-cart";
 import { typedEntries } from "../lib/pos-cart";
 import { voidErrorText } from "../lib/pos-shift-view";
 import { discountErrorText } from "../lib/discount-form";
+import { dayEnd, dayStart, toDayInput } from "../lib/discount-form";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -88,4 +89,14 @@ test("BUG-S16-031: a refused discount code says what is wrong, not only Invalid 
   assert.equal(discountErrorText({ issues: [{ message: "Too long" }] }, "x"), "Too long");
   assert.equal(discountErrorText(null, "Could not save this code."), "Could not save this code.");
   assert.match(read("app/(dashboard)/s/[storeId]/discounts/page.tsx"), /setFormError\(discountErrorText\(data, /);
+});
+
+test("BUG-S16-032: a discount code starts and ends on Pakistan days, whatever the computer is set to", () => {
+  assert.equal(dayStart("2026-12-24"), "2026-12-23T19:00:00.000Z");
+  assert.equal(dayEnd("2026-12-24"), "2026-12-24T18:59:59.999Z");
+  assert.equal(toDayInput("2026-12-23T19:00:00.000Z"), "2026-12-24", "read back as the day that was typed");
+  assert.equal(toDayInput("2026-12-24T18:59:59.999Z"), "2026-12-24");
+  assert.equal(dayStart(""), null);
+  assert.equal(dayEnd(""), null);
+  assert.equal(toDayInput(null), "");
 });
