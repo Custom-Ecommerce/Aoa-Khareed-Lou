@@ -111,6 +111,14 @@ check("only the active theme's scripts: one client component loads each theme on
   }
 });
 
+// BUG-S16-081: Next sent a product page's title, description and canonical link in the body when its data took a moment; a search engine ignores them there.
+check("the title, description and canonical link are always in the head: no visitor gets them streamed into the body", async () => {
+  const config = ((await import(pathToFileURL(join(root, "apps", "storefront", "next.config.mjs")).href)) as { default: { htmlLimitedBots?: RegExp } }).default;
+  for (const agent of ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Mozilla/5.0 (Linux; Android 11) Chrome/130 Mobile", ""]) {
+    assert.ok(config.htmlLimitedBots?.test(agent), JSON.stringify(agent));
+  }
+});
+
 check("the store pages never use the platform's next-themes (the theme scope owns the mode) and there is no public demo route", () => {
   // Sprint 15 phase 3: the stores and the system pages have root layouts of their own; no app/layout.tsx may wrap them again.
   assert.equal(existsSync(join(root, "apps", "storefront", "app", "layout.tsx")), false);

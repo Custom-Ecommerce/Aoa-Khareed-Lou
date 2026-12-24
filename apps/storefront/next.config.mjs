@@ -24,6 +24,9 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // BUG-S16-081: the title, description and canonical link always go into the head. By default Next streams them into the body for browsers and Googlebot when
+  // the data is not there yet, and a search engine does not read a canonical link in the body.
+  htmlLimitedBots: /.*/,
   webpack(config, { webpack }) {
     config.plugins.push(
       new webpack.NormalModuleReplacementPlugin(/^\.\/styles\/[a-z0-9-]+\.css$/, (resource) => {
