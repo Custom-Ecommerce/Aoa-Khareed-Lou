@@ -192,6 +192,8 @@ function FeedbackFormContent() {
                         <button
                           key={star}
                           type="button"
+                          aria-label={`${star} out of 5`}
+                          aria-pressed={star === rating}
                           onClick={() => setRating(star)}
                           className={`transition-transform active:scale-125 focus:outline-none ${
                             star <= rating ? "text-amber-400" : "text-(--form-border)"

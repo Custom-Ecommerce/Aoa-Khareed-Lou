@@ -3,8 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, User } from "lucide-react";
-import { Button } from "../../shared/components/primitives/button";
+import { ChevronDown, Heart } from "lucide-react";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { MegaMenu } from "./MegaMenu";
 import { MobileMenuSheet } from "./MobileMenuSheet";
@@ -118,9 +117,6 @@ export function Header({
             <Link href={paths.favourites} aria-label="Favourites" className="flex size-11 md:size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit">
               <Heart className="size-6 md:size-8" strokeWidth={1.25} />
             </Link>
-            <Button variant="ghost" size="icon" className="hover:opacity-60 transition-opacity text-inherit hidden md:flex">
-              <User className="size-6 md:size-8" strokeWidth={1.25} />
-            </Button>
             <CartDrawer data={cartDrawerData} />
           </div>
         </div>

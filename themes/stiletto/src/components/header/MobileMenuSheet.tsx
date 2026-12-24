@@ -28,6 +28,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Open menu"
             className="hover:opacity-60 transition-opacity text-inherit"
           >
             <Menu className="size-6 md:size-8" strokeWidth={1.25} />
@@ -47,7 +48,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
               className="h-15 w-24" // Mobile menu header ke liye height/width
             />
             <div className="flex items-center gap-4">
-              <SheetClose className="opacity-70 hover:opacity-100 transition-opacity">
+              <SheetClose aria-label="Close menu" className="opacity-70 hover:opacity-100 transition-opacity">
                 <X className="w-[26px] h-[26px]" strokeWidth={1.25} />
               </SheetClose>
             </div>

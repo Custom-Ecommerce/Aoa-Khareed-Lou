@@ -25,3 +25,13 @@ assert.ok(heroRatio >= 4.5, "hero words over a white picture: " + heroRatio.toFi
 // ---- BUG-S16-046: a refused order (sold out, price changed) is announced, as in the other themes
 assert.match(source("components/checkout/checkout-section.tsx"), /\{orderError && \(\s*<div role="alert"/);
 
+// ---- BUG-S16-047: the names of the icon buttons
+const names: Record<string, RegExp[]> = {
+  "components/header/SearchDrawer.tsx": [/aria-label=\{headerDictionary\.searchTitle\}/],
+  "components/header/MobileMenuSheet.tsx": [/aria-label="Open menu"/, /<SheetClose aria-label="Close menu"/],
+  "components/header/CartDrawer.tsx": [/aria-label=\{`Open cart, \$\{cartCount\} \$\{cartCount === 1 \? "item" : "items"\}`\}/, /<SheetClose aria-label="Close cart"/, /aria-label=\{`One less: \$\{item\.title\}`\}/, /aria-label=\{`One more: \$\{item\.title\}`\}/, /aria-label=\{`Remove \$\{item\.title\}`\}/],
+  "pages/feedback-page.tsx": [/aria-label=\{`\$\{star\} out of 5`\}\s*aria-pressed=\{star === rating\}/],
+};
+for (const [file, wanted] of Object.entries(names)) for (const name of wanted) assert.match(source(file), name, file);
+assert.doesNotMatch(source("components/header/Header.tsx"), /<User /, "shoppers have no accounts: a person button that does nothing is not drawn");
+

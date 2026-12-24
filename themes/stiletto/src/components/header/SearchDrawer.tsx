@@ -31,6 +31,7 @@ export function SearchDrawer({ data }: SearchDrawerProps) {
         <Button
           variant="ghost"
           size="icon"
+          aria-label={headerDictionary.searchTitle}
           data-source="partial" data-source-note="Popular collections come from the store's categories." data-section="search-drawer" className="hover:opacity-60 transition-opacity text-inherit"
         >
           <Search className="size-6 md:size-8" strokeWidth={1.25} />
