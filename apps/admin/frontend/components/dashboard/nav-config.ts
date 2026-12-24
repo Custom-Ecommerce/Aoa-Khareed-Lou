@@ -103,6 +103,14 @@ export function capabilityFor(pathname: string): string | null {
   return owningItem(pathname)?.capability ?? null;
 }
 
+/**
+ * True at the start address for a level that lands somewhere else: the overview page sends it there itself, and a gate that replaced the page would stop that
+ * redirect (a support admin saw "You cannot open this page" right after signing in). A level with no page at all has nowhere to go: false.
+ */
+export function startSendsOn(pathname: string, capabilities: readonly string[] | null): boolean {
+  return pathname === "/" && capabilities !== null && visibleNavGroups(capabilities).length > 0 && homeFor(capabilities) !== "/";
+}
+
 export interface Crumb {
   label: string;
   /** null: the page you are on. */

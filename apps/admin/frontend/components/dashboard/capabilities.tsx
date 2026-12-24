@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { NoPermission } from "@/components/shared/no-permission";
-import { capabilityFor } from "./nav-config";
+import { capabilityFor, startSendsOn } from "./nav-config";
 
 /**
  * Sprint 15 phase 9: the signed-in level's capabilities, read once on the server by the dashboard layout and handed to the client. null means "not known":
@@ -30,6 +30,7 @@ export function CapabilityGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const capabilities = useCapabilities();
   const needed = capabilityFor(pathname);
+  if (startSendsOn(pathname, capabilities)) return <>{children}</>;
   if (needed !== null && capabilities !== null && !capabilities.includes(needed)) return <NoPermission />;
   return <>{children}</>;
 }

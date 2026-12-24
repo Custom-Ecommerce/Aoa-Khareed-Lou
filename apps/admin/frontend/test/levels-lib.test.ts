@@ -1,6 +1,9 @@
 import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
+import * as nav from "../components/dashboard/nav-config";
 import { NAV_GROUPS, homeFor, pageTitleFor, visibleNavGroups } from "../components/dashboard/nav-config";
 import { auditExportHref } from "../lib/audit";
 import { ADMIN_LEVEL_OPTIONS, inviteBody, inviteProblems, levelLabel, newPasswordProblem, reasonProblem, statusText, userActions } from "../lib/admin-users";
@@ -40,6 +43,18 @@ test("a level lands on the overview when it may read it, else on the first page 
   assert.equal(homeFor(SUPPORT), "/orders");
   assert.equal(homeFor(["sellers.read"]), "/sellers");
   assert.equal(homeFor([]), "/login");
+});
+
+test("BUG-S16-064: the start address sends a level without the overview on to its first page instead of closing in front of it", () => {
+  const sendsOn = (nav as unknown as { startSendsOn: (pathname: string, capabilities: readonly string[] | null) => boolean }).startSendsOn;
+  assert.equal(sendsOn("/", SUPPORT), true, "the overview page redirects to /orders itself, so the gate must let it run");
+  assert.equal(sendsOn("/", FINANCE), false, "it has the overview");
+  assert.equal(sendsOn("/", []), false, "no page at all: there is nowhere to go, so the page says it is closed");
+  assert.equal(sendsOn("/", null), false);
+  assert.equal(sendsOn("/users", SUPPORT), false, "every other closed page still says so");
+  const gate = fs.readFileSync(path.join(process.cwd(), "components", "dashboard", "capabilities.tsx"), "utf8");
+  assert.ok(gate.indexOf("if (startSendsOn(pathname, capabilities)) return") > 0);
+  assert.ok(gate.indexOf("if (startSendsOn(") < gate.indexOf("return <NoPermission />"), "asked before the page is closed");
 });
 
 test("level labels and the four options", () => {
