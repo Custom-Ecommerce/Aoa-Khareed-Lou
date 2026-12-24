@@ -19,7 +19,6 @@ import {
   ARTICLE_LIMITS,
   articleFormProblems,
   articleFormToPayload,
-  articleSlugify,
   articleToForm,
   effectiveSlug,
   emptyArticleForm,
@@ -28,6 +27,7 @@ import {
   type ArticleDetail,
   type ArticleFormValues,
 } from "@/lib/articles";
+import { slugDraft, slugify } from "@/lib/slug";
 
 type Article = ArticleDetail & { coverImageUrl?: string | null };
 
@@ -161,9 +161,10 @@ export function ArticleForm({ article }: { article?: Article }) {
             id="slug"
             value={effectiveSlug(values)}
             onChange={(e) => {
-              setValues((current) => ({ ...current, slugEdited: true, slug: articleSlugify(e.target.value) }));
+              setValues((current) => ({ ...current, slugEdited: true, slug: slugDraft(e.target.value, ARTICLE_LIMITS.slug) }));
               setServerErrors(({ slug: _slug, ...rest }) => (void _slug, rest));
             }}
+            onBlur={() => setValues((current) => ({ ...current, slug: slugify(current.slug) }))}
             className="min-h-11 font-mono"
             aria-invalid={Boolean(errors.slug)}
           />

@@ -27,6 +27,7 @@ import { VariantBuilder } from "@/components/dashboard/VariantBuilder";
 import { ProductSeo } from "@/components/dashboard/ProductSeo";
 import { ProductVideos } from "@/components/dashboard/ProductVideos";
 import type { VideoEntry } from "@/components/dashboard/ProductVideos";
+import { slugDraft, slugify } from "@/lib/slug";
 import { thumbUrl } from "@/lib/thumb-url";
 
 const MAX_IMAGES = 10;
@@ -39,10 +40,6 @@ const LIVE_ON_OPTIONS: ReadonlyArray<{ value: ProductChannels; label: string; hi
 ];
 const isProductChannels = (value: string | null): value is ProductChannels => LIVE_ON_OPTIONS.some((option) => option.value === value);
 const MAX_HIGHLIGHTS = 10;
-
-function slugify(input: string): string {
-  return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
 
 interface ImageEntry {
   id: string;
@@ -362,20 +359,20 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
 
     let data: Record<string, unknown>;
     if (product && hasOptions) {
-      data = { ...shared, slug: form.slug, ...variantData };
+      data = { ...shared, slug: slugify(form.slug), ...variantData };
     } else if (product && product.options.length > 0) {
       // The last option was taken away: one variant stays, as the Default variant.
       const kept = changedVariant(product, form) ?? { id: product.variants[0].id };
-      data = { ...shared, slug: form.slug, options: [], variants: [{ ...kept, optionValues: [] }] };
+      data = { ...shared, slug: slugify(form.slug), options: [], variants: [{ ...kept, optionValues: [] }] };
     } else if (product) {
       const variant = changedVariant(product, form);
-      data = { ...shared, slug: form.slug, ...(variant ? { variants: [variant] } : {}) };
+      data = { ...shared, slug: slugify(form.slug), ...(variant ? { variants: [variant] } : {}) };
     } else if (hasOptions) {
-      data = { ...shared, ...(form.slug ? { slug: form.slug } : {}), ...variantData };
+      data = { ...shared, ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}), ...variantData };
     } else {
       data = {
         ...shared,
-        ...(form.slug ? { slug: form.slug } : {}),
+        ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
         ...defaultVariantFields(form),
         stockQuantity: Number(form.stockQuantity) || 0,
       };
@@ -456,8 +453,9 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
                 spellCheck={false}
                 onChange={(e) => {
                   setSlugEdited(true);
-                  setForm((f) => ({ ...f, slug: slugify(e.target.value) }));
+                  setForm((f) => ({ ...f, slug: slugDraft(e.target.value) }));
                 }}
+                onBlur={() => setForm((f) => ({ ...f, slug: slugify(f.slug) }))}
               />
             )}
           </FormField>
