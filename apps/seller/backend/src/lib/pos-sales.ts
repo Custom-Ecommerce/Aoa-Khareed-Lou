@@ -275,7 +275,7 @@ const SAME_KEY_WAITS_MS = [0, 100, 300];
 
 /** The sale another request with this key saved meanwhile, when this one was refused for stock: the stock it missed may be the stock of that very sale. */
 async function saleSavedMeanwhile(err: unknown, storeId: string, idempotencyKey: string): Promise<Row | null> {
-  if (!(err instanceof HttpError) || err.code !== 'OUT_OF_STOCK') return null;
+  if (!(err instanceof HttpError) || err.errorCode !== 'OUT_OF_STOCK') return null;
   for (const wait of SAME_KEY_WAITS_MS) {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     const saved = (await Order.findOne({ store: storeId, idempotencyKey }).lean()) as unknown as Row | null;
