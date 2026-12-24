@@ -203,7 +203,10 @@ export async function listSales(storeId: string, actor: PosActor, seesAll: boole
     filter.posShift = shiftId;
   }
   const rows = (await Order.find(filter).sort({ createdAt: -1 }).limit(50).lean()) as unknown as Row[];
-  return { sales: rows.map((row) => toPosSaleView(row)) };
+  const returns = rows.length === 0 ? [] : ((await Return.find({ store: storeId, order: { $in: rows.map((row) => row._id) } }).select('order refundAmount').lean()) as unknown as Row[]);
+  const refunded = new Map<string, number>();
+  for (const row of returns) refunded.set(String(row.order), (refunded.get(String(row.order)) ?? 0) + whole(row.refundAmount));
+  return { sales: rows.map((row) => toPosSaleView(row, refunded.get(String(row._id)) ?? 0)) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- sale

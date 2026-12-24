@@ -574,6 +574,16 @@ test('three partial refunds (discount and exclusive tax) add up to the sale tota
   assert.equal(more.status, 409);
 });
 
+test('BUG-S16-023: the list of sales says how much of each sale was refunded', async () => {
+  const sold = async () => ((await (await sell('cashier', { lines: [shirt(2)], payments: [{ method: 'cash', amount: 2000 }] })).json()) as { sale: Row }).sale;
+  const back = await sold();
+  const kept = await sold();
+  for (let i = 0; i < 2; i += 1) assert.equal((await refund('cashier', back.id, { items: [{ productId: SHIRT, variantId: SHIRT_V, quantity: 1 }], method: 'cash', approval: manager })).status, 201);
+  const { sales } = (await (await call(salesGET, 'cashier', '/api/stores/' + STORE + '/pos/sales', 'GET', undefined, { id: STORE })).json()) as { sales: Row[] };
+  assert.equal(sales.find((s) => s.id === back.id)!.refunded, 2000);
+  assert.equal(sales.find((s) => s.id === kept.id)!.refunded, 0);
+});
+
 test('refund: more than is left, an item not on the sale, a cash refund without an open shift, and no PIN are refused; restock false keeps the stock', async () => {
   const { sale } = (await (await sell('cashier', { lines: [shirt(2)], payments: [{ method: 'card', amount: 2000 }] })).json()) as { sale: Row };
   const tooMany = await refund('cashier', sale.id, { items: [{ productId: SHIRT, variantId: SHIRT_V, quantity: 3 }], method: 'cash', approval: manager });
