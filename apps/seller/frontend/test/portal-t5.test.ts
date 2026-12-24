@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ScanBuffer, codeToLookUp } from "../lib/pos-scanner";
 import { EMPTY_CART, finishBlockedReason, paymentState, type Cart } from "../lib/pos-cart";
+import { OTHER_PAYMENT_METHODS, paymentTextProblem } from "../lib/pos-cart";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -42,4 +43,14 @@ test("BUG-S16-026: a discount that cannot be read is not taken off, and Finish w
   assert.match(counter, /edit\(\(current\) => \(\{ \.\.\.current, discount: parsed\.discount \}\)\)/);
   assert.doesNotMatch(counter, /if \(!parsed\.problem\) edit/, "15 % does not stay when the text became 150");
   assert.equal(counter.match(/finishBlockedReason\(\{[^}]*entryProblem/g)?.length, 2, "the button and the F9 key");
+});
+
+test("BUG-S16-027: a payment that is not whole rupees is never taken as the exact cash", () => {
+  assert.equal(paymentTextProblem(["", " "]), null, "nothing typed: the exact cash, as before");
+  assert.equal(paymentTextProblem(["1,000", "Rs. 500"]), null);
+  for (const text of ["1000.50", "abc", "-5", "1000 pkr"]) assert.equal(paymentTextProblem(["", text]), "Enter the payment in whole rupees, such as 1000.", text);
+  assert.deepEqual([...OTHER_PAYMENT_METHODS], ["card", "jazzcash", "easypaisa", "other"]);
+  const counter = read("components/pos/PosCounter.tsx");
+  assert.match(counter, /const entryProblem = discountProblem \?\? paymentProblem;/);
+  assert.match(counter, /value=\{otherText\[method\] \?\? ""\}/, "the words of the box are the ones that are checked");
 });

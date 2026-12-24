@@ -138,6 +138,14 @@ export function parseRupees(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/** The payments beside cash, in the order of the counter. */
+export const OTHER_PAYMENT_METHODS = ["card", "jazzcash", "easypaisa", "other"] as const;
+export type OtherPaymentMethod = (typeof OTHER_PAYMENT_METHODS)[number];
+
+/** Why the typed payments cannot be used, or null: an empty box is fine, anything else must be whole rupees. */
+export const paymentTextProblem = (texts: readonly string[]): string | null =>
+  texts.some((text) => text.trim() !== "" && parseRupees(text) === null) ? "Enter the payment in whole rupees, such as 1000." : null;
+
 /** The payments with an amount, as the sale sends them. Nothing typed at all: the whole total in cash (the common counter case). */
 export function effectivePayments(cart: Cart, total: number): PosPayment[] {
   const typed = cart.payments.filter((p) => p.amount > 0);

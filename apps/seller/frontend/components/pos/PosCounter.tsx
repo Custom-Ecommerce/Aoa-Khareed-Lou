@@ -16,6 +16,7 @@ import { jsonInit, posPath, readAnswer } from "@/lib/pos-api";
 import {
   EMPTY_CART,
   PAYMENT_METHOD_LABELS,
+  OTHER_PAYMENT_METHODS,
   addToCart,
   attemptFor,
   cartStorageKey,
@@ -29,12 +30,14 @@ import {
   parseDiscount,
   parseRupees,
   paymentState,
+  paymentTextProblem,
   removeLine,
   saleBody,
   saleErrorText,
   serializeCounter,
   setQty,
   type Cart,
+  type OtherPaymentMethod,
   type PendingAttempt,
 } from "@/lib/pos-cart";
 import { ScanBuffer, cameraScanSupported, codeToLookUp, enterAction } from "@/lib/pos-scanner";
@@ -86,6 +89,7 @@ export function PosCounter() {
   const [discountType, setDiscountType] = useState<"percent" | "amount">("percent");
   const [discountText, setDiscountText] = useState("");
   const [cashText, setCashText] = useState("");
+  const [otherText, setOtherText] = useState<Partial<Record<OtherPaymentMethod, string>>>({});
   const [splitOpen, setSplitOpen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -160,7 +164,8 @@ export function PosCounter() {
   const totals = useMemo(() => cartTotals(cart, ctx?.tax ?? null), [cart, ctx?.tax]);
   const payment = useMemo(() => paymentState(cart, totals.total), [cart, totals.total]);
   const discountProblem = parseDiscount(discountType, discountText).problem;
-  const entryProblem = discountProblem;
+  const paymentProblem = paymentTextProblem([cashText, ...Object.values(otherText)]);
+  const entryProblem = discountProblem ?? paymentProblem;
   const blocked = finishBlockedReason({ online, busy, shiftOpen: Boolean(ctx?.openShift), cart, payment, entryProblem });
   const locked = uncertain || busy;
 
@@ -245,6 +250,7 @@ export function PosCounter() {
         setUncertain(false);
         setDiscountText("");
         setCashText("");
+        setOtherText({});
         setSplitOpen(false);
         setApprovalOpen(false);
         setCartOpen(false);
@@ -321,7 +327,8 @@ export function PosCounter() {
     });
   }
 
-  function setOther(method: "card" | "jazzcash" | "easypaisa" | "other", text: string) {
+  function setOther(method: OtherPaymentMethod, text: string) {
+    setOtherText((current) => ({ ...current, [method]: text }));
     const amount = parseRupees(text);
     edit((current) => {
       const rest = current.payments.filter((p) => p.method !== method);
@@ -515,7 +522,7 @@ export function PosCounter() {
         </button>
         {splitOpen ? (
           <div className="grid grid-cols-2 gap-3">
-            {(["card", "jazzcash", "easypaisa", "other"] as const).map((method) => (
+            {OTHER_PAYMENT_METHODS.map((method) => (
               <div key={method} className="flex flex-col gap-1">
                 <Label htmlFor={`${prefix}-pay-${method}`}>{PAYMENT_METHOD_LABELS[method]}</Label>
                 <Input
@@ -524,7 +531,7 @@ export function PosCounter() {
                   inputMode="numeric"
                   placeholder="0"
                   disabled={locked}
-                  defaultValue={String(cart.payments.find((p) => p.method === method)?.amount ?? "")}
+                  value={otherText[method] ?? ""}
                   onChange={(event) => setOther(method, event.target.value)}
                 />
               </div>
@@ -537,7 +544,9 @@ export function PosCounter() {
           role="status"
           aria-live="polite"
         >
-          {cart.lines.length === 0 ? (
+          {paymentProblem ? (
+            <p className="text-sm text-destructive">{paymentProblem}</p>
+          ) : cart.lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">The change shows here.</p>
           ) : payment.ok ? (
             <p className="flex items-baseline justify-between">
