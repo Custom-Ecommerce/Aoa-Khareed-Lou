@@ -56,3 +56,15 @@ One row per defect, appended by each batch (never rewrite another batch's rows).
 | BUG-S16-050 | T6 | 5.2 | Stiletto All Products | a product in no collection (old data) was counted but not shown | P3 | FIXED | 8dd8282 | theme-stiletto test/search-and-list.check.ts |
 | BUG-S16-051 | T6 | 5.5 | Stiletto review page | the stars were 20 px wide | P3 | FIXED | 3e1cf2a | theme-stiletto test/header-and-words.check.ts |
 | BUG-S16-052 | T6 | 5.8 | Stiletto cart | Size: N/A, Color: N/A for a product without options | P3 | FIXED | d2de9a5 | theme-stiletto test/header-and-words.check.ts |
+| BUG-S16-053 | T7 | 8.13 | seller sign in | an admin account could sign in on the seller side and got an empty store | P0 | FIXED | 85d5c0d | seller-backend test/auth-success.test.ts |
+| BUG-S16-054 | T7 | 6.3 | console overview, visits | the note said UTC days, the numbers are Pakistan days | P3 | FIXED | 163bd02 | admin-frontend test/traffic-lib.test.ts |
+| BUG-S16-055 | T7 | 6.15 | console support | a closed ticket read "waiting for a reply" | P3 | FIXED | d5da219 | admin-frontend test/support-lib.test.ts |
+| BUG-S16-056 | T7 | 6.5 | console stores | commission read "0% inherit" while the platform percent applies | P3 | FIXED | a5ab5b9, a5f19d5 | admin-frontend test/stores-lib.test.ts |
+| BUG-S16-057 | T7 | 6.5 | console store detail | the governance history filled up with what the seller did | P3 | FIXED | a5f19d5 | admin-backend test/admin-stores.test.ts |
+| BUG-S16-058 | T7 | 8.4 8.5 8.6 | portal orders, products, stock | support and cashier saw write buttons that the server refuses | P2 | FIXED | 0aa35a0, 59792ab | seller-portal test/role-buttons.test.ts |
+| BUG-S16-059 | T7 | 8.2 8.4 8.6 | portal customers, blocklist, online store | a customer export (support) and links to owner-only settings (manager) that the server refuses | P3 | FIXED | c3748a3 | seller-portal test/role-buttons.test.ts |
+| BUG-S16-060 | T7 | 8.7 to 8.10 | console sellers, plans, payments, settings | buttons and links that the server refuses for the level | P2 | FIXED | 26b529a | admin-frontend test/level-buttons.test.ts |
+| BUG-S16-061 | T7 | 6.15 | console support | after another admin answered first, the ticket was not loaded again and every new try failed | P2 | FIXED | c1e5217 | admin-frontend test/support-lib.test.ts |
+| BUG-S16-062 | T7 | 6.5 | sync receiver | with one shared database (production) an admin status change did not refresh the storefront: a suspended store stayed open up to 60 s, and the "store is live" email was not sent | P2 | FIXED | cf0f931 | seller-backend test/revalidate-purge.test.ts |
+| BUG-S16-063 | T7 | 6.15 | console support | the seller name became "Seller" after a reply | P3 | FIXED | 9c975c0 | admin-frontend test/support-lib.test.ts |
+| BUG-S16-064 | T7 | 6.1 8.9 | console start page | a support admin saw "You cannot open this page" right after signing in, and its button led back to it | P2 | FIXED | 0af9937 | admin-frontend test/levels-lib.test.ts |
