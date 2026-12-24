@@ -23,8 +23,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "../../shared/components/primitives/button";
+import { colourWishNotes, readColourWishes } from "../../adapters/colour-wish";
 import { parseNumericPrice, useCartContext } from "../../shared/context/CartContext";
 import { useStoreData } from "../../shared/context/StoreDataContext";
 import { BrandDisplay } from "../brand/BrandDisplay";
@@ -369,6 +370,11 @@ export function CheckoutSection({
   const [sameOnWhatsapp, setSameOnWhatsapp] = useState(true);
   const [whatsapp, setWhatsapp] = useState("");
   const [notes, setNotes] = useState("");
+  // BUG-S16-049: the colour wishes typed on the product pages start the order notes, once the kept cart is read. What the shopper types here is never touched.
+  const wishNotes = useMemo(() => (cartItems.length > 0 ? colourWishNotes(cartItems, readColourWishes()) : ""), [cartItems]);
+  useEffect(() => {
+    if (wishNotes !== "") setNotes((current) => (current === "" ? wishNotes : current));
+  }, [wishNotes]);
   const [chosenPayment, setChosenPayment] = useState<"cod" | "card">("cod");
   // A method is hidden when the store does not offer it, so a choice made earlier cannot outlive the option. A store with
   // cash on delivery switched off (Sprint 4) is card only: the card option is the one and only choice.

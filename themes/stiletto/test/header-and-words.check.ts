@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { COLOUR_WISH_MAX, colourWishNotes, withColourWish } from "../src/adapters/colour-wish";
 import { trackingPlacedOn } from "../src/adapters/order";
 
 const source = (file: string): string => readFileSync(new URL("../src/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -35,3 +36,15 @@ const names: Record<string, RegExp[]> = {
 for (const [file, wanted] of Object.entries(names)) for (const name of wanted) assert.match(source(file), name, file);
 assert.doesNotMatch(source("components/header/Header.tsx"), /<User /, "shoppers have no accounts: a person button that does nothing is not drawn");
 
+// ---- BUG-S16-049: "Special color preferences" was typed on the product page and then lost. It is put in the order notes, where the shopper sees it and the store reads it
+const wishes = { v1: "2 black, 1 pink", v9: "red" };
+assert.equal(colourWishNotes([{ variantId: "v1", title: "Leather strap" }, { variantId: "v2", title: "Watch" }], wishes), "Colour for Leather strap: 2 black, 1 pink", "only what is in the cart");
+assert.equal(colourWishNotes([{ variantId: "v2", title: "Watch" }], wishes), "");
+assert.deepEqual(withColourWish(wishes, "v1", "  "), { v9: "red" }, "an emptied box takes the wish away");
+assert.deepEqual(withColourWish({}, "v1", " " + "x".repeat(200)), { v1: "x".repeat(COLOUR_WISH_MAX) });
+const info = source("components/product-detail/ProductInfo.tsx");
+assert.match(info, /rememberColourWish\(variant\.id, customColorNote\);/);
+assert.match(info, /<label htmlFor="colour-wish"/);
+assert.match(source("components/checkout/checkout-section.tsx"), /colourWishNotes\(cartItems, readColourWishes\(\)\)/);
+
+console.log("stiletto header-and-words checks passed");
