@@ -10,14 +10,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { getStore } from "@/lib/api/client";
 import type { AdminStoreAuditEntry, AdminStoreDetail } from "@/lib/contracts";
-import { formatDateTime, formatPercent, formatRelative, shortId } from "@/lib/format";
+import { formatDateTime, formatRelative, shortId } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
 import { statusLabel } from "@/lib/status";
+import { commissionText } from "@/lib/stores";
 
 const ACTION_LABELS: Record<string, string> = {
   "store.suspend": "Suspended",
   "store.activate": "Activated",
   "store.change_rolled_back": "Change not recorded",
+  "store.go_live_requested": "Asked to go live",
+  "store.go_live": "Went live",
 };
 
 function BackLink() {
@@ -105,8 +108,7 @@ function Detail({ store, onChanged }: { store: AdminStoreDetail; onChanged: () =
             <CardContent>
               <FieldList
                 items={[
-                  { label: "Commission rate", value: formatPercent(store.commissionRate) },
-                  { label: "Commission mode", value: statusLabel(store.commissionMode) },
+                  { label: "Commission rate", value: commissionText(store.commissionMode, store.commissionRate) },
                   { label: "Stripe onboarding", value: store.stripeOnboardingStatus ? statusLabel(store.stripeOnboardingStatus) : "-" },
                   { label: "Card payments", value: store.stripeChargesEnabled === null ? "-" : store.stripeChargesEnabled ? "Enabled" : "Not enabled" },
                 ]}
@@ -138,7 +140,7 @@ function Detail({ store, onChanged }: { store: AdminStoreDetail; onChanged: () =
             </CardHeader>
             <CardContent>
               {store.history.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No status changes have been made from the console.</p>
+                <p className="text-sm text-muted-foreground">No status changes yet.</p>
               ) : (
                 <ul aria-label="Governance history">
                   {store.history.map((entry) => (
