@@ -7,11 +7,14 @@ interface SingleCollectionProductGridProps {
   products: NormalizedProduct[];
   otherCategories?: NormalizedCategory[];
   currentCategoryTitle?: string;
+  /** What to say instead of "in this collection" when there is nothing to show (the search page). */
+  emptyText?: string;
 }
 
 export function SingleCollectionProductGrid({
   products,
   otherCategories = [],
+  emptyText,
 }: SingleCollectionProductGridProps) {
   return (
     <div data-source="dynamic" data-source-note="Products of this category come from the store." data-section="collection-grid" className="w-full">
@@ -31,7 +34,7 @@ export function SingleCollectionProductGrid({
         {/* Product Cards Rendering */}
         {!products || products.length === 0 ? (
           <div className="py-12 text-center font-sans text-[15px] text-[var(--featured-card-muted)]">
-            No products available in this collection yet.
+            {emptyText ?? "No products available in this collection yet."}
           </div>
         ) : (
           <>
