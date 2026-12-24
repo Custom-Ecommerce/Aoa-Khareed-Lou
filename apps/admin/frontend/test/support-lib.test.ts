@@ -167,3 +167,13 @@ test("BUG-S16-061: the code of a refused write reaches the page, so a ticket som
     assert.deepEqual(await answer.json(), { error: "Changed", code });
   }
 });
+
+test("BUG-S16-063: a write answers without the seller's name, and the open ticket keeps the one it showed", () => {
+  const keep = (support as unknown as { keepSeller: (next: unknown, shown: unknown) => { sellerName: string | null; sellerEmail: string | null; status: string } }).keepSeller;
+  const shown = { sellerName: "Seller B", sellerEmail: "b@example.test", status: "open" };
+  assert.deepEqual(keep({ sellerName: null, sellerEmail: null, status: "answered" }, shown), { ...shown, status: "answered" });
+  assert.equal(keep({ sellerName: "New name", sellerEmail: null, status: "open" }, shown).sellerName, "New name");
+  assert.equal(keep({ sellerName: null, sellerEmail: null, status: "open" }, null).sellerName, null);
+  const view = fs.readFileSync(path.join(process.cwd(), "components", "support", "support-view.tsx"), "utf8");
+  assert.match(view, /setTicket\(keepSeller\(result\.value, current\)\)/);
+});

@@ -20,6 +20,7 @@ import {
   changeTicketStatus,
   fetchTicket,
   fetchTickets,
+  keepSeller,
   parseSupportState,
   replyProblem,
   replyToTicket,
@@ -155,7 +156,7 @@ function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {
     setBusy(false);
     wrote();
     if (result.ok) {
-      setTicket(result.value);
+      setTicket(keepSeller(result.value, current));
       onDone?.();
       return;
     }

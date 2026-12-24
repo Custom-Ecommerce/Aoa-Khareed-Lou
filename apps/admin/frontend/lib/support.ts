@@ -42,6 +42,11 @@ export interface TicketDetail extends TicketRow {
   messages: TicketMessage[];
 }
 
+/** A reply or a status change answers with the ticket but not with who the seller is: keep what the page already showed. */
+export function keepSeller<T extends Pick<TicketRow, "sellerName" | "sellerEmail">>(next: T, shown: Pick<TicketRow, "sellerName" | "sellerEmail"> | null | undefined): T {
+  return { ...next, sellerName: next.sellerName ?? shown?.sellerName ?? null, sellerEmail: next.sellerEmail ?? shown?.sellerEmail ?? null };
+}
+
 export interface ContactRow {
   id: string;
   name: string;
