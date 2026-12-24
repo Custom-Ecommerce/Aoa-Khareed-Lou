@@ -122,3 +122,12 @@ test("BUG-S16-034: the broadcast page does not say there is nothing while it is 
   assert.match(page, /customers\.length === 0 && !customersBusy && !customersError && !firstCustomers\.loading \?/);
   assert.equal(page.match(/<TableSkeleton /g)?.length, 2, "both lists show that they are loading");
 });
+
+test("BUG-S16-035: billing offers card payments only where the platform takes them, and keeps cash on delivery on otherwise", () => {
+  const page = read("app/(dashboard)/s/[storeId]/billing/page.tsx");
+  assert.match(page, /const cardAvailable = settings\.data\?\.settings\?\.payments\.cardAvailable === true;/);
+  assert.match(page, /\{cardAvailable \? \(\s*<div[^>]*>\s*<Label htmlFor="card"/, "no card switch while cards are off");
+  assert.match(page, /<Switch id="cod" checked=\{codEnabled\} disabled=\{codLocked\}/);
+  assert.match(page, /const codLocked = codEnabled && !cardAvailable;/);
+  assert.match(page, /so it stays on\./);
+});
