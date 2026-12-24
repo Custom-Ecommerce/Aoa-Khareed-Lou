@@ -267,6 +267,20 @@ export function saleFingerprint(body: PosSaleRequest): string {
   return createHash('sha256').update(JSON.stringify(sale)).digest('hex');
 }
 
+/** How long a refused retry waits for the first request with its key to save the sale (it holds the stock already, the order comes a moment later). */
+const SAME_KEY_WAITS_MS = [0, 100, 300];
+
+/** The sale another request with this key saved meanwhile, when this one was refused for stock: the stock it missed may be the stock of that very sale. */
+async function saleSavedMeanwhile(err: unknown, storeId: string, idempotencyKey: string): Promise<Row | null> {
+  if (!(err instanceof HttpError) || err.code !== 'OUT_OF_STOCK') return null;
+  for (const wait of SAME_KEY_WAITS_MS) {
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    const saved = (await Order.findOne({ store: storeId, idempotencyKey }).lean()) as unknown as Row | null;
+    if (saved) return saved;
+  }
+  return null;
+}
+
 export interface SaleResult {
   order: Row;
   replayed: boolean;
@@ -311,7 +325,14 @@ export async function createSale(storeId: string, actor: PosActor, body: PosSale
   if (!store) throw new HttpError(404, 'Store not found');
   if (store.status !== 'active' && store.status !== 'pending') throw new HttpError(403, 'This store cannot sell right now.', POS_SALE_ERROR_CODES.STORE_UNAVAILABLE);
 
-  const lines = await priceLines(storeId, body.lines);
+  let lines: PricedLine[];
+  try {
+    lines = await priceLines(storeId, body.lines);
+  } catch (err) {
+    const saved = await saleSavedMeanwhile(err, storeId, idempotencyKey);
+    if (saved) return replayOf(saved, fingerprint);
+    throw err;
+  }
   const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.qty, 0);
   const discount = posDiscountAmount(subtotal, body.discount ?? null);
   const settings = resolvePosSettings((store.paymentSettings ?? {}).pos);
@@ -362,6 +383,8 @@ export async function createSale(storeId: string, actor: PosActor, body: PosSale
     }
   } catch (err) {
     await releaseAll(storeId, reserved, orderObjectId);
+    const saved = await saleSavedMeanwhile(err, storeId, idempotencyKey);
+    if (saved) return replayOf(saved, fingerprint);
     throw err;
   }
 

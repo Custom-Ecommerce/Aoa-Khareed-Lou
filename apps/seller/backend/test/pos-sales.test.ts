@@ -436,6 +436,21 @@ test('the last unit sold online and at the counter at the same time: exactly one
   }
 });
 
+test('BUG-S16-022: a retry of the sale that took the last unit answers that sale, not "out of stock"', async () => {
+  for (let round = 0; round < 5; round += 1) {
+    (products[0]!.variants as Row[])[0]!.stockQuantity = 1;
+    orders.length = 0;
+    const key = freshKey();
+    const body = { lines: [shirt(1)], payments: [{ method: 'cash', amount: 1000 }] };
+    const answers = await Promise.all([1, 2, 3].map(() => sell('cashier', body, key)));
+    assert.deepEqual(answers.map((res) => res.status).sort(), [200, 200, 201]);
+    assert.equal(orders.length, 1, 'one sale');
+    assert.equal(stockOf(SHIRT), 0);
+  }
+  const other = await sell('cashier', { lines: [shirt(1)], payments: [{ method: 'cash', amount: 1000 }] });
+  assert.equal(await codeOf(other), 'OUT_OF_STOCK', 'another sale is still refused');
+});
+
 test('a sale that would oversell fails whole: the lines already taken go back and no order is written', async () => {
   const res = await sell('cashier', { lines: [shirt(2), { productId: MUG, variantId: MUG_V, qty: 4 }], payments: [{ method: 'cash', amount: 5000 }] });
   assert.equal(res.status, 409);
