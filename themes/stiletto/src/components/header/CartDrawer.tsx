@@ -188,9 +188,7 @@ export function CartDrawer(_props: CartDrawerProps) {
                           <h3 className="font-sans text-[13px] uppercase tracking-[0.05em] font-medium text-[var(--nav-mobile-text)] truncate pr-2">
                             {item.title}
                           </h3>
-                          <p className="text-[11px] text-[var(--nav-mobile-text)]/60 mt-0.5">
-                            {item.variantTitle ?? `Size: ${item.size || "N/A"} | Color: ${item.color || "N/A"}`}
-                          </p>
+                          {item.variantTitle ? <p className="text-[11px] text-[var(--nav-mobile-text)]/60 mt-0.5">{item.variantTitle}</p> : null}
 
                           <p className="font-sans text-[22px] font-bold text-[var(--nav-mobile-text)] mt-1">
                             {formatCurrency(itemTotalPrice)}
