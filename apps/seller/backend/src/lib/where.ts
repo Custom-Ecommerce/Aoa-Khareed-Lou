@@ -1,5 +1,6 @@
 /* patch_orders_fix: translate the dashboard's Payload-style "where" JSON into a safe MongoDB filter */
 import { HttpError } from '@/lib/http';
+import { escapeRegex } from '@/lib/storefront/product-query';
 
 export type FieldKind = 'string' | 'number' | 'date' | 'boolean';
 
@@ -32,7 +33,6 @@ export function storeEqualsOf(where: Record<string, unknown> | null): string | n
   return null;
 }
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
 
 function coerce(kind: FieldKind, value: unknown, field: string): unknown {
   switch (kind) {

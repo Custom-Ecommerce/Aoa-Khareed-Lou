@@ -1,3 +1,4 @@
+import { escapeRegex } from '@/lib/storefront/product-query';
 import type { PipelineStage } from 'mongoose';
 import type {
   CustomerAddress,
@@ -144,9 +145,7 @@ export function requireCustomerKey(raw: string): string {
 
 // ----------------------------------------------------------------------------------------------------------- search, filter
 
-export function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+export { escapeRegex };
 
 /**
  * The $match stage for a search text: name, email or phone, case-insensitive. The text is ESCAPED and used only as a literal

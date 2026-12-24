@@ -35,10 +35,13 @@ export function sortSpec(sort: ProductSort): Record<string, 1 | -1> {
 
 const REGEX_SPECIAL = '.*+?^$' + '{}()|[]\\';
 
-/** Escapes user text for use inside a $regex, one character at a time. */
+/**
+ * Escapes user text for use inside a $regex, one character at a time. The only copy in this app. A null byte is written as \x00: Mongo refuses a pattern
+ * that holds one, and the search then answered 500 (BUG-S16-073).
+ */
 export function escapeRegex(value: string): string {
   let out = '';
-  for (const ch of value) out += REGEX_SPECIAL.includes(ch) ? '\\' + ch : ch;
+  for (const ch of value) out += ch === '\u0000' ? '\\x00' : REGEX_SPECIAL.includes(ch) ? '\\' + ch : ch;
   return out;
 }
 

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { NextRequest } from 'next/server';
@@ -73,4 +74,18 @@ test('BUG-S16-072: the image store is told to take pictures only, so an SVG or a
   const get = (name: string) => String(sent.get(name));
   assert.equal(get('allowed_formats'), 'jpg,png,webp,gif');
   assert.equal(get('signature'), signParams({ allowed_formats: get('allowed_formats'), folder: get('folder'), timestamp: get('timestamp') }, 'local-test'), 'the rule is part of the signature');
+});
+
+test('BUG-S16-073: a null byte in a search text is matched as a character, because Mongo refuses it inside a pattern (every search box answered 500)', async () => {
+  const { escapeRegex } = await import('../src/lib/storefront/product-query');
+  const { escapeRegex: escapeCustomer } = await import('../src/lib/customers');
+  for (const escape of [escapeRegex, escapeCustomer]) {
+    const text = 'a\u0000b(.*)';
+    assert.equal(escape(text).includes('\u0000'), false);
+    assert.equal(new RegExp('^' + escape(text) + '$').test(text), true);
+  }
+  // One copy only, so a rule added there holds for every search.
+  for (const file of ['src/lib/where.ts', 'src/lib/customers.ts', 'src/app/api/storeArticles/route.ts']) {
+    assert.doesNotMatch(readFileSync(path.join(process.cwd(), file), 'utf8'), /const escapeRegex =|function escapeRegex/, file);
+  }
 });

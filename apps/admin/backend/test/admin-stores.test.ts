@@ -246,3 +246,9 @@ test('BUG-S16-057: the governance history reads status changes only, so a seller
     restore();
   }
 });
+
+test('BUG-S16-073: a null byte in a search text never reaches Mongo inside a pattern', () => {
+  const text = 'a\u0000b(.*)';
+  assert.equal(escapeRegex(text).includes('\u0000'), false);
+  assert.equal(new RegExp('^' + escapeRegex(text) + '$').test(text), true);
+});
