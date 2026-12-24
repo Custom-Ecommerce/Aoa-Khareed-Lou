@@ -80,15 +80,15 @@ export const contactReplySchema = z.object({ revision, text: z.string('Write a r
 
 export const ticketCreateSchema = z
   .object({
-    subject: z.string('Enter a subject.').trim().min(3, 'The subject needs at least 3 characters.').max(TICKET_SUBJECT_MAX, 'The subject can be at most 150 characters.'),
-    message: z.string('Describe the problem.').trim().min(5, 'Describe the problem in at least 5 characters.').max(TICKET_TEXT_MAX, 'The message can be at most 3000 characters.'),
+    subject: z.string('Enter a subject.').trim().min(3, 'The subject needs at least 3 characters.').max(TICKET_SUBJECT_MAX, 'The subject can be at most 150 characters.').refine(hasVisibleText, 'Enter a subject.'),
+    message: z.string('Describe the problem.').trim().min(5, 'Describe the problem in at least 5 characters.').max(TICKET_TEXT_MAX, 'The message can be at most 3000 characters.').refine(hasVisibleText, 'Describe the problem.'),
     store: objectIdSchema.optional(),
     orderRef: z.string().trim().max(40, 'The order number can be at most 40 characters.').optional(),
   })
   .strict();
 
 const ticketRevision = z.number('Reload the ticket: its version is missing.').int('Reload the ticket: its version is missing.').min(0);
-const ticketText = z.string('Write a message.').trim().min(1, 'Write a message.').max(TICKET_TEXT_MAX, 'The message can be at most 3000 characters.');
+const ticketText = z.string('Write a message.').trim().min(1, 'Write a message.').max(TICKET_TEXT_MAX, 'The message can be at most 3000 characters.').refine(hasVisibleText, 'Write a message.');
 export const ticketReplySchema = z.object({ revision: ticketRevision, text: ticketText }).strict();
 export const ticketCloseSchema = z.object({ revision: ticketRevision }).strict();
 /** An admin moves a ticket between open, answered and closed. */

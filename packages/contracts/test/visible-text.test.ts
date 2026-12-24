@@ -5,7 +5,7 @@ import { productCreateRequestSchema, productUpdateRequestSchema } from '../src/p
 import { categoryCreateRequestSchema } from '../src/category';
 import { storefrontCheckoutCustomerSchema } from '../src/checkout';
 import { signupRequestSchema } from '../src/auth';
-import { platformContactRequestSchema } from '../src/support';
+import { platformContactRequestSchema, ticketCreateSchema } from '../src/support';
 import { failingPaths } from './helpers';
 
 /** Zero width space, joiners, direction marks, byte order mark: twelve characters nobody can see. */
@@ -31,4 +31,7 @@ test('BUG-S16-086: names nobody can read are refused where a name is asked', () 
   assert.equal(signupRequestSchema.safeParse(signup).success, true);
   for (const name of [' ', INVISIBLE]) assert.deepEqual(failingPaths(signupRequestSchema.safeParse({ ...signup, name })), ['name']);
   assert.ok(failingPaths(platformContactRequestSchema.safeParse({ name: INVISIBLE, email: 'a@example.test', message: 'Hello, a question', consent: true })).includes('name'));
+  const ticket = { subject: 'A question', message: 'How do I change this?' };
+  assert.equal(ticketCreateSchema.safeParse(ticket).success, true);
+  for (const field of ['subject', 'message']) assert.deepEqual(failingPaths(ticketCreateSchema.safeParse({ ...ticket, [field]: INVISIBLE })), [field]);
 });
