@@ -30,6 +30,7 @@ function FeedbackFormContent() {
   // Sprint 5 EP-21.US01.T04: the review is real now. The credential is the order number plus the phone (kept in React state only).
   const [orderNumber, setOrderNumber] = useState<string>(orderId);
   const [phone, setPhone] = useState<string>("");
+  const [unknownProduct, setUnknownProduct] = useState(false);
   const review = useReviewRequest();
   const isSubmitting = review.status === "submitting";
   const submitted = review.status === "done";
@@ -53,15 +54,13 @@ function FeedbackFormContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!comment || !author || !productHandle) {
-      if (!productHandle) {
-        alert("Product handle missing in URL parameters.");
-      }
-      return;
-    }
+    if (!comment || !author) return;
     // The product's id comes from the store's own catalogue: a review names a product of the order, never a handle.
     const product = catalogProducts.find((p) => p.handle === productHandle);
-    if (!product) return;
+    if (!product) {
+      setUnknownProduct(true);
+      return;
+    }
     await review.submit({ orderId: orderNumber.trim(), phone: phone.trim(), productId: product.id, rating, body: comment, displayName: author });
   };
 
@@ -269,6 +268,11 @@ function FeedbackFormContent() {
                     />
                   </div>
 
+                  {unknownProduct ? (
+                    <p role="alert" className="text-xs text-(--st-rose-700)">
+                      We do not know which product this review is for. Please open the product in the store, or use the link in your message, and try again.
+                    </p>
+                  ) : null}
                   {review.status === "not_found" ? (
                     <p role="alert" className="text-xs text-(--st-rose-700)">
                       We could not find this order. Please check the order number and phone.

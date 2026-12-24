@@ -13,6 +13,12 @@ const source = (file: string): string => readFileSync(new URL("../src/" + file, 
 // ---- BUG-S16-052: a product without options says nothing about size and colour in the cart
 assert.doesNotMatch(source("components/header/CartDrawer.tsx"), /N\/A/);
 
+// ---- BUG-S16-085: the review page tells the shopper in the page when it does not know the product, never in a browser alert box or not at all
+const reviewPage = source("pages/feedback-page.tsx");
+assert.doesNotMatch(reviewPage, /\balert\(/);
+assert.match(reviewPage, /if \(!product\) \{\s*setUnknownProduct\(true\);\s*return;/);
+assert.match(reviewPage, /\{unknownProduct \? \(\s*<p role="alert"/);
+
 // ---- BUG-S16-051: a star of the review page is a 44px target, as on the order page
 assert.match(source("pages/feedback-page.tsx"), /className=\{`size-11 leading-none transition-transform/);
 
