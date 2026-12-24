@@ -77,6 +77,9 @@ export function PosCounter() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PosCatalogProduct[]>([]);
   const [searching, setSearching] = useState(false);
+  /** BUG-S16-067: raised after a sale, a refusal or a void, so the list on the screen is read again with the stock that is left. */
+  const [listRead, setListRead] = useState(0);
+  const readListAgain = useCallback(() => setListRead((n) => n + 1), []);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
@@ -162,7 +165,7 @@ export function PosCounter() {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [query, storeFetch, storeId]);
+  }, [query, listRead, storeFetch, storeId]);
 
   const totals = useMemo(() => cartTotals(cart, ctx?.tax ?? null), [cart, ctx?.tax]);
   const payment = useMemo(() => paymentState(cart, totals.total), [cart, totals.total]);
@@ -248,6 +251,7 @@ export function PosCounter() {
       setBusy(false);
       if (answer.ok && answer.data) {
         setDone(answer.data);
+        readListAgain();
         setCart(EMPTY_CART);
         setPending(null);
         setUncertain(false);
@@ -274,8 +278,9 @@ export function PosCounter() {
       setApprovalOpen(false);
       setNotice({ tone: "error", text: saleErrorText(answer.status, answer.code, answer.message) });
       if (answer.code === "SHIFT_NOT_OPEN") void loadContext();
+      else readListAgain();
     },
-    [cart, ctx?.discountLimitPercent, ctx?.openShift, entryProblem, loadContext, online, payment, pending, storeFetch, storeId, totals.total, uncertain],
+    [cart, ctx?.discountLimitPercent, ctx?.openShift, entryProblem, loadContext, online, payment, pending, readListAgain, storeFetch, storeId, totals.total, uncertain],
   );
 
   // Counter keys. A printable key typed while nothing is focused goes to the search box (a scanner never needs a click first).
@@ -696,7 +701,15 @@ export function PosCounter() {
         cartHasItems={cart.lines.length > 0 || uncertain}
         onClosed={() => setCtx({ ...ctx, openShift: null })}
       />
-      <RecentSalesSheet storeId={storeId} open={recentOpen} onOpenChange={setRecentOpen} approvers={ctx.approvers} />
+      <RecentSalesSheet
+        storeId={storeId}
+        open={recentOpen}
+        onOpenChange={(open) => {
+          setRecentOpen(open);
+          if (!open) readListAgain();
+        }}
+        approvers={ctx.approvers}
+      />
       {cameraReady ? (
         <CameraScanDialog
           open={cameraOpen}
