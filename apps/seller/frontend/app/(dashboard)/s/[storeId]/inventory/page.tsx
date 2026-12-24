@@ -423,37 +423,39 @@ export default function InventoryPage() {
             </div>
           ) : null}
 
-          <SaveBar
-            dirty={locked}
-            saving={saving}
-            saveLabel={edited.length > 0 ? `Save ${edited.length} ${edited.length === 1 ? "change" : "changes"}` : "Save changes"}
-            disabledReason={locked && reason.trim() === "" ? "Add a reason to save." : null}
-            onDiscard={() => setCounts({})}
-          >
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <label htmlFor="stock-reason" className="text-sm font-medium">Reason</label>
-              <Input
-                id="stock-reason"
-                placeholder="Why is the count changing?"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                maxLength={200}
-                className="h-11 w-56 max-w-full md:h-9"
-              />
-              <span className="flex flex-wrap gap-1.5" aria-label="Common reasons">
-                {STOCK_REASONS.map((text) => (
-                  <button
-                    key={text}
-                    type="button"
-                    onClick={() => setReason(text)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs hover:bg-muted md:min-h-8"
-                  >
-                    {text}
-                  </button>
-                ))}
-              </span>
-            </div>
-          </SaveBar>
+          {canWrite ? (
+            <SaveBar
+              dirty={locked}
+              saving={saving}
+              saveLabel={edited.length > 0 ? `Save ${edited.length} ${edited.length === 1 ? "change" : "changes"}` : "Save changes"}
+              disabledReason={locked && reason.trim() === "" ? "Add a reason to save." : null}
+              onDiscard={() => setCounts({})}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <label htmlFor="stock-reason" className="text-sm font-medium">Reason</label>
+                <Input
+                  id="stock-reason"
+                  placeholder="Why is the count changing?"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={200}
+                  className="h-11 w-56 max-w-full md:h-9"
+                />
+                <span className="flex flex-wrap gap-1.5" aria-label="Common reasons">
+                  {STOCK_REASONS.map((text) => (
+                    <button
+                      key={text}
+                      type="button"
+                      onClick={() => setReason(text)}
+                      className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs hover:bg-muted md:min-h-8"
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </SaveBar>
+          ) : null}
         </form>
       )}
 

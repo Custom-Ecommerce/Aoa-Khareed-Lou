@@ -35,6 +35,7 @@ test("BUG-S16-058: a cashier reads the stock without the controls that change it
   const source = page("inventory");
   assert.match(source, /canWrite = roleCan\(useDashboard\(\)\.activeStore\.role, "inventory\.write"\)/);
   assert.match(source, /if \(!canWrite\) return <span className="text-sm tabular-nums">/);
+  assert.match(source, /canWrite \? \(\s*<SaveBar/);
 });
 
 test("BUG-S16-058: only a role that may refund sees the refund button", () => {
