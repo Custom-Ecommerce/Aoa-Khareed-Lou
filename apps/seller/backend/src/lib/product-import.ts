@@ -464,6 +464,15 @@ export async function runProductImport(storeId: string, text: string, dryRun: bo
     }
   }
 
+  // A misspelt column would otherwise lose its values in silence. "Error" is ours: the file of failed rows carries it.
+  const known = new Set(['error', ...PRODUCT_CSV_COLUMNS.map((column) => column.toLowerCase())]);
+  const unknown = header.map((name) => name.trim()).filter((name) => name !== '' && !known.has(name.toLowerCase()));
+  const firstEntry = report.reduce<ProductImportRow | null>((first, entry) => (first === null || entry.row < first.row ? entry : first), null);
+  if (unknown.length > 0 && firstEntry !== null) {
+    const names = unknown.slice(0, 10).map((name) => name.slice(0, 40)).join(', ') + (unknown.length > 10 ? ' and ' + (unknown.length - 10) + ' more' : '');
+    firstEntry.warnings = ['Not used, the import does not know these columns: ' + names + '. Compare the names with the template.', ...firstEntry.warnings];
+  }
+
   const byRow = new Map(report.map((entry) => [entry.row, entry]));
   const failedRecords = rows.flatMap((row) => {
     const entry = byRow.get(row.row);

@@ -69,6 +69,18 @@ test('csv: formula cells are neutralised, and only that prefix comes off', () =>
 
 /* --------------------------------------------------- import --------------------------------------------------- */
 
+test('BUG-S16-019: a column the import does not know is named in a warning, not dropped in silence', async () => {
+  const withExtra = (names: string[], cells: string[]) => {
+    const [header, first] = parseCsv(csv(newRow())) as [string[], string[]];
+    return serializeCsv([[...header, ...names], [...first, ...cells]]);
+  };
+  const report = await run(withExtra(['Cost', 'Colour name'], ['900', 'Red']), true);
+  assert.equal(report.created, 1, 'the product is still imported');
+  assert.deepEqual(report.rows.map((entry) => entry.warnings), [['Not used, the import does not know these columns: Cost, Colour name. Compare the names with the template.']]);
+  assert.deepEqual((await run(csv(newRow()), true)).rows[0]?.warnings, []);
+  assert.deepEqual((await run(withExtra(['Error'], ['No title.']), true)).rows[0]?.warnings, [], 'the Error column of the failed rows file');
+});
+
 test('import: a dry run reports what would happen and writes nothing', async () => {
   const report = await run(csv(newRow()), true);
   assert.equal(report.dryRun, true);
