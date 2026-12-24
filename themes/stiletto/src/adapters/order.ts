@@ -1,4 +1,4 @@
-import type { StorefrontOrderTracking } from "@markaz/storefront-data";
+import { formatPublishedDate, type StorefrontOrderTracking } from "@markaz/storefront-data";
 
 // EP-02 OB-4 (D-069): customer tracking. The step line the tracking page shows.
 
@@ -19,9 +19,6 @@ const STEPS: ReadonlyArray<{ key: TrackingStep["key"]; label: string }> = [
   { key: "delivered", label: "Delivered" },
 ];
 
-const formatDate = (iso: string | null): string | null =>
-  iso ? new Date(iso).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }) : null;
-
 /**
  * pending -> confirmed -> processing -> dispatched -> delivered, each with its date. Steps up to the current status are
  * done even when an older order has no date for them. A cancelled or returned order has no step line (the page shows the
@@ -33,10 +30,10 @@ export function toTrackingSteps(tracking: StorefrontOrderTracking): TrackingStep
   return STEPS.map((step, index) => ({
     key: step.key,
     label: step.label,
-    date: formatDate(tracking.dates[step.key]),
+    date: formatPublishedDate(tracking.dates[step.key]),
     done: index <= reached,
     current: index === reached,
   }));
 }
 
-export const trackingPlacedOn = (tracking: StorefrontOrderTracking): string | null => formatDate(tracking.createdAt);
+export const trackingPlacedOn = (tracking: StorefrontOrderTracking): string | null => formatPublishedDate(tracking.createdAt);

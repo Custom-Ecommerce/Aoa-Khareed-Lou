@@ -1,3 +1,4 @@
+import { pakistanDayOf } from "@markaz/contracts/pakistan-day";
 import type { ContentTree } from "@markaz/platform-kit/content-markdown";
 import type { StorefrontArticle, StorefrontArticleSummary, StorefrontPage, StorefrontPageLink } from "../transport/content-types";
 import { storePaths } from "../view-models/paths";
@@ -15,7 +16,7 @@ export interface ArticleCardVM {
   excerpt: string | null;
   coverUrl: string | null;
   tags: string[];
-  /** For example "14 Nov 2026". Computed in UTC, so the server and the browser print the same text. */
+  /** For example "14 Nov 2026". The day in Pakistan, so the server and the browser print the same text. */
   dateLabel: string | null;
   /** ISO date-time, for a <time dateTime>. */
   dateIso: string | null;
@@ -35,12 +36,13 @@ export interface ContentPageVM {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
-/** "14 Nov 2026" in UTC, or null for anything that is not a date. */
+/** "14 Nov 2026", the day in Pakistan (BUG-S16-048), or null for anything that is not a date. The same on the server and in every browser. */
 export function formatPublishedDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.getUTCDate() + " " + MONTHS[date.getUTCMonth()] + " " + date.getUTCFullYear();
+  const [year, month, day] = pakistanDayOf(date).split("-").map(Number) as [number, number, number];
+  return day + " " + MONTHS[month - 1] + " " + year;
 }
 
 export function toArticleCardVM(article: StorefrontArticleSummary): ArticleCardVM {
