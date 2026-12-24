@@ -158,3 +158,12 @@ test("BUG-S16-055: only a ticket that is not closed waits for a reply", () => {
   assert.equal(support.waitsForReply({ status: "closed", lastFrom: "seller" }), false);
   assert.equal(support.waitsForReply({ status: "answered", lastFrom: "admin" }), false);
 });
+
+test("BUG-S16-061: the code of a refused write reaches the page, so a ticket someone else changed is loaded again", async () => {
+  for (const code of ["TICKET_REVISION_CONFLICT", "TICKET_CLOSED"]) {
+    stub(409, { error: "Changed", code });
+    const answer = await actionPOST(post("/api/tickets/" + ID + "/reply", { revision: 0, text: "Hello" }), { params: Promise.resolve({ id: ID, action: "reply" }) });
+    assert.equal(answer.status, 409);
+    assert.deepEqual(await answer.json(), { error: "Changed", code });
+  }
+});
