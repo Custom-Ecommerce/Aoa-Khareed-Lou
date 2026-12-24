@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { initialSelection, toVariantSelectionVM, toggleOption } from "@markaz/storefront-data";
 import type { ProductDetailVM, SelectableValue, VariantBlock } from "@markaz/storefront-data";
-import { COLOUR_WISH_MAX, rememberColourWish } from "../../adapters/colour-wish";
+import { COLOUR_WISH_MAX, rememberColourWish } from "@markaz/storefront-data/client";
 import { useCartContext } from "../../shared/context/CartContext";
 import { FavouriteButton } from "../../shared/components/product/FavouriteButton";
 import { PreviewLabel } from "../../shared/components/product/PreviewLabel";

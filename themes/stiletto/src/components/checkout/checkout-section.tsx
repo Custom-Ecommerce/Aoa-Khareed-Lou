@@ -25,7 +25,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "../../shared/components/primitives/button";
-import { colourWishNotes, readColourWishes } from "../../adapters/colour-wish";
+import { colourWishNotes, readColourWishes } from "@markaz/storefront-data/client";
 import { parseNumericPrice, useCartContext } from "../../shared/context/CartContext";
 import { useStoreData } from "../../shared/context/StoreDataContext";
 import { BrandDisplay } from "../brand/BrandDisplay";

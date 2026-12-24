@@ -45,6 +45,9 @@ export { useRecentlyViewed } from "./use-recently-viewed";
 export type { UseRecentlyViewedResult } from "./use-recently-viewed";
 export { useRecentSearches } from "./use-recent-searches";
 export type { UseRecentSearchesResult } from "./use-recent-searches";
+// BUG-S16-049: the colour a shopper asks for on a product page, kept on this device until the checkout writes it into the order notes.
+export { COLOUR_WISH_MAX, colourWishNotes, readColourWishes, rememberColourWish, withColourWish } from "./colour-wish";
+export type { ColourWishes } from "./colour-wish";
 export { useBrowserProduct } from "./use-browser-product";
 export type { UseBrowserProductResult } from "./use-browser-product";
 /* @theme-integration-patch:client-index */

@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COLOUR_WISH_MAX, colourWishNotes, withColourWish } from "../src/adapters/colour-wish";
+import { COLOUR_WISH_MAX, colourWishNotes, withColourWish } from "@markaz/storefront-data/client";
 import { trackingPlacedOn } from "../src/adapters/order";
 
 const source = (file: string): string => readFileSync(new URL("../src/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
