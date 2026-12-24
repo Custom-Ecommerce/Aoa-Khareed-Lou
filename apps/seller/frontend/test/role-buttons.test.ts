@@ -47,3 +47,9 @@ test("BUG-S16-058: the first steps ask for a product only of who can add one", (
   assert.deepEqual(keys("cashier"), []);
   assert.deepEqual(keys("staff"), ["product"]);
 });
+
+test("BUG-S16-059: links and buttons beside a page's main work follow the role too: customer export, fraud settings, domain set-up", () => {
+  assert.match(page("customers"), /roleCan\(activeStore\.role, "customers\.export"\) \? \(\s*<Button/);
+  assert.match(page("blocklist"), /canUse\(activeStore\.role, "fraud"\) \? <BackLink/);
+  assert.equal(read("components/dashboard/online-store/StoreOverview.tsx").match(/canUse\(role, "domain"\) \? \(\s*<(Link|p)/g)?.length, 2);
+});

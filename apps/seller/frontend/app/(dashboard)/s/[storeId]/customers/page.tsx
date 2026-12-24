@@ -14,7 +14,8 @@ import { SearchField } from "@/components/dashboard/shared/SearchField";
 import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { roleCan } from "@/lib/role-access";
 import {
   CUSTOMER_PAGE_SIZE,
   DEFAULT_CUSTOMER_FILTERS,
@@ -53,6 +54,7 @@ const FILTER_CHIPS: ReadonlyArray<{ value: ToggleKey; label: string }> = [
  * above, and the whole row of a card is the link (44 px and more).
  */
 export default function DashboardCustomersPage() {
+  const { activeStore } = useDashboard();
   const storeId = useActiveStoreId();
   const storeFetch = useStoreFetch();
   const base = `/api/proxy/stores/${encodeURIComponent(storeId)}`;
@@ -121,10 +123,12 @@ export default function DashboardCustomersPage() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Customers" description="Everyone who ordered from your store, grouped by phone number. Keep a private note on each.">
-        <Button variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => void exportCsv()} disabled={exporting} aria-busy={exporting}>
-          {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
-          Export CSV
-        </Button>
+        {roleCan(activeStore.role, "customers.export") ? (
+          <Button variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9" onClick={() => void exportCsv()} disabled={exporting} aria-busy={exporting}>
+            {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+            Export CSV
+          </Button>
+        ) : null}
       </PageHeader>
 
       {exportError ? <FormAlert tone="error">{exportError}</FormAlert> : null}
