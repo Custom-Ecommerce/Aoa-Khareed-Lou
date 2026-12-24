@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { importMessage } from "../lib/product-actions";
 import { isPastLastPage } from "../lib/page-range";
 
 // Sprint 16 T4: small defects of the seller portal that were found by hand in the browser.
@@ -24,4 +25,15 @@ test("BUG-S16-015: a page number past the end is not an empty store", () => {
     assert.match(source, /isPastLastPage\(filters\.page, list\.totalPages/, file);
     assert.match(source, /<PastLastPage /, file);
   }
+});
+
+test("BUG-S16-018: an import row over the plan limit does not show the code", () => {
+  assert.equal(
+    importMessage("PLAN_LIMIT_REACHED: your Free plan allows 10 products and you have 10. Upgrade to Basic."),
+    "Your Free plan allows 10 products and you have 10. Upgrade to Basic.",
+  );
+  assert.equal(importMessage("This row has no Handle."), "This row has no Handle.");
+  const page = read("app/(dashboard)/s/[storeId]/products/import/page.tsx");
+  assert.match(page, /\{importMessage\(row\.message\)\}/);
+  assert.match(page, /importMessage\(report\.failedCsv\)/, "the file of failed rows too");
 });
