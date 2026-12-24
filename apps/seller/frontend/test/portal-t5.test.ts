@@ -11,7 +11,6 @@ import { discountErrorText } from "../lib/discount-form";
 import { dayEnd, dayStart, toDayInput } from "../lib/discount-form";
 import { formatArticleDate } from "../lib/articles";
 import { discountStatus } from "../lib/discount-form";
-//IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
 
