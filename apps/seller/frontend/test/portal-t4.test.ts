@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPastLastPage } from "../lib/page-range";
 
 // Sprint 16 T4: small defects of the seller portal that were found by hand in the browser.
 
@@ -12,4 +13,15 @@ test("BUG-S16-014: the product form checks a picture before it is sent, with the
   const upload = form.slice(form.indexOf("async function handleImageUpload"), form.indexOf("function removeImage"));
   assert.ok(upload.indexOf("uploadProblem(file)") > 0);
   assert.ok(upload.indexOf("uploadProblem(file)") < upload.indexOf("storeFetch("), "before the upload");
+});
+
+test("BUG-S16-015: a page number past the end is not an empty store", () => {
+  assert.equal(isPastLastPage(99, 3), true);
+  assert.equal(isPastLastPage(3, 3), false);
+  assert.equal(isPastLastPage(2, 0), false, "nothing at all: the usual empty text");
+  for (const file of ["components/dashboard/ProductsList.tsx", "components/dashboard/orders/OrdersList.tsx"]) {
+    const source = read(file);
+    assert.match(source, /isPastLastPage\(filters\.page, list\.totalPages/, file);
+    assert.match(source, /<PastLastPage /, file);
+  }
 });

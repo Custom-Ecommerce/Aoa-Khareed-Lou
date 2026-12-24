@@ -4,6 +4,7 @@ import type { DashboardOrderListItem, DashboardOrderListResponse } from "@markaz
 import type { ServerRead } from "@markaz/web-query/react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
+import { isPastLastPage } from "@/lib/page-range";
 import { storeHref } from "@/lib/store-routes";
 import { formatDate, formatRs as money } from "@/lib/format";
 import { STATUS_TABS, ordersApiUrl, ordersHref, ordersQuery, type OrderFilters } from "@/lib/order-list-url";
@@ -15,6 +16,7 @@ import { DataTable } from "@/components/dashboard/shared/DataTable";
 import type { ColumnDef } from "@/components/dashboard/shared/DataTable";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { PastLastPage } from "@/components/dashboard/shared/PastLastPage";
 import { ConfirmationBadge, RiskFlagChips } from "@/components/dashboard/orders/ConfirmationBits";
 import { OrderCheckbox, OrderSelectionBar, OrderSelectionProvider, SelectPageCheckbox } from "@/components/dashboard/orders/OrderSelection";
 import {
@@ -192,6 +194,7 @@ export function OrdersList({ storeId, filters, seed }: { storeId: string; filter
   }
 
   const searching = filters.q !== "" || filters.from !== "" || filters.to !== "" || filters.channel !== "";
+  const pastEnd = isPastLastPage(filters.page, list.totalPages);
   const noOrdersAtAll = list.counts.all === 0 && !searching;
   const pageHref = (page: number): string => ordersHref(storeId, { ...filters, page });
 
@@ -206,6 +209,8 @@ export function OrdersList({ storeId, filters, seed }: { storeId: string; filter
           description="Your orders will appear here once customers start buying."
           icon={<ShoppingCart className="size-7" strokeWidth={1.5} />}
         />
+      ) : pastEnd ? (
+        <PastLastPage page={filters.page} totalPages={list.totalPages} lastPageHref={pageHref(list.totalPages)} />
       ) : list.docs.length === 0 ? (
         <EmptyState
           headingLevel={2}
@@ -231,7 +236,7 @@ export function OrdersList({ storeId, filters, seed }: { storeId: string; filter
         </OrderSelectionProvider>
       )}
 
-      {list.totalPages > 1 ? (
+      {list.totalPages > 1 && !pastEnd ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">
             Page {list.page} of {list.totalPages}

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PackagePlus, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { isPastLastPage } from "@/lib/page-range";
 import { storeHref } from "@/lib/store-routes";
 import { productsApiUrl, productsQuery, type ProductFilters as Filters } from "@/lib/product-list-url";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
@@ -14,6 +15,7 @@ import { ProductsTable } from "@/components/dashboard/ProductsTable";
 import { EmptyState } from "@/components/dashboard/shared/EmptyState";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { Pager } from "@/components/dashboard/shared/Pager";
+import { PastLastPage } from "@/components/dashboard/shared/PastLastPage";
 import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 
 export type ProductList = ListEnvelope<SellerProductSummary> & { hasDemoProduct: boolean };
@@ -43,6 +45,7 @@ export function ProductsList({ storeId, filters, canWrite, seed }: { storeId: st
   }
 
   const products = list.docs;
+  const pastEnd = isPastLastPage(filters.page, list.totalPages ?? 0);
   const isFiltered = filters.q !== "" || filters.status !== "all" || filters.stock !== "";
 
   return (
@@ -53,7 +56,9 @@ export function ProductsList({ storeId, filters, canWrite, seed }: { storeId: st
         </Alert>
       ) : null}
 
-      {products.length === 0 ? (
+      {pastEnd ? (
+        <PastLastPage page={filters.page} totalPages={list.totalPages ?? 0} lastPageHref={hrefOf({ page: list.totalPages })} />
+      ) : products.length === 0 ? (
         filters.status === "trash" ? (
           <EmptyState headingLevel={2} title="Trash is empty" description="Products you delete wait here for 365 days before they are gone for good." />
         ) : isFiltered ? (
@@ -82,7 +87,7 @@ export function ProductsList({ storeId, filters, canWrite, seed }: { storeId: st
         <ProductsTable key={`${filters.status}:${filters.stock}:${filters.page}:${filters.q}`} products={products} trash={filters.status === "trash"} onChanged={() => void query.refetch()} />
       )}
 
-      <Pager page={filters.page} totalPages={list.totalPages ?? 0} hrefFor={(page) => hrefOf({ page })} />
+      {pastEnd ? null : <Pager page={filters.page} totalPages={list.totalPages ?? 0} hrefFor={(page) => hrefOf({ page })} />}
     </div>
   );
 }
