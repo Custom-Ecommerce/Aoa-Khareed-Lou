@@ -10,6 +10,7 @@ import { voidErrorText } from "../lib/pos-shift-view";
 import { discountErrorText } from "../lib/discount-form";
 import { dayEnd, dayStart, toDayInput } from "../lib/discount-form";
 import { formatArticleDate } from "../lib/articles";
+import { discountStatus } from "../lib/discount-form";
 //IMPORTS
 
 // Sprint 16 T5: defects of the counter, the sales tools and the money pages that were found by hand in the browser.
@@ -137,4 +138,15 @@ test("BUG-S16-036: after asking for a plan the message points to where the payme
   assert.equal(section.includes("Payment details are ready below."), false);
   assert.equal(section.match(/"Payment details are ready above the plans\."/g)?.length, 2);
   assert.ok(section.indexOf('"Pay for the "') < section.indexOf('title="Plans"'), "the details stand above the plans");
+});
+
+test("BUG-S16-037: a code that is over, used up or not started yet is not shown as Active", () => {
+  const now = Date.parse("2026-12-24T10:00:00.000Z");
+  const code = { isActive: true, usedCount: 0 };
+  assert.equal(discountStatus(code, now), "active");
+  assert.equal(discountStatus({ ...code, endDate: "2026-12-23T18:59:59.999Z" }, now), "expired");
+  assert.equal(discountStatus({ ...code, startDate: "2026-12-25T19:00:00.000Z" }, now), "scheduled");
+  assert.equal(discountStatus({ ...code, maxUses: 2, usedCount: 2 }, now), "used up");
+  assert.equal(discountStatus({ ...code, isActive: false, endDate: "2026-12-23T18:59:59.999Z" }, now), "unset", "switched off stays as it was");
+  assert.match(read("app/(dashboard)/s/[storeId]/discounts/page.tsx"), /<StatusBadge status=\{discountStatus\(d, Date\.now\(\)\)\} \/>/);
 });

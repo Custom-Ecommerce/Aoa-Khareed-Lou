@@ -3,7 +3,7 @@
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useState } from "react";
-import { dayEnd, dayStart, discountErrorText, toDayInput } from "@/lib/discount-form";
+import { dayEnd, dayStart, discountErrorText, discountStatus, toDayInput } from "@/lib/discount-form";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
@@ -191,7 +191,7 @@ export default function DashboardDiscountsPage() {
     {
       header: "Active",
       className: "hidden sm:table-cell",
-      render: (d: DiscountDoc) => <StatusBadge status={d.isActive ? "active" : "unset"} />,
+      render: (d: DiscountDoc) => <StatusBadge status={discountStatus(d, Date.now())} />,
     },
     {
       header: "",
