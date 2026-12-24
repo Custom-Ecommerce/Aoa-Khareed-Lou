@@ -468,6 +468,13 @@ test('export: a cell starting with = + - @ is written as text so it can never ru
   assert.equal(lines[4], "'+1+1,+92300123456,,1,0,0,,no", 'a name that is a formula is still guarded');
 });
 
+test('BUG-S16-016: "Last order" in the export is the Pakistan day, as on the screen', () => {
+  const row = (lastOrderAt: string) => ({ id: 'k', name: 'A', email: null, phone: null, whatsapp: null, orderCount: 1, lastOrderAt, unsubscribed: false, deliveredCount: 0, totalSpent: 0, tags: [] });
+  const lines = customersCsv([row('2026-12-23T19:00:00.000Z'), row('2026-12-23T18:59:59.999Z')]).split('\r\n');
+  assert.equal(lines[1], 'A,,,1,0,0,2026-12-24,no', 'midnight in Pakistan');
+  assert.equal(lines[2], 'A,,,1,0,0,2026-12-23,no');
+});
+
 test('export: the same filters as the list, capped at 5000 rows with a truncation header', async () => {
   for (let i = 0; i < 5001; i += 1) sell(STORE_A, { phone: '+92300' + String(1000000 + i), customerName: 'C' + i });
   const res = await exportCsv(STORE_A, tokenA);

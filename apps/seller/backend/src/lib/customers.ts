@@ -14,6 +14,7 @@ import type {
   CustomerSort,
   CustomerStats,
 } from '@markaz/contracts';
+import { pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import type { AuthContext } from '@/lib/auth';
 import {
   ACCOUNT_CODES,
@@ -458,7 +459,7 @@ export function customersCsv(rows: readonly CustomerRow[]): string {
       String(row.orderCount),
       String(row.deliveredCount),
       String(row.totalSpent),
-      row.lastOrderAt === null ? '' : row.lastOrderAt.slice(0, 10),
+      row.lastOrderAt === null ? '' : pakistanDayOf(new Date(row.lastOrderAt)),
       yesNo(row.unsubscribed),
     ]);
   }
