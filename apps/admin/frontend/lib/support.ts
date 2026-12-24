@@ -26,6 +26,11 @@ export interface TicketRow {
   sellerEmail: string | null;
 }
 
+/** A closed ticket waits for nobody, whoever wrote last. */
+export function waitsForReply(ticket: Pick<TicketRow, "status" | "lastFrom">): boolean {
+  return ticket.lastFrom === "seller" && ticket.status !== "closed";
+}
+
 export interface TicketMessage {
   from: string;
   text: string;

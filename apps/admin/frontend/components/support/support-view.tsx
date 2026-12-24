@@ -24,6 +24,7 @@ import {
   replyProblem,
   replyToTicket,
   supportStateToQuery,
+  waitsForReply,
   type SupportListState,
   type SupportResult,
   type TicketDetail,
@@ -127,7 +128,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketRow; onOpen: () => void 
       <p className="mt-2 text-xs text-muted-foreground">
         {ticket.messageCount} {ticket.messageCount === 1 ? "message" : "messages"}
         {ticket.lastMessageAt ? " · " + formatRelative(ticket.lastMessageAt) : ""}
-        {ticket.lastFrom === "seller" ? " · waiting for a reply" : ""}
+        {waitsForReply(ticket) ? " · waiting for a reply" : ""}
       </p>
       <Button variant="outline" className="mt-3 min-h-11 w-full sm:w-auto" onClick={onOpen}>
         Open ticket

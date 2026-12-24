@@ -5,6 +5,7 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { NAV_GROUPS, visibleNavGroups } from "../components/dashboard/nav-config";
 import { CONTACT_STATUSES, TICKET_STATUSES, changeTicketStatus, fetchContactMessages, fetchTicket, fetchTickets, parseSupportState, readSupportFailure, replyProblem, replyToTicket, supportStateToQuery } from "../lib/support";
+import * as support from "../lib/support";
 
 // Sprint 7 (S7-B4): the admin support inbox: pure helpers, the client calls, the same-origin routes and the capability-gated navigation. The backend is stubbed.
 
@@ -150,4 +151,10 @@ test("a long unbroken subject, name or email wraps inside a dialog instead of ma
   const dialog = fs.readFileSync(path.join(process.cwd(), "components", "ui", "dialog.tsx"), "utf8");
   assert.match(dialog, /<h2 id=\{titleId\} className="[^"]*\[overflow-wrap:anywhere\]/);
   assert.match(dialog, /<p id=\{descriptionId\} className="[^"]*\[overflow-wrap:anywhere\]/);
+});
+
+test("BUG-S16-055: only a ticket that is not closed waits for a reply", () => {
+  assert.equal(support.waitsForReply({ status: "open", lastFrom: "seller" }), true);
+  assert.equal(support.waitsForReply({ status: "closed", lastFrom: "seller" }), false);
+  assert.equal(support.waitsForReply({ status: "answered", lastFrom: "admin" }), false);
 });
