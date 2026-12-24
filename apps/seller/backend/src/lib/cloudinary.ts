@@ -39,6 +39,9 @@ interface UploadAnswer {
   format?: string;
 }
 
+/** BUG-S16-072: the browser's type is only a label. Cloudinary reads the file itself, and would also keep an SVG (which can carry a script) or a PDF. */
+export const IMAGE_FORMATS = 'jpg,png,webp,gif';
+
 /** One signed upload to the configured Cloudinary folder. Only signed parameters are sent. */
 async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAnswer & { secure_url: string; public_id: string }> {
   const label = resource === 'image' ? 'Image' : 'Video';
@@ -47,13 +50,15 @@ async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAn
   const secret = requireEnv('CLOUDINARY_API_SECRET');
   const folder = process.env.CLOUDINARY_FOLDER || 'markaz';
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = signParams({ folder, timestamp }, secret);
+  const formats: Record<string, string> = resource === 'image' ? { allowed_formats: IMAGE_FORMATS } : {};
+  const signature = signParams({ ...formats, folder, timestamp }, secret);
 
   const form = new FormData();
   form.append('file', file, 'upload');
   form.append('api_key', apiKey);
   form.append('folder', folder);
   form.append('timestamp', timestamp);
+  for (const [name, value] of Object.entries(formats)) form.append(name, value);
   form.append('signature', signature);
 
   const res = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/' + resource + '/upload', { method: 'POST', body: form });

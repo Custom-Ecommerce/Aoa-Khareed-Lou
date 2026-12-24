@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { SiteContent, SiteContentVersion, User, signSession } from '@/lib/workspace';
 import { ADMIN_AUDIENCE } from '@/lib/admin-auth';
-import { siteSteps } from '@/lib/admin-site-content';
+import { siteSteps, uploadSiteImage } from '@/lib/admin-site-content';
 import { buildSeedSections } from '@markaz/contracts/site-content-seed';
 
 // Sprint 15 phase 3: the Site content routes (list, editor page, save draft, publish, unpublish, restore, preview link, picture upload). The models, the audit
@@ -557,4 +557,26 @@ test('picture upload: JPEG, PNG, WebP and GIF up to 10 MB, content.write only; t
   assert.equal((await upload('image/png', 100)).status, 403);
   level = 'customer_support';
   assert.equal((await upload('image/png', 100)).status, 200);
+});
+
+test('BUG-S16-072: the image store is told to take pictures only, whatever label the browser gave the file', async () => {
+  const names = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'] as const;
+  const before = names.map((name) => process.env[name]);
+  for (const name of names) process.env[name] = 'local-test';
+  const realFetch = globalThis.fetch;
+  let sent = new FormData();
+  globalThis.fetch = (async (_url: unknown, init: { body: FormData }) => {
+    sent = init.body;
+    return new Response('{}', { status: 400 });
+  }) as unknown as typeof fetch;
+  try {
+    await assert.rejects(uploadSiteImage(new Blob(['<svg onload="alert(1)"/>'], { type: 'image/png' })), /refused by the image store/);
+  } finally {
+    globalThis.fetch = realFetch;
+    names.forEach((name, i) => {
+      if (before[i] === undefined) delete process.env[name];
+      else process.env[name] = before[i];
+    });
+  }
+  assert.equal(sent.get('allowed_formats'), 'jpg,png,webp,gif');
 });

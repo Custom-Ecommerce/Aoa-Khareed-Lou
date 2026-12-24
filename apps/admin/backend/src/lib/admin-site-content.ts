@@ -501,7 +501,10 @@ export async function uploadSiteImage(file: Blob): Promise<UploadedSiteImage> {
   form.append('api_key', apiKey);
   form.append('folder', folder);
   form.append('timestamp', timestamp);
-  form.append('signature', cloudinarySignature({ folder, timestamp }, secret));
+  // BUG-S16-072: the browser's type is only a label; the image store reads the file and refuses everything but these (an SVG can carry a script).
+  const allowed_formats = 'jpg,png,webp,gif';
+  form.append('allowed_formats', allowed_formats);
+  form.append('signature', cloudinarySignature({ allowed_formats, folder, timestamp }, secret));
   const response = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/image/upload', { method: 'POST', body: form });
   if (!response.ok) throw new AdminHttpError(502, 'The picture was refused by the image store');
   const answer = (await response.json()) as { secure_url?: string; public_id?: string; width?: number; height?: number; bytes?: number };
