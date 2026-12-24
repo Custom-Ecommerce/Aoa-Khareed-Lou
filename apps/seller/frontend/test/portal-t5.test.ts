@@ -22,3 +22,10 @@ test("BUG-S16-024: a scan is looked up alone, not together with the text left in
   assert.match(counter, /submitCode\(codeToLookUp\(event\.currentTarget\.value, result\)/);
   assert.match(counter, /setQuery\(\(current\) => \(current\.trim\(\) === q \? "" : current\)\)/, "an answer never wipes what was typed or scanned after it");
 });
+
+test("BUG-S16-025: the items of the cart stay visible on a low laptop screen", () => {
+  const counter = read("components/pos/PosCounter.tsx");
+  assert.match(counter, /aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col overflow-y-auto"/, "the whole column scrolls when it does not fit");
+  assert.match(counter, /<div className="min-h-48 flex-1 overflow-y-auto px-4 py-3">/, "the items never shrink away");
+  assert.match(counter, /className="sticky bottom-0 [^"]*bg-card[^"]*">\n\s*<Button className="h-14 text-lg" disabled=\{blocked/, "Finish stays in reach");
+});

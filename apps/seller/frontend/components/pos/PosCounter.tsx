@@ -364,8 +364,8 @@ export function PosCounter() {
   const otherPayments = cart.payments.filter((p) => p.method !== "cash");
 
   const renderCart = (prefix: "side" | "drawer") => (
-    <section aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+    <section aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="min-h-48 flex-1 overflow-y-auto px-4 py-3">
         {cart.lines.length === 0 ? (
           <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingBag className="size-8" aria-hidden="true" />
@@ -569,13 +569,15 @@ export function PosCounter() {
           </div>
         ) : null}
 
-        <Button className="h-14 text-lg" disabled={blocked !== null} onClick={() => void finish()} aria-describedby={`${prefix}-finish-why`}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          {uncertain && !busy ? "Finish (check the last sale)" : "Finish sale"}
-        </Button>
-        <p id={`${prefix}-finish-why`} className="min-h-5 text-sm text-muted-foreground" role={online ? undefined : "alert"}>
-          {blocked ?? "F9 or Ctrl+Enter"}
-        </p>
+        <div className="sticky bottom-0 -mx-4 -mb-3 flex flex-col gap-2 bg-card px-4 pt-1 pb-3">
+          <Button className="h-14 text-lg" disabled={blocked !== null} onClick={() => void finish()} aria-describedby={`${prefix}-finish-why`}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {uncertain && !busy ? "Finish (check the last sale)" : "Finish sale"}
+          </Button>
+          <p id={`${prefix}-finish-why`} className="min-h-5 text-sm text-muted-foreground" role={online ? undefined : "alert"}>
+            {blocked ?? "F9 or Ctrl+Enter"}
+          </p>
+        </div>
       </div>
     </section>
   );
