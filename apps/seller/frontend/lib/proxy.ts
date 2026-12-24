@@ -211,6 +211,9 @@ function isSameOrigin(req: NextRequest): boolean {
   return site === null || site === "same-origin" || site === "none";
 }
 
+/** BUG-S16-089: what a seller reads when a save finds no valid session. */
+const SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again.";
+
 /**
  * Resolves session auth (and, for `dashboard`, the active store) per the
  * ordered algorithm in Blueprint §6.4:
@@ -235,7 +238,7 @@ export async function resolveDashboardAuth(
 
   // 1. token
   if (!token) {
-    return { auth: {}, errorResponse: codeError("UNAUTHENTICATED", "Not authenticated.", envelope) };
+    return { auth: {}, errorResponse: codeError("UNAUTHENTICATED", SESSION_ENDED_MESSAGE, envelope) };
   }
   if (requirement === "token" || requirement === "customer") return { auth: { token } };
 
@@ -246,7 +249,7 @@ export async function resolveDashboardAuth(
     return { auth: { token }, errorResponse: codeError("BACKEND_OFFLINE", "Could not reach the backend. Please try again.", envelope) };
   }
   if (!user) {
-    return { auth: { token }, errorResponse: codeError("UNAUTHENTICATED", "Not authenticated.", envelope) };
+    return { auth: { token }, errorResponse: codeError("UNAUTHENTICATED", SESSION_ENDED_MESSAGE, envelope) };
   }
 
   // 3. owned

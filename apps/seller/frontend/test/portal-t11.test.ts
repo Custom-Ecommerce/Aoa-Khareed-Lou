@@ -39,3 +39,12 @@ test("BUG-S16-088: every edit form of the portal sends only what changed", () =>
   assert.match(source("app/(dashboard)/s/[storeId]/discounts/page.tsx"), /editing \? groupPatch[<(]/);
   assert.match(source("app/(dashboard)/s/[storeId]/customers/[key]/page.tsx"), /groupPatch\(savedNote,/);
 });
+
+test("BUG-S16-089: a save after the session ended says so and offers to sign in without leaving the form", () => {
+  const proxy = source("lib/proxy.ts");
+  assert.doesNotMatch(proxy, /Not authenticated\./);
+  assert.equal(proxy.match(/codeError\("UNAUTHENTICATED", SESSION_ENDED_MESSAGE, envelope\)/g)?.length, 2);
+  const hook = source("lib/hooks/use-store-fetch.ts");
+  assert.match(hook, /res\.status === 401/);
+  assert.match(hook, /window\.open\("\/login\?clear=1", "_blank", "noopener"\)/);
+});
