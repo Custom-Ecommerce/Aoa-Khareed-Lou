@@ -1,6 +1,12 @@
+import { formatPercent } from "@/lib/format";
 import { STORE_STATUS_VALUES, type StoreStatusValue } from "@/lib/status";
 
 export const PAGE_SIZE = 20;
+
+/** The rate a store row shows. A store on the platform rate has an own rate too, but it is not used, so it is never shown as if it were. */
+export function commissionText(mode: string, ownRate: number): string {
+  return mode === "inherit" ? "Platform default" : formatPercent(ownRate) + " custom";
+}
 
 /** S7-B5: the custom domain filter of the list (read only). */
 export const DOMAIN_FILTER_VALUES = ["any", "none", "pending", "verified", "failed"] as const;

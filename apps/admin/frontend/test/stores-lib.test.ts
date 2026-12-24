@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACTION_COPY, availableActions, listStateToQuery, parseListState, validateReason } from "../lib/stores";
+import * as stores from "../lib/stores";
 import { formatPercent, formatRelative, shortId } from "../lib/format";
 import { STATUS_TONES, statusLabel, toneOf } from "../lib/status";
 
@@ -58,4 +59,10 @@ test("formatters: percent, short id, relative time", () => {
   assert.equal(formatRelative("2026-10-11T11:59:50Z", now), "just now");
   assert.equal(formatRelative("2026-10-08T12:00:00Z", now), "3 days ago");
   assert.equal(formatRelative(null, now), "-");
+});
+
+test("BUG-S16-056: a store on the platform rate says so instead of its unused own rate of 0%", () => {
+  assert.equal(stores.commissionText("inherit", 0), "Platform default");
+  assert.equal(stores.commissionText("custom", 7.5), "7.5% custom");
+  assert.equal(stores.commissionText("custom", 0), "0% custom");
 });
