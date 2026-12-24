@@ -486,6 +486,32 @@ test('a sync event that lost to a newer revision purges nothing', async () => {
   }
 });
 
+test('BUG-S16-062 one shared database: the admin write already carries the revision, and the store is purged all the same', async () => {
+  const undo = stubSync(2, 0);
+  try {
+    const { POST } = await import('../src/app/api/internal/sync/receive/route');
+    const response = await POST(signedBatch({ status: 'suspended' }, 2));
+    const result = (await response.json()) as { results: Array<{ outcome: string }> };
+    assert.equal(result.results[0]?.outcome, 'duplicate', 'nothing is written a second time');
+    assert.deepEqual(await purged(), [STORE_TAGS]);
+  } finally {
+    undo();
+  }
+});
+
+test('BUG-S16-062 an event older than the stored revision still purges nothing: the newer event does it', async () => {
+  const undo = stubSync(3, 0);
+  try {
+    const { POST } = await import('../src/app/api/internal/sync/receive/route');
+    const response = await POST(signedBatch({ status: 'suspended' }, 2));
+    const result = (await response.json()) as { results: Array<{ outcome: string }> };
+    assert.equal(result.results[0]?.outcome, 'stale');
+    assert.deepEqual(await purged(), []);
+  } finally {
+    undo();
+  }
+});
+
 test('an unreachable storefront does not fail the sync', async () => {
   fetchBehaviour = async () => {
     throw new TypeError('fetch failed');
