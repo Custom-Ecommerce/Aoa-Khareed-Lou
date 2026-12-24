@@ -98,7 +98,7 @@ export function StoreOverview({ themeName, onChangeTheme }: { themeName: string;
           </button>
         </p>
       ) : readiness && !live ? (
-        <OnboardingChecklist initial={readiness} />
+        <OnboardingChecklist initial={readiness} onGoLive={load} />
       ) : readiness ? (
         <SectionCard title="Store health" description="What a shopper needs to buy from you.">
           {open.length === 0 && warnings.length === 0 ? (
