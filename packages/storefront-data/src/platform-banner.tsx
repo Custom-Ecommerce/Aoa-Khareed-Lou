@@ -81,7 +81,7 @@ const CSS = `
 .mz-pb__button{position:relative;flex:none;max-width:42%;min-height:0;margin:0;padding:0}
 .mz-pb__button::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
 .mz-pb__message[data-lines="two"] .mz-pb__button::after{top:auto;bottom:-6px;height:46px;transform:none}
-.mz-pb__pill{display:block;max-width:100%;padding:0 8px;line-height:17px;overflow:hidden;text-overflow:ellipsis}
+.mz-pb__pill{display:block;max-width:100%;padding:0 8px;line-height:24px;overflow:hidden;text-overflow:ellipsis}
 .mz-pb__pill [lang="ur"]{display:none}
 .mz-pb__window{flex:1 1 0}
 }

@@ -117,6 +117,12 @@ check("on a narrow bar: smaller type, two lines at most, the rest cut with an el
   assert.match(source, /@media \(prefers-reduced-motion:reduce\)\{\n@container \(max-width:480px\)\{/);
 });
 
+check("BUG-S16-041: the button of a narrow bar is at least 24px high, not the 17px of its text line", () => {
+  const narrow = text("packages/storefront-data/src/platform-banner.tsx").split("@container (max-width:480px){")[1]!;
+  const pill = /\n\.mz-pb__pill\{([^}]*)\}/.exec(narrow)?.[1] ?? "";
+  assert.ok(Number(/line-height:(\d+)px/.exec(pill)?.[1] ?? 0) >= 24, pill);
+});
+
 check("the cookie policy names the cookie that remembers a closed bar", () => {
   assert.ok(text("apps/storefront/app/(marketing)/(live)/legal/cookies/page.tsx").includes(PLATFORM_BANNER_COOKIE));
 });
