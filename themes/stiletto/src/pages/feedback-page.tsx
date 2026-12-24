@@ -187,7 +187,7 @@ function FeedbackFormContent() {
                     <label className="block text-[11px] uppercase tracking-wider font-bold text-[var(--featured-text)] mb-1.5">
                       Your Rating:
                     </label>
-                    <div className="flex gap-2 text-2xl">
+                    <div className="flex gap-1 text-2xl">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
@@ -195,7 +195,7 @@ function FeedbackFormContent() {
                           aria-label={`${star} out of 5`}
                           aria-pressed={star === rating}
                           onClick={() => setRating(star)}
-                          className={`transition-transform active:scale-125 focus:outline-none ${
+                          className={`size-11 leading-none transition-transform active:scale-125 focus:outline-none focus-visible:outline-2 ${
                             star <= rating ? "text-amber-400" : "text-(--form-border)"
                           }`}
                         >

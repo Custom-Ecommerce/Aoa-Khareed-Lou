@@ -10,6 +10,9 @@ import { trackingPlacedOn } from "../src/adapters/order";
 
 const source = (file: string): string => readFileSync(new URL("../src/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
+// ---- BUG-S16-051: a star of the review page is a 44px target, as on the order page
+assert.match(source("pages/feedback-page.tsx"), /className=\{`size-11 leading-none transition-transform/);
+
 // ---- BUG-S16-048: the tracking steps and the reviews use the shared Pakistan day, never the clock of the device
 assert.equal(trackingPlacedOn({ createdAt: "2026-12-23T19:30:00.000Z" } as Parameters<typeof trackingPlacedOn>[0]), "24 Dec 2026");
 for (const file of ["adapters/order.ts", "components/product-detail/ProductReviewsSection.tsx"]) assert.doesNotMatch(source(file), /toLocaleDateString/, file);
