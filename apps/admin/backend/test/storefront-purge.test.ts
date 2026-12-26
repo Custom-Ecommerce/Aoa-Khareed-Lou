@@ -37,6 +37,7 @@ const PURGES: Record<string, RegExp> = {
 /** Write routes that change nothing a shopper or a visitor of the public site sees (accounts, money, moderation notices, sync and operations). */
 const NOTHING_PUBLIC = [
   'admin/commission/default/route.ts',
+  'admin/contact-messages/[id]/status/route.ts',
   'admin/invite/accept/route.ts',
   'admin/mobile/v1/auth/login/route.ts',
   'admin/mobile/v1/auth/logout/route.ts',
