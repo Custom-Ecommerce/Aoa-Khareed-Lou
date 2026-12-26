@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { CommissionEntry, Discount, Order, PlatformSettingsModel, Product, Return, StockMovement, Store } from '@/lib/services';
+import { AuditLog, CommissionEntry, Discount, Order, PlatformSettingsModel, Product, Return, StockMovement, Store } from '@/lib/services';
 import { commissionAtPlacement, commissionPercentInForce, recordCardEntries, recordCodCommission, reverseForReturn, reverseLedgerForOrder, type LedgerOrder } from '@/lib/commission';
 import { backfillCommission } from '@/lib/commission-backfill';
 import { toOrderCreatedDto, toOrderDto, type OrderRow } from '@/lib/storefront/order-dto';
@@ -65,6 +65,7 @@ beforeEach(() => {
   );
   patch(stub(Store), 'findById', () => chain(() => ({ _id: STORE, ...store })));
   patch(stub(Discount), 'findOne', () => chain(() => null));
+  patch(stub(AuditLog), 'create', async () => ({ _id: RETURN }));
   patch(stub(Return), 'find', () => chain(() => []));
   patch(stub(Order), 'findOne', (filter: Any) => chain(() => orders.find((o) => filter.idempotencyKey !== undefined && o.idempotencyKey === filter.idempotencyKey) ?? null));
   patch(stub(Order), 'create', async (doc: Any) => {
