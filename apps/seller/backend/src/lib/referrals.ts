@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { ReferralOverview, ReferralRow } from '@markaz/contracts';
+import { DAY_MS, PAKISTAN_OFFSET_MS } from '@markaz/contracts/pakistan-day';
 import { authLimiter, sellerPortalLink } from '@/lib/account-support';
 import { normalizePhoneE164, normalizeReferralCode, REFERRAL_CODE_ALPHABET, REFERRAL_CODE_LENGTH } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
@@ -17,7 +18,6 @@ import { RateLimitedError, Referral, User } from '@/lib/services';
 
 type Row = Record<string, any>;
 
-const DAY_MS = 86_400_000;
 /** How many of a referrer's rows the page reads, newest first. */
 export const REFERRAL_LIST_MAX = 500;
 
@@ -73,7 +73,7 @@ export interface NewSeller {
 /**
  * Records that a NEW account signed up with a code. Called only after the account was created (an existing email never gets this far), and never throws.
  * Nothing is written when the code is malformed or unknown, referrals are off, the referrer is not an active seller, it is a self-referral, or the referrer has
- * had referralMonthlyCap new referrals in the current day (the daily cap, counted atomically; a counter-store problem lets it through, as D-081 says).
+ * had referralMonthlyCap new referrals in the current Pakistan day (the daily cap, counted atomically; a counter-store problem lets it through, as D-081 says).
  */
 export async function captureReferral(account: NewSeller, rawCode: unknown, now: Date = new Date()): Promise<void> {
   try {
@@ -88,7 +88,7 @@ export async function captureReferral(account: NewSeller, rawCode: unknown, now:
     if (referrer.accountStatus === 'suspended' || referrer.accountStatus === 'blocked') return;
     if (isSelfReferral(referrer, account)) return;
     try {
-      await authLimiter.consume({ name: 'referral-signup', limit: settings.monthlyCap, windowMs: DAY_MS }, String(referrer._id), now.getTime());
+      await authLimiter.consume({ name: 'referral-signup', limit: settings.monthlyCap, windowMs: DAY_MS, offsetMs: PAKISTAN_OFFSET_MS }, String(referrer._id), now.getTime());
     } catch (err) {
       if (err instanceof RateLimitedError) return;
       throw err;

@@ -1,3 +1,4 @@
+import { pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import { errorText } from './errors';
 import { enqueuePush, type NotificationOutboxModel, type OutboxLog } from './outbox';
 import { isQuietTime, PUSH_DAILY_QUOTA, PUSH_ROLE_TABLE, readPushPrefs, type PushApp, type PushChannel, type PushContent, type PushKind } from './push';
@@ -88,7 +89,7 @@ export async function sendPushEvent(deps: PushDeps, event: PushEvent): Promise<P
       rowsOf(deps.models.devices.find({ app: event.app, user: { $in: userIds }, revokedAt: null, refreshExpiresAt: { $gt: now }, pushToken: { $type: 'string' } }), 'user pushToken tokenVersion'),
       rowsOf(deps.models.users.find({ _id: { $in: userIds } }), 'accountStatus tokenVersion pushPrefs'),
     ]);
-    const day = now.toISOString().slice(0, 10);
+    const day = pakistanDayOf(now);
 
     for (const user of users) {
       const userId = String(user._id);

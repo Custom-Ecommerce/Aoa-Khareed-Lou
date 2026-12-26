@@ -801,8 +801,8 @@ rules, and the settings screen says so ("Check your own tax rules; AoaKhareedLou
 ### Referrals
 - Platform settings (admin console, Settings): `referralRewardMonths` (default 1; **0 turns referrals off**: no new referral rows, and no reward is given) and
   `referralMonthlyCap` (default 5).
-- **`referralMonthlyCap` is read in two places.** At signup it is the most NEW referral rows one referrer can get in a UTC day. At reward time it is the most REWARDS one
-  referrer can receive in a UTC calendar month. A referral past the monthly cap is `capped` and is never rewarded later.
+- **`referralMonthlyCap` is read in two places.** At signup it is the most NEW referral rows one referrer can get in a Pakistan day (from midnight, Asia/Karachi). At reward time it is the most REWARDS one
+  referrer can receive in a Pakistan calendar month. A referral past the monthly cap is `capped` and is never rewarded later.
 - **The reward** is given when the referred seller's FIRST subscription payment with an amount above 0 is confirmed. It is a `subscriptioncredits` row: added at once to the
   referrer's running paid period, else at the referrer's next confirmed payment. It never grants a plan. Whole calendar months (31 January + 1 month = end of February).
 - A reward-time self-referral (accounts' and stores' emails and phones) or a suspended or blocked referrer makes the row `refused`.

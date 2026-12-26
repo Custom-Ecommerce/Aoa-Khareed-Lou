@@ -319,3 +319,22 @@ test('the Expo client: the request, the optional access token, and how each answ
   assert.ok(isExpoPushToken(TOKEN));
   for (const bad of ['', 'abc', 'ExponentPushToken[]', 'ExponentPushToken[<script>]', 5]) assert.equal(isExpoPushToken(bad), false, String(bad));
 });
+
+test('decision 20: the daily quota starts again at midnight in Pakistan (19:00 UTC), not at 05:00', async () => {
+  const w = world();
+  w.devices.forEach((d) => (d.refreshExpiresAt = new Date('2030-01-01T00:00:00.000Z')));
+  const keys = async (utc: string): Promise<string[]> => {
+    w.deps.now = () => new Date(utc);
+    const before = new Set(w.counters.keys());
+    await sendPushEvent(w.deps, { app: 'seller', kind: 'order_new', userIds: ['owner'], eventKey: utc, content: order });
+    return [...w.counters.keys()].filter((key) => key.startsWith('push-day:') && !before.has(key));
+  };
+  assert.deepEqual(await keys('2026-12-23T18:59:00.000Z'), ['push-day:owner:2026-12-23']);
+  assert.deepEqual(await keys('2026-12-23T19:00:00.000Z'), ['push-day:owner:2026-12-24']);
+  assert.deepEqual(await keys('2026-12-23T23:59:00.000Z'), []);
+  assert.deepEqual(await keys('2026-12-24T00:00:00.000Z'), [], '05:00 in Pakistan is the same day');
+  assert.deepEqual(await keys('2026-12-31T18:59:59.000Z'), ['push-day:owner:2026-12-31']);
+  assert.deepEqual(await keys('2026-12-31T19:00:00.000Z'), ['push-day:owner:2027-01-01']);
+  assert.deepEqual(await keys('2028-02-28T19:00:00.000Z'), ['push-day:owner:2028-02-29']);
+  assert.deepEqual(await keys('2028-02-29T19:00:00.000Z'), ['push-day:owner:2028-03-01']);
+});

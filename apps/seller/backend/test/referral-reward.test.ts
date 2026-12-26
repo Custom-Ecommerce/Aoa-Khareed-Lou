@@ -17,7 +17,7 @@ import { sendReferralRewarded, sendReferralSignedUp } from '../src/lib/referral-
 import { samePersonAmong } from '../src/lib/referral-reward';
 import { isRunningPaidPeriod } from '../src/lib/subscription-credits';
 import { confirmPayment, voidPayment } from '../src/lib/subscription-payment-admin';
-import { addMonthsUtc } from '../src/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
 
 // Sprint 8 (S8-B6, D-118): the referral reward. confirmPayment and voidPayment run against an in-memory world that emulates the compare-and-set and the unique
 // indexes of the referral slots and of the credits. No database.
@@ -205,7 +205,7 @@ test('the referred seller\'s first confirmed payment rewards the referrer: the r
   await confirm(payment(REFERRED));
   assert.deepEqual([row.status, row.monthsRewarded, row.rewardMonth, row.rewardSlot], ['rewarded', 1, '2026-11', 1]);
   assert.equal(row.rewardedAt.getTime(), NOW.getTime());
-  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addMonthsUtc(at(20), 1).getTime());
+  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addPakistanMonths(at(20), 1).getTime());
   assert.equal(subOf(REFERRER).planKey, mine.planKey);
   assert.equal(subOf(REFERRER).revision, 1);
   assert.equal(credits.length, 1);
@@ -223,7 +223,7 @@ test('a double confirm and two confirms at once reward once', async () => {
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   await assert.rejects(() => confirm(first), (err: any) => err.errorCode === 'PAYMENT_NOT_CLAIMED');
   assert.equal(credits.length, 1);
-  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addMonthsUtc(at(20), 1).getTime());
+  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addPakistanMonths(at(20), 1).getTime());
 });
 
 test('no reward for a second payment, for a payment of 0, or for a seller nobody referred', async () => {
@@ -256,7 +256,7 @@ test('referralRewardMonths 0: nothing happens, the row stays pending', async () 
   assert.equal(actions().some((a) => a.startsWith('referral.')), false);
 });
 
-test('the monthly cap: past it the row is capped and stays unrewarded; the next UTC month has room again', async () => {
+test('the monthly cap: past it the row is capped and stays unrewarded; the next Pakistan month has room again', async () => {
   settings = { referralMonthlyCap: 1 };
   referral('65a0000000000000000000f1', { status: 'rewarded', rewardMonth: '2026-11', rewardSlot: 1 });
   const row = referral();
@@ -267,9 +267,31 @@ test('the monthly cap: past it the row is capped and stays unrewarded; the next 
   assert.ok(actions().includes('referral.capped'));
 
   const december = referral(REFERRED_2);
-  await confirm(payment(REFERRED_2), new Date('2026-12-01T00:00:00.000Z'));
+  await confirm(payment(REFERRED_2), new Date('2026-11-30T19:00:00.000Z')); // Sprint 17 (decision 20): midnight in Pakistan (was 2026-12-01T00:00Z)
   assert.deepEqual([december.status, december.rewardMonth, december.rewardSlot], ['rewarded', '2026-12', 1]);
   assert.equal(row.status, 'capped', 'a capped referral is never rewarded later');
+});
+
+test('decision 20: a reward counts in the Pakistan month it was given in: month end, year end and leap day', async () => {
+  for (const [utc, month] of [
+    ['2026-11-30T18:59:59.000Z', '2026-11'],
+    ['2026-11-30T19:00:00.000Z', '2026-12'],
+    ['2026-11-30T20:00:00.000Z', '2026-12'],
+    ['2026-11-30T23:59:59.000Z', '2026-12'],
+    ['2026-12-31T18:59:59.000Z', '2026-12'],
+    ['2026-12-31T19:00:00.000Z', '2027-01'],
+    ['2028-02-28T19:00:00.000Z', '2028-02'],
+    ['2028-02-29T18:59:59.000Z', '2028-02'],
+    ['2028-02-29T19:00:00.000Z', '2028-03'],
+  ] as const) {
+    referrals = [];
+    payments = [];
+    subs = [];
+    credits = [];
+    const row = referral();
+    await confirm(payment(REFERRED), new Date(utc));
+    assert.deepEqual([row.status, row.rewardMonth], ['rewarded', month], utc);
+  }
 });
 
 test('two rewards of one referrer at once cannot both take the last place of the month', async () => {
@@ -320,10 +342,10 @@ test('a referrer on Free or in a trial holds the months; their next confirmed pa
 
   const own = payment(REFERRER);
   await confirm(own);
-  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addMonthsUtc(addMonthsUtc(NOW, 1), 1).getTime());
+  assert.equal(subOf(REFERRER).currentPeriodEnd.getTime(), addPakistanMonths(addPakistanMonths(NOW, 1), 1).getTime());
   assert.equal(subOf(REFERRER).status, 'active');
   assert.equal(String(credits[0]!.usedByPayment), own._id);
-  assert.equal(own.periodEnd.getTime(), addMonthsUtc(NOW, 1).getTime(), 'the payment still bought one month');
+  assert.equal(own.periodEnd.getTime(), addPakistanMonths(NOW, 1).getTime(), 'the payment still bought one month');
 });
 
 test('a seller with no subscription at all gets none from a reward', async () => {

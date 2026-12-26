@@ -94,7 +94,7 @@ export const PUSH_ROLE_TABLE: Readonly<Record<PushKind, readonly string[]>> = Ob
   sync_failure: ['owner', 'operations'],
 });
 
-/** The most pushes one user gets in one UTC day, whatever the number of their phones. */
+/** The most pushes one user gets in one Pakistan day, whatever the number of their phones. */
 export const PUSH_DAILY_QUOTA = 50;
 
 export interface PushContent {

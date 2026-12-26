@@ -1,3 +1,4 @@
+import { pakistanMonthOf } from '@markaz/contracts/pakistan-day';
 import { isDuplicateKeyError } from '@/lib/http';
 import { readReferralSettings } from '@/lib/platform-settings';
 import { notifyReferralRewarded } from '@/lib/referral-emails';
@@ -12,7 +13,7 @@ import { extendRunningSubscription, type Extension } from '@/lib/subscription-cr
  * confirm, a void followed by a new confirm and two parallel confirms give at most one reward. referralRewardMonths 0: nothing happens (the row stays pending).
  *
  * Who is refused: a referrer who is gone, suspended or blocked, and a self-referral judged again with the accounts' AND stores' phones and emails ("refused").
- * Cap: referralMonthlyCap rewards per referrer per UTC calendar month ("capped", never rewarded later); a unique slot per month makes it exact.
+ * Cap: referralMonthlyCap rewards per referrer per Pakistan calendar month ("capped", never rewarded later); a unique slot per month makes it exact.
  *
  * The months become one SubscriptionCredit (unique per referral): used at once on a running paid period, else at the referrer's next confirmed payment.
  * It never throws: a reward problem must not undo or fail a confirmed payment.
@@ -101,7 +102,7 @@ async function reward(payment: ConfirmedPayment, actorId: string, now: Date): Pr
   }
 
   const months = settings.rewardMonths;
-  const month = now.toISOString().slice(0, 7);
+  const month = pakistanMonthOf(now);
   const taken = await takeSlot(referral, referrerId, { rewardedAt: now, monthsRewarded: months, rewardPayment: payment.id }, month, settings.monthlyCap);
   if (taken === null) return;
   if (!taken) return close(referralId, 'capped', actorId, { ...base, month, cap: settings.monthlyCap });
