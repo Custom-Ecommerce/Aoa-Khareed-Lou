@@ -5,6 +5,7 @@ import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { isText } from '@/lib/is-text';
 import { databaseReady, enqueueEmail, runAfterResponse, sellerDashboardLink } from '@/lib/notifications';
 import { assertWithinPlan, canCheckPlans, cashierSeatLimit, loadEffectivePlan, seatKindOfRole } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { sellerPortalLink } from '@/lib/account-support';
 import { generateRawToken, hashAuthToken, isRawTokenShape, Store, StoreMember, User, writeAuditLog } from '@/lib/services';
 
@@ -143,21 +144,23 @@ export async function inviteMember(storeId: string, actor: TeamActor, body: { em
     throw new HttpError(409, 'This person is already on your team.', TEAM_ERROR_CODES.ALREADY_MEMBER, 'email');
   }
   // After the ownership checks, before the write (403 PLAN_LIMIT_REACHED): invited and active members hold the seats (a cashier a cashier seat, Sprint 10).
-  await assertWithinPlan({ kind: seatKindOfRole(body.role), ownerId: store.ownerId, storeId, adding: 1, now });
-
+  const seat = seatKindOfRole(body.role);
   const token = newInviteToken(now);
   let created: Row;
   try {
-    created = (await StoreMember.create({
-      store: storeId,
-      email: body.email,
-      role: body.role,
-      status: 'invited',
-      invitedBy: actor.userObjectId,
-      tokenHash: token.tokenHash,
-      expiresAt: token.expiresAt,
-      revision: 0,
-    })) as unknown as Row;
+    created = await withPlanLock(seat, storeId, async () => {
+      await assertWithinPlan({ kind: seat, ownerId: store.ownerId, storeId, adding: 1, now });
+      return (await StoreMember.create({
+        store: storeId,
+        email: body.email,
+        role: body.role,
+        status: 'invited',
+        invitedBy: actor.userObjectId,
+        tokenHash: token.tokenHash,
+        expiresAt: token.expiresAt,
+        revision: 0,
+      })) as unknown as Row;
+    });
   } catch (err) {
     // Two invites at once: the unique partial index {store, email} (status invited) lets one win.
     if (isDuplicateKeyError(err)) throw new HttpError(409, 'This person already has an open invitation. Resend it instead.', TEAM_ERROR_CODES.INVITE_EXISTS, 'email');
@@ -205,11 +208,16 @@ export async function resendInvite(storeId: string, actor: TeamActor, memberId: 
 export async function changeMemberRole(storeId: string, actor: TeamActor, memberId: string, role: string, revision: number): Promise<TeamMember> {
   const current = await readMember(storeId, memberId);
   // Sprint 10: a move between the staff seats and the cashier seats needs a free seat in the new pool (a disabled member holds none).
-  if (seatKindOfRole(role) !== seatKindOfRole(current.role) && (current.status === 'invited' || current.status === 'active')) {
+  const seat = seatKindOfRole(role);
+  const write = () => change(storeId, memberId, revision, null, { role });
+  let updated: Row;
+  if (seat !== seatKindOfRole(current.role) && (current.status === 'invited' || current.status === 'active')) {
     const store = await storeFacts(storeId);
-    await assertWithinPlan({ kind: seatKindOfRole(role), ownerId: store.ownerId, storeId, adding: 1 });
-  }
-  const updated = await change(storeId, memberId, revision, null, { role });
+    updated = await withPlanLock(seat, storeId, async () => {
+      await assertWithinPlan({ kind: seat, ownerId: store.ownerId, storeId, adding: 1 });
+      return write();
+    });
+  } else updated = await write();
   await audit('team.role', storeId, actor, { memberId, from: current.role, to: role });
   return toTeamMember(updated);
 }
@@ -227,8 +235,11 @@ export async function enableMember(storeId: string, actor: TeamActor, memberId: 
   const current = await readMember(storeId, memberId);
   if (current.status !== 'disabled') throw wrongState('Only a disabled member can be enabled.');
   const store = await storeFacts(storeId);
-  await assertWithinPlan({ kind: seatKindOfRole(current.role), ownerId: store.ownerId, storeId, adding: 1 });
-  const updated = await change(storeId, memberId, revision, 'disabled', { status: 'active' });
+  const seat = seatKindOfRole(current.role);
+  const updated = await withPlanLock(seat, storeId, async () => {
+    await assertWithinPlan({ kind: seat, ownerId: store.ownerId, storeId, adding: 1 });
+    return change(storeId, memberId, revision, 'disabled', { status: 'active' });
+  });
   await audit('team.enable', storeId, actor, { memberId, role: updated.role });
   return toTeamMember(updated);
 }

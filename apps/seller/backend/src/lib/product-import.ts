@@ -2,7 +2,8 @@ import type { ProductCreateRequest, ProductCsvColumn, ProductImportReport, Produ
 import { PRODUCT_CSV_COLUMNS, PRODUCT_IMPORT_MAX_ROWS, productChannelsOf, productCreateRequestSchema, productUpdateRequestSchema } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { CsvFormatError, DAMAGED_TEXT_MESSAGE, looksDamaged, parseCsv, restoreCell, serializeCsv } from '@/lib/product-csv';
-import { productSlotsFor } from '@/lib/plan';
+import { assertProductSlot, productSlotsFor } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { publishProblem } from '@/lib/product-lifecycle';
 import { ProductVariantError, withSkuGuard } from '@/lib/product-variants';
 import {
@@ -219,7 +220,11 @@ async function createFromRows(handle: string, rows: readonly CsvRow[], context: 
   }
   if (context.dryRun) return;
 
-  const created = await withSkuGuard(() => Product.create({ ...document, isPublished: publish }));
+  // The slots were counted when the file started; the count is taken again here, so a product added meanwhile is not passed over.
+  const created = await withPlanLock('products', context.storeId, async () => {
+    await assertProductSlot(context.storeId);
+    return withSkuGuard(() => Product.create({ ...document, isPublished: publish }));
+  });
   revalidateStoreProduct(context.storeId, String(created._id));
 }
 

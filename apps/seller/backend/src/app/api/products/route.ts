@@ -4,6 +4,7 @@ import { authenticate } from '@/lib/auth';
 import { productCreateRequestSchema } from '@/lib/contracts';
 import { resolveOwnedStoreId } from '@/lib/data-plane';
 import { assertProductSlot } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { HttpError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { parseBody } from '@/lib/placeholder';
@@ -81,10 +82,11 @@ export async function POST(request: NextRequest): Promise<Response> {
     await requireDatabase();
     const storeId = await resolveOwnedStoreId(request, ctx, null, { requireStore: true, capability: 'products.write' });
     // Sprint 6 EP-14 (D-118): after the checks of who and which store, before the write. Over the limit: 403 PLAN_LIMIT_REACHED.
-    await assertProductSlot(storeId);
-
-    const document = await prepareProductCreate(storeId, data);
-    const created = await withSkuGuard(() => Product.create(document));
+    const created = await withPlanLock('products', storeId, async () => {
+      await assertProductSlot(storeId);
+      const document = await prepareProductCreate(storeId, data);
+      return withSkuGuard(() => Product.create(document));
+    });
 
     const productId = String(created._id);
     revalidateStoreProduct(storeId, productId);

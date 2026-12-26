@@ -7,6 +7,7 @@ import { seedStoreDemoData } from '@/lib/demo-data';
 import { DEFAULT_ENV_STORE_LIMIT, parseEnvStoreLimit, positiveWhole, resolveStoreLimit, type EffectiveStoreLimit } from '@/lib/effective-limits';
 import { PlanLimitError } from '@/lib/http';
 import { assertWithinPlan, canCheckPlans, loadEffectivePlan } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { connectSellerDb } from '@/lib/mongo';
 import { readPlatformSettings } from '@/lib/platform-settings';
 import { ensureSellerMirror } from '@/lib/seller-mirror';
@@ -221,10 +222,15 @@ export async function provisionStore(ctx: AuthContext, rawName: unknown): Promis
     return { ok: false, status: 403, body: { error: 'Account suspended.', code: 'ACCOUNT_SUSPENDED' } };
   }
 
+  return withPlanLock('stores', ctx.userId, () => createStoreInPlan(ctx, name, account.limitOverride));
+}
+
+/** The store limit and the write, one request at a time per seller (BUG-S16-094). */
+async function createStoreInPlan(ctx: AuthContext, name: string, limitOverride: Awaited<ReturnType<typeof loadAccount>>['limitOverride']): Promise<ProvisionResult> {
   const used = await Store.countDocuments({ owner: ctx.userObjectId });
-  if (positiveWhole(account.limitOverride) !== null || !canCheckPlans()) {
+  if (positiveWhole(limitOverride) !== null || !canCheckPlans()) {
     // An admin's override for this seller (it wins over the plan), or no plan to check: the limit of Sprint 6 EP-12, answered as before.
-    const { limit: max, source } = await effectiveStoreLimitFor(account.limitOverride);
+    const { limit: max, source } = await effectiveStoreLimitFor(limitOverride);
     if (used >= max) {
       return { ok: false, status: 409, body: { error: 'Store limit reached.', code: 'STORE_LIMIT_REACHED', used, max, source } };
     }

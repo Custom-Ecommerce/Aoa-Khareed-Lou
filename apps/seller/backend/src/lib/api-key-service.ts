@@ -4,6 +4,7 @@ import { generateApiKey, publicApiKeyPrefix, type ApiKeyRow } from '@/lib/api-ke
 import { API_KEY_ERROR_CODES } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { assertWithinPlan, canCheckPlans, loadEffectivePlan, ownerOfStore } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { ApiKey, writeAuditLog } from '@/lib/services';
 
 /*
@@ -50,6 +51,10 @@ const PREFIX_ATTEMPTS = 3;
 
 /** Makes a key after the plan allows one more (403 PLAN_LIMIT_REACHED; live keys of the store count, revoked ones do not). The full secret is in the return value ONCE. */
 export async function createStoreApiKey(storeId: string, actor: ApiKeyActor, body: { name: string; scopes: string[] }, now: Date = new Date()): Promise<ApiKeyCreateResponse> {
+  return withPlanLock('apiKeys', storeId, () => createKeyInPlan(storeId, actor, body, now));
+}
+
+async function createKeyInPlan(storeId: string, actor: ApiKeyActor, body: { name: string; scopes: string[] }, now: Date): Promise<ApiKeyCreateResponse> {
   const ownerId = await ownerOfStore(storeId);
   if (ownerId === null) throw new HttpError(404, 'Store not found');
   await assertWithinPlan({ kind: 'apiKeys', ownerId, storeId, adding: 1, now });
