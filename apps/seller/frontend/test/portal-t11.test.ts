@@ -56,3 +56,10 @@ test("BUG-S16-090: a refund is sent with the total the page shows, and a lost an
   assert.match(lost, /void load\(\)/);
   assert.doesNotMatch(lost, /Please try again/);
 });
+
+test("BUG-S16-091: a second press on Approve is not sent, so the seller reads that it worked", () => {
+  const page = source("app/(dashboard)/s/[storeId]/returns/page.tsx");
+  const approve = page.slice(page.indexOf("async function approve"), page.indexOf("const counts"));
+  assert.match(approve, /if \(approving\.current\) return;\s+approving\.current = true;/);
+  assert.match(approve, /finally \{\s+approving\.current = false;/);
+});

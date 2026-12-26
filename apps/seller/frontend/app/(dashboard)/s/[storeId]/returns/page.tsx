@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Undo2 } from "lucide-react";
 import type { SellerReturn, SellerReturnList } from "@markaz/contracts";
@@ -107,11 +107,19 @@ export default function DashboardReturnsPage() {
     }
   }
 
+  // BUG-S16-091: a double press sent it twice; the second answer said "changed in another tab" and hid the message for the customer.
+  const approving = useRef(false);
   async function approve(ret: SellerReturn) {
-    const result = await act(ret, "approve");
-    if (result) {
-      setNotice({ tone: "success", text: `Return ${ret.returnNumber ?? ""} approved.` });
-      if (typeof result.decisionText === "string") setDecisionText({ id: ret.id, text: result.decisionText });
+    if (approving.current) return;
+    approving.current = true;
+    try {
+      const result = await act(ret, "approve");
+      if (result) {
+        setNotice({ tone: "success", text: `Return ${ret.returnNumber ?? ""} approved.` });
+        if (typeof result.decisionText === "string") setDecisionText({ id: ret.id, text: result.decisionText });
+      }
+    } finally {
+      approving.current = false;
     }
   }
 
