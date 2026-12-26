@@ -108,8 +108,8 @@ beforeEach(() => {
   };
   outbox = [];
   alerts = [];
-  process.env.STOREFRONT_URL = 'https://markazify.com';
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
   (mongoose as any).connect = async () => mongoose;
   OutboxModel.create = async (doc: Record<string, any>) => {

@@ -1,5 +1,6 @@
 // Fails when an app's source reads process.env.NAME and the app's .env.example does not list NAME.
 // Usage: node scripts/check-env-coverage.mjs   (root script: pnpm check:env). Reads files only; starts nothing.
+//        pnpm check:env --production   (or NODE_ENV=production) also fails when a setting that production cannot do without has no value in the environment.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,12 @@ const APPS = [
 // be listed in the app's .env.example, so a deploy can find them; they are never required to be set.
 export const OPTIONAL_LISTED = {
   'apps/seller/backend': ['CUSTOM_DOMAIN_CNAME_TARGET', 'CUSTOM_DOMAIN_A_TARGET', 'VERCEL_API_TOKEN', 'VERCEL_PROJECT_ID', 'ROOT_DOMAIN', 'PLATFORM_HOSTNAMES'],
+};
+
+// Sprint 17 (D-144, decision 33): settings without a default in production. The servers say the same at start-up (packages/platform-kit/src/root-domain.ts).
+export const REQUIRED_IN_PRODUCTION = {
+  'apps/storefront': ['ROOT_DOMAIN'],
+  'apps/seller/backend': ['ROOT_DOMAIN'],
 };
 
 // Names the platform sets itself.
@@ -72,6 +79,8 @@ export function listedNames(text) {
 
 function main() {
   let failed = false;
+  let unset = false;
+  const production = process.argv.includes('--production') || process.env.NODE_ENV === 'production';
   for (const app of APPS) {
     const appDir = path.join(ROOT, app);
     const examplePath = path.join(appDir, '.env.example');
@@ -96,9 +105,20 @@ function main() {
       console.log(app + ': ' + missing.length + ' name(s) read in source but not in .env.example:');
       for (const name of missing) console.log('  ' + name + '   (first read in ' + used.get(name) + ')');
     }
+    const required = REQUIRED_IN_PRODUCTION[app] ?? [];
+    if (required.length > 0 && !production) console.log('  required in production: ' + required.join(', '));
+    for (const name of production ? required : []) {
+      if ((process.env[name] ?? '').trim() !== '') continue;
+      unset = true;
+      console.log(app + ': ' + name + ' is required in production and has no value (docs/setup/SETUP.md)');
+    }
   }
   if (failed) {
     console.log('\ncheck:env failed. Add each missing name to the app\'s .env.example (with a comment saying what it does).');
+    process.exit(1);
+  }
+  if (unset) {
+    console.log('\ncheck:env failed. Set the values above in the environment of the server, then run it again.');
     process.exit(1);
   }
   console.log('\ncheck:env passed.');

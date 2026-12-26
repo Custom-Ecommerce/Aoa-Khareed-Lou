@@ -10,7 +10,7 @@ const VARS: TemplateVars = {
   broadcastSubject: 'Eid "sale"',
   broadcastMessage: 'Line one <b>bold</b>\nLine two & more',
   emailFooter: 'Model Town, Lahore <script>x</script>',
-  unsubscribeLink: 'https://seller.markazify.com/unsubscribe?s=1&e=a%40b.com&t=abc',
+  unsubscribeLink: 'https://seller.ourplatform.pk/unsubscribe?s=1&e=a%40b.com&t=abc',
 };
 
 test('the broadcast template declares exactly the variables it uses, and an unknown variable still fails the template check', () => {
@@ -35,8 +35,8 @@ test('the seller text, the store name and the footer are escaped in HTML and kep
 
 test('the unsubscribe link is a real link in HTML (escaped) and plain in the text, in the English and the Urdu part', () => {
   const out = renderTemplate('broadcast', VARS);
-  assert.ok(out.html.includes('<a href="https://seller.markazify.com/unsubscribe?s=1&amp;e=a%40b.com&amp;t=abc">'));
-  assert.ok(out.text.includes('https://seller.markazify.com/unsubscribe?s=1&e=a%40b.com&t=abc'));
+  assert.ok(out.html.includes('<a href="https://seller.ourplatform.pk/unsubscribe?s=1&amp;e=a%40b.com&amp;t=abc">'));
+  assert.ok(out.text.includes('https://seller.ourplatform.pk/unsubscribe?s=1&e=a%40b.com&t=abc'));
   assert.ok(out.text.indexOf('ایسی ای میلز') > out.text.indexOf('---'));
 });
 
@@ -52,7 +52,7 @@ test('a broadcast without its unsubscribe link is refused, so none goes out with
 });
 
 test('the store footer option is added at the end of an order email, escaped, with its line breaks', () => {
-  const vars: TemplateVars = { storeName: 'Zara', customerName: 'Ayesha', orderNumber: 'ORD-1', trackingLink: 'https://zara.markazify.com/track?order=ORD-1' };
+  const vars: TemplateVars = { storeName: 'Zara', customerName: 'Ayesha', orderNumber: 'ORD-1', trackingLink: 'https://zara.ourplatform.pk/track?order=ORD-1' };
   const plain = renderTemplate('order_confirmed', vars);
   const withFooter = renderTemplate('order_confirmed', vars, { footer: 'Call us <now>\nThank you' });
   assert.ok(withFooter.text.endsWith('\n\n---\nCall us <now>\nThank you'));
@@ -66,7 +66,7 @@ test('the store footer option is added at the end of an order email, escaped, wi
 
 // ------------------------------------------------------------------------------------------------ the WhatsApp text
 
-const VALUES = { storeName: 'Zara Lawn', customerName: 'Ayesha', orderNumber: 'ORD-1', courier: 'TCS', trackingNumber: 'T-9', trackingLink: 'https://zara.markazify.com/track?order=ORD-1' };
+const VALUES = { storeName: 'Zara Lawn', customerName: 'Ayesha', orderNumber: 'ORD-1', courier: 'TCS', trackingNumber: 'T-9', trackingLink: 'https://zara.ourplatform.pk/track?order=ORD-1' };
 
 test('the seller WhatsApp text has its {names} filled in; a name that is not a variable is left as written', () => {
   assert.equal(renderMessageOverride('Hi {customerName}, {orderNumber} from { storeName }.', VALUES), 'Hi Ayesha, ORD-1 from Zara Lawn.');

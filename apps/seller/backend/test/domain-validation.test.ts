@@ -4,7 +4,7 @@ import { normalisePlatformHost, platformHostsFromEnv, validateCustomDomain } fro
 
 // S7-B5: what a seller may type as a custom domain. Pure.
 
-const PLATFORM = ['markazify.com', 'localhost'];
+const PLATFORM = ['ourplatform.pk', 'localhost'];
 
 const GOOD: Array<[string, string]> = [
   ['shop.zara.pk', 'shop.zara.pk'],
@@ -21,8 +21,8 @@ const GOOD: Array<[string, string]> = [
   ['münchen.example.org', 'xn--mnchen-3ya.example.org'],
   ['xn--bcher-kva.de', 'xn--bcher-kva.de'],
   ['shop.zara.xn--p1ai', 'shop.zara.xn--p1ai'],
-  ['markazify.com.evil.pk', 'markazify.com.evil.pk'],
-  ['notmarkazify.com', 'notmarkazify.com'],
+  ['ourplatform.pk.evil.pk', 'ourplatform.pk.evil.pk'],
+  ['notourplatform.pk', 'notourplatform.pk'],
   ['shop.zara.store', 'shop.zara.store'],
   ['a-b.cc', 'a-b.cc'],
 ];
@@ -63,11 +63,11 @@ const BAD: Array<[string, string]> = [
   ['router.lan', 'reserved'],
   ['intranet', 'no-dot'],
   ['shop', 'no-dot'],
-  ['markazify.com', 'platform'],
-  ['www.markazify.com', 'platform'],
-  ['zara.markazify.com', 'platform'],
-  ['a.b.markazify.com', 'platform'],
-  ['MARKAZIFY.COM', 'platform'],
+  ['ourplatform.pk', 'platform'],
+  ['www.ourplatform.pk', 'platform'],
+  ['zara.ourplatform.pk', 'platform'],
+  ['a.b.ourplatform.pk', 'platform'],
+  ['OURPLATFORM.PK', 'platform'],
   ['my-shop.vercel.app', 'reserved'],
   ['-shop.zara.pk', 'characters'],
   ['shop-.zara.pk', 'characters'],
@@ -122,22 +122,22 @@ test('a value that is not a string is refused', () => {
 
 test('the platform hosts come from ROOT_DOMAIN, PLATFORM_HOSTNAMES and STOREFRONT_URL, port and www removed, and are never hard-coded', () => {
   assert.deepEqual(
-    platformHostsFromEnv({ ROOT_DOMAIN: 'Markazify.com:3000', PLATFORM_HOSTNAMES: '127.0.0.1, www.platform.pk', STOREFRONT_URL: 'https://www.shopsite.pk/x' }).sort(),
-    ['127.0.0.1', 'markazify.com', 'platform.pk', 'shopsite.pk'],
+    platformHostsFromEnv({ ROOT_DOMAIN: 'OurPlatform.pk:3000', PLATFORM_HOSTNAMES: '127.0.0.1, www.platform.pk', STOREFRONT_URL: 'https://www.shopsite.pk/x' }).sort(),
+    ['127.0.0.1', 'ourplatform.pk', 'platform.pk', 'shopsite.pk'],
   );
   assert.deepEqual(platformHostsFromEnv({}), []);
   assert.deepEqual(platformHostsFromEnv({ STOREFRONT_URL: 'not a url' }), []);
   assert.equal(normalisePlatformHost('Localhost:3000'), 'localhost');
   // With another platform host the refusal follows it.
   assert.equal(validateCustomDomain('shop.platform.pk', ['platform.pk']).ok, false);
-  assert.equal(validateCustomDomain('markazify.com', ['platform.pk']).ok, true);
+  assert.equal(validateCustomDomain('ourplatform.pk', ['platform.pk']).ok, true);
 });
 
 test('with no environment the default is the environment: a store named like the storefront host is refused', () => {
   const saved = process.env.STOREFRONT_URL;
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   try {
-    assert.equal(validateCustomDomain('shop.markazify.com').ok, false);
+    assert.equal(validateCustomDomain('shop.ourplatform.pk').ok, false);
     assert.equal(validateCustomDomain('shop.zara.pk').ok, true);
   } finally {
     if (saved === undefined) delete process.env.STOREFRONT_URL;

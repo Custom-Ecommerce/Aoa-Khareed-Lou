@@ -87,7 +87,7 @@ describe("validateRevalidateTags", () => {
 });
 
 describe("buildRevalidateRequest", () => {
-  const storefrontUrl = "https://storefront.markazify.pk/";
+  const storefrontUrl = "https://storefront.ourplatform.pk/";
   const secret = "s3cret-value";
 
   it("posts a JSON body with the secret in the header, never in the URL", () => {
@@ -95,7 +95,7 @@ describe("buildRevalidateRequest", () => {
     assert.equal(result.ok, true);
     if (!result.ok) return;
     const { url, init } = result.request;
-    assert.equal(url, "https://storefront.markazify.pk/api/revalidate");
+    assert.equal(url, "https://storefront.ourplatform.pk/api/revalidate");
     assert.ok(!url.includes(secret), "secret must not appear in the URL");
     assert.equal(init.method, "POST");
     assert.equal(init.headers["x-revalidate-secret"], secret);

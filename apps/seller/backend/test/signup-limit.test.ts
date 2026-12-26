@@ -19,7 +19,7 @@ let seq = 0;
 before(async () => {
   process.env.SELLER_AUTH_SECRET = SECRET;
   process.env.SELLER_MONGODB_URI = 'mongodb://stub.invalid/seller';
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.test';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.test';
   process.env.CLIENT_ADDRESS_SIGNING_SECRET = ADDRESS_SECRET;
   signup = (await import('../src/app/api/signup/route')).POST;
 });

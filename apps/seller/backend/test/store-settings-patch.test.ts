@@ -160,19 +160,19 @@ test('Sprint 7 (D-115, CO-81): GET /api/themes lists the choosable themes (S11-B
   assert.equal(themes[0]!.name, 'Stiletto');
   assert.equal(themes[0]!.supportsCardCheckout, true);
   assert.equal(themes[0]!.isDefaultForNewStores, true);
-  assert.equal(themes[0]!.previewImage, 'https://markazify.com/theme-previews/stiletto.svg');
+  assert.equal(themes[0]!.previewImage, 'https://ourplatform.pk/theme-previews/stiletto.svg');
   for (const hidden of ['farooq', 'perfecto', 'minimal']) assert.ok(!themes.some((t) => t.slug === hidden), hidden);
   for (const theme of themes as Array<Record<string, unknown>>) assert.equal('locked' in theme || 'premium' in theme, false, 'S11-B1: no plan lock on any theme');
 });
 
 test('Sprint 7 (CO-81): the preview image falls back to its plain path without a usable STOREFRONT_URL, and a theme without one has null', async () => {
   const { previewImageUrl } = await import('../src/lib/theme-preview');
-  assert.equal(previewImageUrl('/theme-previews/stiletto.svg', 'https://markazify.com'), 'https://markazify.com/theme-previews/stiletto.svg');
+  assert.equal(previewImageUrl('/theme-previews/stiletto.svg', 'https://ourplatform.pk'), 'https://ourplatform.pk/theme-previews/stiletto.svg');
   assert.equal(previewImageUrl('/theme-previews/stiletto.svg', 'http://localhost:3000'), 'http://localhost:3000/theme-previews/stiletto.svg');
   assert.equal(previewImageUrl('/theme-previews/stiletto.svg', undefined), '/theme-previews/stiletto.svg');
   assert.equal(previewImageUrl('/theme-previews/stiletto.svg', 'not a url'), '/theme-previews/stiletto.svg');
-  assert.equal(previewImageUrl(undefined, 'https://markazify.com'), null);
-  assert.equal(previewImageUrl('', 'https://markazify.com'), null);
+  assert.equal(previewImageUrl(undefined, 'https://ourplatform.pk'), null);
+  assert.equal(previewImageUrl('', 'https://ourplatform.pk'), null);
 });
 
 test('Sprint 7 (CO-81): the Stiletto preview file exists in the storefront public folder and is a plain SVG (no script, no outside link)', async () => {

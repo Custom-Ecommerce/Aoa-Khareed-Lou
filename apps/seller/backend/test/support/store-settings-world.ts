@@ -79,7 +79,7 @@ beforeEach(() => {
   publishedProduct = true;
   approvalRequired = false;
   emailVerified = true;
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   process.env.REVALIDATE_SECRET = 'r'.repeat(40);
   const saved = {
     connect: (mongoose as any).connect,

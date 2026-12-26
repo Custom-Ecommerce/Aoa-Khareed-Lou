@@ -98,7 +98,7 @@ const turnOn = () => {
   process.env.CARD_CHECKOUT_ENABLED = 'true';
   process.env.STRIPE_SECRET_KEY = 'sk_test_unit_only';
   process.env.STRIPE_ORDER_WEBHOOK_SECRET = 'whsec_unit_only';
-  process.env.STOREFRONT_URL = 'https://markazify.example';
+  process.env.STOREFRONT_URL = 'https://ourplatform.example';
 };
 
 test('GET platform-payments: nothing set is off', async () => {
@@ -125,7 +125,7 @@ test('GET platform-payments: the answer is the boolean and nothing else, never a
   turnOn();
   const text = await (await call()).text();
   assert.deepEqual(JSON.parse(text), { data: { cardCheckout: true } });
-  assert.ok(!text.includes('sk_test_unit_only') && !text.includes('whsec_unit_only') && !text.includes('markazify.example'));
+  assert.ok(!text.includes('sk_test_unit_only') && !text.includes('whsec_unit_only') && !text.includes('ourplatform.example'));
 });
 
 test('GET platform-payments is rate limited', async () => {

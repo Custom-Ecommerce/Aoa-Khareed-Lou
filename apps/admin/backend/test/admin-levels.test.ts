@@ -316,7 +316,7 @@ test('disable and enable: audited, end the sessions (tokenVersion), refuse self,
 });
 
 test('invite: a new admin with the chosen level, a 7 day single-use hashed token, an email through the outbox; accept sets the password once', async () => {
-  process.env.APP_BASE_URL_ADMIN = 'https://admin.markazify.test';
+  process.env.APP_BASE_URL_ADMIN = 'https://admin.ourplatform.test';
   const out = await inviteAdminUser(OWNER, { name: 'Newcomer', email: 'new@x.test', adminLevel: 'customer_support' });
   assert.deepEqual([out.user.adminLevel, out.user.accepted, out.user.email], ['customer_support', false, 'new@x.test']);
   assert.equal(tokens.length, 1);

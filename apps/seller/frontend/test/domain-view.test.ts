@@ -9,8 +9,8 @@ const body = {
   domain: "shop.zara.pk",
   customDomainStatus: "pending",
   dnsRecords: [
-    { type: "CNAME", name: "shop.zara.pk", value: "cname.markazify.com" },
-    { type: "TXT", name: "_markazify-verify.shop.zara.pk", value: "mz-abc" },
+    { type: "CNAME", name: "shop.zara.pk", value: "cname.ourplatform.pk" },
+    { type: "TXT", name: "_akl-verify.shop.zara.pk", value: "mz-abc" },
     { type: "MX", name: "x", value: "y" },
   ],
   failureReason: null,

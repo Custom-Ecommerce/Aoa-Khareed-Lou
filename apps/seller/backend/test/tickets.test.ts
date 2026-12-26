@@ -100,7 +100,7 @@ beforeEach(() => {
   updates = [];
   creates = 0;
   process.env.MODERATION_API_SECRET = MOD;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
   resetRateLimits();
   const saved = {

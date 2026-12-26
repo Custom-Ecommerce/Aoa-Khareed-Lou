@@ -423,7 +423,7 @@ test('voiding a payment that used held months gives them back', async () => {
 
 test('the two referral emails go to the referrer once per referral, with a masked name and never the referred email', async () => {
   const saved = process.env.APP_BASE_URL_SELLER;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.test';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.test';
   stores.push({ _id: '65a000000000000000000011', owner: REFERRER });
   try {
     for (let i = 0; i < 2; i += 1) {

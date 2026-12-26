@@ -17,21 +17,21 @@ import { buildStoreRobotsTxt, buildStoreSitemapXml, canonicalUrl } from "../src/
 import { clearedPreviewCookie, previewCookie } from "../src/preview";
 
 // ---- canonical origin
-assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: "shop.zara.pk" }), "https://shop.zara.pk", "a verified domain is canonical on the platform subdomain");
+assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: "shop.zara.pk" }), "https://shop.zara.pk", "a verified domain is canonical on the platform subdomain");
 assert.equal(canonicalStoreOrigin({ requestOrigin: "https://shop.zara.pk", customDomain: "shop.zara.pk" }), "https://shop.zara.pk", "and on the domain itself");
-assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: null }), "https://zara.markazify.com", "no domain: the host of the request");
-assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: undefined }), "https://zara.markazify.com");
+assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: null }), "https://zara.ourplatform.pk", "no domain: the host of the request");
+assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: undefined }), "https://zara.ourplatform.pk");
 assert.equal(canonicalStoreOrigin({ requestOrigin: "http://zara.localhost:3000", customDomain: null }), "http://zara.localhost:3000", "local development keeps its scheme and port");
-assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: "not a host" }), "https://zara.markazify.com", "a stored value that is not a host is ignored");
+assert.equal(canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: "not a host" }), "https://zara.ourplatform.pk", "a stored value that is not a host is ignored");
 assert.equal(canonicalStoreOrigin({ requestOrigin: "javascript:alert(1)", customDomain: null }), null, "a bad request origin prints no address");
 assert.equal(canonicalStoreOrigin({ requestOrigin: null, customDomain: "Shop.Zara.PK:8443" }), "https://shop.zara.pk", "the domain is cleaned: lower case, no port");
 
 // ---- S7-B7: sitemap.xml and robots.txt of EACH host list only that host's own addresses (a sitemap may not list another host)
-assert.equal(feedOrigin("https://zara.markazify.com"), "https://zara.markazify.com", "the platform subdomain feed is on the subdomain");
+assert.equal(feedOrigin("https://zara.ourplatform.pk"), "https://zara.ourplatform.pk", "the platform subdomain feed is on the subdomain");
 assert.equal(feedOrigin("https://shop.zara.pk"), "https://shop.zara.pk", "the custom host feed is on the custom host");
 assert.equal(feedOrigin("javascript:alert(1)"), null, "a bad origin prints no address");
 assert.equal(feedOrigin(null), null);
-for (const [host, other] of [["https://zara.markazify.com", "shop.zara.pk"], ["https://shop.zara.pk", "zara.markazify.com"]] as const) {
+for (const [host, other] of [["https://zara.ourplatform.pk", "shop.zara.pk"], ["https://shop.zara.pk", "zara.ourplatform.pk"]] as const) {
   const own = feedOrigin(host);
   const sitemap = buildStoreSitemapXml({ origin: own, articles: [{ slug: "hello", publishedAt: null }], pages: [{ slug: "about", updatedAt: null }] });
   assert.ok(sitemap !== null && sitemap.includes("<loc>" + host + "/blog/hello</loc>") && sitemap.includes("<loc>" + host + "/pages/about</loc>"), host + ": its own addresses");
@@ -43,7 +43,7 @@ for (const [host, other] of [["https://zara.markazify.com", "shop.zara.pk"], ["h
 assert.ok(buildStoreRobotsTxt({ origin: feedOrigin("https://shop.zara.pk"), live: false }).includes("Disallow: /"), "a store that is not live stays closed (noindex, CO-21)");
 assert.ok(!buildStoreRobotsTxt({ origin: feedOrigin("https://shop.zara.pk"), live: false }).includes("Sitemap:"), "and lists no sitemap");
 // the canonical TAG of a page still points to the verified custom domain, from either host
-const origin = canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: "shop.zara.pk" });
+const origin = canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: "shop.zara.pk" });
 assert.equal(canonicalUrl(origin, "/blog/hello"), "https://shop.zara.pk/blog/hello");
 
 // ---- two stores on two hosts never share a cache entry or an address
@@ -52,10 +52,10 @@ const b = domainResolveTag("shop.bilal.pk");
 assert.notEqual(a, b);
 assert.notEqual(a, storeResolveTag("zara"));
 assert.notEqual(
-  canonicalStoreOrigin({ requestOrigin: "https://zara.markazify.com", customDomain: "shop.zara.pk" }),
-  canonicalStoreOrigin({ requestOrigin: "https://bilal.markazify.com", customDomain: "shop.bilal.pk" }),
+  canonicalStoreOrigin({ requestOrigin: "https://zara.ourplatform.pk", customDomain: "shop.zara.pk" }),
+  canonicalStoreOrigin({ requestOrigin: "https://bilal.ourplatform.pk", customDomain: "shop.bilal.pk" }),
 );
-assert.equal(classifyHost("shop.zara.pk", { rootDomain: "markazify.com", platformHostnames: "" }).host, "shop.zara.pk");
+assert.equal(classifyHost("shop.zara.pk", { rootDomain: "ourplatform.pk", platformHostnames: "" }).host, "shop.zara.pk");
 
 // ---- the preview cookie is host-only: no Domain attribute, and a custom host takes no preview
 assert.ok(!/domain=/i.test(previewCookie("tok", 60, true)), "the preview cookie has no Domain attribute");

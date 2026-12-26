@@ -160,7 +160,7 @@ const unpaidCard = { paymentMethod: 'card', paymentStatus: 'unpaid', stripeSessi
 async function withStripe(run: (state: { expired: string[]; warned: unknown[][]; failed: unknown[][]; expire: (id: string) => Promise<unknown>; session: Record<string, unknown> }) => Promise<void>): Promise<void> {
   process.env.STRIPE_SECRET_KEY = 'sk_test_stub';
   process.env.STRIPE_ORDER_WEBHOOK_SECRET = 'whsec_stub';
-  process.env.STOREFRONT_URL = 'https://markazify.test';
+  process.env.STOREFRONT_URL = 'https://ourplatform.test';
   const sessions = (await stripeClient()).checkout.sessions as any;
   const saved = { expire: sessions.expire, retrieve: sessions.retrieve, warn: console.warn, error: console.error };
   const state = { expired: [] as string[], warned: [] as unknown[][], failed: [] as unknown[][], expire: async (_id: string): Promise<unknown> => ({ status: 'expired' }), session: { payment_status: 'unpaid' } as Record<string, unknown> };

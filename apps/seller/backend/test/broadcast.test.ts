@@ -128,11 +128,11 @@ beforeEach(() => {
     [USER_A]: { _id: USER_A, role: 'seller', email: 'a@seller.test', emailVerifiedAt: T0, notificationPrefs: { emailNewOrder: true, emailLowStock: true } },
     [USER_B]: { _id: USER_B, role: 'seller', email: 'b@seller.test', emailVerifiedAt: T0 },
     [USER_C]: { _id: USER_C, role: 'seller', email: 'c@seller.test', emailVerifiedAt: null },
-    [ADMIN]: { _id: ADMIN, role: 'admin', email: 'admin@markazify.test', emailVerifiedAt: T0 },
+    [ADMIN]: { _id: ADMIN, role: 'admin', email: 'admin@ourplatform.test', emailVerifiedAt: T0 },
   };
   process.env.UNSUBSCRIBE_SIGNING_SECRET = SIGNING;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
 
   (mongoose as any).connect = async () => mongoose;
@@ -217,7 +217,7 @@ const send = (id: string, token: string, body: unknown) =>
   broadcastPOST(new NextRequest(url(id, '/broadcast'), { method: 'POST', headers: authed(token), body: JSON.stringify(body) }), ctx(id));
 const draft = (expectedCount: number, extra: Row = {}) => ({ subject: 'Eid sale', message: 'Everything is 20% off.', expectedCount, ...extra });
 const json = async (res: Response) => (await res.json()) as Row;
-const sellerLink = (path: string) => 'https://seller.markazify.com' + path;
+const sellerLink = (path: string) => 'https://seller.ourplatform.pk' + path;
 
 const unsubscribe = (store: string, email: string, sig: string) =>
   unsubscribePOST(new NextRequest('http://seller.test/api/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ store, email, sig }) }));
@@ -329,7 +329,7 @@ test('exactly 500 recipients are queued in the outbox without sending, each with
   assert.equal(JSON.stringify(audit).includes('Everything is 20%'), false, 'not the message either');
 
   const mail = outbox[0]!;
-  const link = /https:\/\/seller\.markazify\.com\/unsubscribe\?s=([0-9a-f]{24})&e=([^&\s]+)&t=([0-9a-f]{64})/.exec(mail.bodyText);
+  const link = /https:\/\/seller\.ourplatform\.pk\/unsubscribe\?s=([0-9a-f]{24})&e=([^&\s]+)&t=([0-9a-f]{64})/.exec(mail.bodyText);
   assert.ok(link, 'the email carries the unsubscribe link');
   assert.equal(link[1], STORE_A);
   assert.equal(decodeURIComponent(link[2]!), mail.to);
@@ -556,7 +556,7 @@ test('the broadcast email escapes the seller text in HTML, names the store and c
   assert.equal(mail.subject, 'Sale & more');
   assert.ok(mail.bodyHtml.includes('Line one<br>Line two &quot;quoted&quot;'));
   assert.ok(mail.bodyHtml.includes('Zara Lawn, Model Town Lahore'));
-  assert.ok(mail.bodyHtml.includes('<a href="https://seller.markazify.com/unsubscribe?'));
+  assert.ok(mail.bodyHtml.includes('<a href="https://seller.ourplatform.pk/unsubscribe?'));
   assert.ok(mail.bodyText.includes('You get this email because you ordered from Zara Lawn'));
   assert.ok(mail.bodyText.includes('ایسی ای میلز'), 'the Urdu part is there');
 });

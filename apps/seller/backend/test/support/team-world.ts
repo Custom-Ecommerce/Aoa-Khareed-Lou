@@ -126,7 +126,7 @@ beforeEach(() => {
   audits = [];
   outbox = [];
   seatLimit = 3;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
   delete process.env.STOREFRONT_URL;
   delete process.env.REVALIDATE_SECRET;

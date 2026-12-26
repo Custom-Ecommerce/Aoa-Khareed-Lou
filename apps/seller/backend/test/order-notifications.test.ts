@@ -82,8 +82,8 @@ beforeEach(() => {
   // Sprint 4 EP-08: authenticate() now reads the account too (role, status, tokenVersion), so the stub user has a role.
   owner = { _id: OWNER, role: 'seller', email: 'seller@example.com', notificationPrefs: { emailNewOrder: true, emailLowStock: true } };
   orders = [order()];
-  process.env.STOREFRONT_URL = 'https://markazify.com';
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
 
   (mongoose as any).connect = async () => mongoose;
@@ -147,12 +147,12 @@ test('a new order queues the customer email, the seller email and one seller ale
   assert.equal(customer.to, 'ayesha@example.com');
   assert.equal(customer.dedupeKey, 'order_placed_customer:' + ORDER_ID + ':email');
   assert.equal(customer.status, 'queued');
-  assert.ok(customer.bodyText.includes('https://zara.markazify.com/track?order=ORD-ABCD2345'));
+  assert.ok(customer.bodyText.includes('https://zara.ourplatform.pk/track?order=ORD-ABCD2345'));
   assert.ok(customer.bodyText.includes('Rs. 7,250'));
   assert.equal(customer.bodyHtml.includes('<b>Khan</b>'), false, 'the customer name is escaped in HTML');
   const seller = outbox.find((r) => r.template === 'order_placed_seller')!;
   assert.equal(seller.to, 'seller@example.com');
-  assert.ok(seller.bodyText.includes('https://seller.markazify.com/s/' + STORE + '/orders/' + ORDER_ID));
+  assert.ok(seller.bodyText.includes('https://seller.ourplatform.pk/s/' + STORE + '/orders/' + ORDER_ID));
   assert.equal(sellerAlerts.length, 1);
   assert.equal(sellerAlerts[0]!.kind, 'new_order');
   assert.equal(sellerAlerts[0]!.link, '/orders/' + ORDER_ID);

@@ -56,7 +56,7 @@ Each app reads its own environment. Every variable the code reads is listed, wit
 | `STOREFRONT_DATA_SOURCE` | yes, `remote` | `mock` is refused in production (CO-27). |
 | `REVALIDATE_SECRET` | yes | Protects `/api/revalidate`. **Same value as both backends.** |
 | `CLIENT_ADDRESS_SIGNING_SECRET` | yes | Signs the shopper's address for the seller backend. **Same value as the seller backend.** |
-| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | yes in production | The root the store subdomains hang from, and the hosts that serve the marketing website. **Same values as the seller backend.** |
+| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | **yes, required for the launch** | The root the store subdomains hang from (no built-in value: the start-up log says "ROOT_DOMAIN is required" when it is missing), and the hosts that serve the marketing website. **Same values as the seller backend.** |
 | `TRUSTED_PROXY_HOPS` (or `TRUSTED_CLIENT_IP_HEADER`) | yes (`1` on Vercel) | See [Per-IP limits](#per-ip-limits-the-client-address-sprint-4-d-097). |
 | `SELLER_PORTAL_URL` | yes | Links to the seller portal. |
 | `STOREFRONT_REMOTE_MODE`, `FETCH_CACHE_CLEANUP`, `SITE_CONTENT_CACHE_DIR`, `SITE_CONTENT_IMAGE_HOSTS` | no | Build without a backend; self-hosted cache clean-up switch; site-content copy folder; extra image hosts. |
@@ -91,7 +91,7 @@ Each app reads its own environment. Every variable the code reads is listed, wit
 | `APP_BASE_URL_SELLER` | yes | Links in e-mails. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (`CLOUDINARY_FOLDER` optional) | yes | Media uploads, and the payment screenshots of plan upgrades. The screenshots are private files (Cloudinary type `authenticated`) in `<folder>/payment-proofs`: their address opens nothing without a signature, and only the backend reads them. Do not delete that folder: the pictures stay with the payment records. |
 | `ADMIN_BACKEND_API_URL` | yes | The go-live notice and the billing bridge to the admin backend. |
-| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | yes in production | **Same values as the storefront.** |
+| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | **yes, required for the launch** | **Same values as the storefront.** |
 | `SITE_CONTENT_PREVIEW_SECRET` | for site-content preview | **Same value as the admin backend.** |
 | `PLATFORM_DEFAULT_COMMISSION_PERCENT`, `COD_COMMISSION_PERCENT`, `SELLER_MAX_STORES`, `PLATFORM_STORE_APPROVAL_REQUIRED` | fallbacks | Used only while the platform settings document does not say otherwise. Give `SELLER_MAX_STORES` the same value on both backends. |
 | `CUSTOM_DOMAIN_CNAME_TARGET`, `CUSTOM_DOMAIN_A_TARGET`, `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID` | no | [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional). |
@@ -365,7 +365,10 @@ It writes `adminLevel: owner`.
 | The two backends | their projects | `SELLER_BACKEND_API_URL` (storefront, seller frontend, admin backend, admin frontend), `ADMIN_BACKEND_API_URL` (admin frontend, seller backend) |
 | A seller's own domain | the storefront project | [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional) |
 
-The code still uses the placeholder `markazify.com` as its default root; the real domain is an owner TODO (CO-210).
+**`ROOT_DOMAIN` is required for the launch.** It is the domain the stores live under, without `https://` (for example `yourdomain.pk`). The code has no domain of its own to fall
+back to: without the setting it uses `localhost:3000`, which is right on a developer's computer and wrong on a server (the website, every store address and the links for search
+engines). Set the same value on the storefront and the seller backend **before the build**, then start. When it is missing in production, both servers write
+"ROOT_DOMAIN is required" to their log at start-up, and `pnpm check:env --production` fails with the same words. The real value is chosen when the domain is bought (owner TODO, CO-210).
 
 ### Settings that make the cache work (carry-over CO-53)
 
@@ -393,7 +396,7 @@ connect a domain and pass the check with the TXT record alone, and no domain is 
 
 | Name | What it does |
 | --- | --- |
-| `CUSTOM_DOMAIN_CNAME_TARGET` | The host a subdomain's CNAME must point to (for example `cname.markazify.com`). |
+| `CUSTOM_DOMAIN_CNAME_TARGET` | The host a subdomain's CNAME must point to (for example `cname.yourdomain.pk`). |
 | `CUSTOM_DOMAIN_A_TARGET` | The IPv4 address a bare domain's A record must point to. |
 | `VERCEL_API_TOKEN` and `VERCEL_PROJECT_ID` | Both set: a verified domain is added to the Vercel project, a disconnected one is removed. Either missing: a stub is used. Never log the token. |
 | `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | The platform's own hosts, refused as a seller's domain (same values as the storefront). The host of `STOREFRONT_URL` is always refused too. |
@@ -900,12 +903,15 @@ document written before Sprint 11 may still carry `limits.premiumThemes`; it kee
 How a seller's own domain (for example `shop.zara.pk`) reaches the storefront, and what the platform owner does. The variables: [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional).
 
 **How it works.** The seller connects a domain on the Domain page and sets two DNS records: a CNAME (or an A record for a bare domain) that points to us, and a
-TXT record `_markazify-verify.<domain>` that proves they own it. "Check now" reads the live DNS; when both are right the backend adds the domain to the Vercel
+TXT record `_akl-verify.<domain>` that proves they own it. "Check now" reads the live DNS; when both are right the backend adds the domain to the Vercel
 project (S7-B5) and the domain is `verified`. From then on the storefront serves the domain EXACTLY like `<slug>.<root>`: the middleware sends the host to the
 same `/tenant/<key>` routes (home, product, cart, checkout, track, pages, blog, `sitemap.xml`, `robots.txt`) and the store is looked up by the host through the
 seller backend (`GET /api/storefront/v1/stores/by-key/<host>?by=domain`). Only a VERIFIED domain resolves: an unknown, pending, failed or disconnected host gets the
 same "store unavailable" page. The platform subdomain keeps working; the verified domain is the canonical address (canonical links, sitemap, robots.txt), and the
 seller can switch on "send visitors to my own domain" to redirect the platform address to it with a 308.
+
+**The record name before Sprint 17** started with the platform's previous name. "Check now" still accepts a record under that name, so a domain that was connected or
+half connected before the change keeps working and nobody has to edit their DNS; the Domain page shows only `_akl-verify`.
 
 **What the owner does, once.**
 1. Set `CUSTOM_DOMAIN_CNAME_TARGET` (for example `cname.vercel-dns.com`, the value Vercel shows for the project) and, for bare domains, `CUSTOM_DOMAIN_A_TARGET`
@@ -983,7 +989,7 @@ The platform is called **AoaKhareedLou** (one word, capital A, K and L). The bui
 - **Rename from the admin console:** Settings, Appearance, **Platform name** (owner level only, 2 to 40 characters of plain text). It changes the website footer, page titles, share cards and structured data, the seller portal and admin console lockups and titles, and the e-mails sent from now on. Legal pages, e-mail templates that were already saved and printed documents keep the name they were made with. The change is audited (`platform_name.update`).
 - **What is NOT the brand and is kept on purpose** (`pnpm check:brand --list` shows the guard's allow-list): the npm scope `@markaz/*`, package and folder names, the cookie names `mz-*`, database and collection names, environment variable names, internal route names, the repository name.
 - **Guard:** `pnpm check:brand` fails when the previous name (in any capitalisation of the brand, or the bare previous word) appears in user-facing source.
-- **Owner TODO (never invented here, CO-210):** the real domain (the code still uses the placeholder `markazify.com` and its subdomains for the platform host, the DNS TXT label `_markazify-verify` and the CNAME target `cname.markazify.com`), the support and sender e-mail addresses (`name@markazify.com` placeholders and the sender example in both `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.
+- **Owner TODO (never invented here, CO-210):** the real domain (`ROOT_DOMAIN` on the storefront and the seller backend, and the CNAME target), the support and sender e-mail addresses (and the old name in the comments of the four `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. The source has no address and no DNS record name with the previous name; the one exception is the old TXT record name that "Check now" still accepts. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.
 
 ## Theme Lab (Sprint 11, D-126): local only, never deployed
 

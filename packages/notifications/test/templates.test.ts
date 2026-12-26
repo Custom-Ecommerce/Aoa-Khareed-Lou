@@ -31,25 +31,25 @@ const FULL: TemplateVars = {
   items: 'Lawn suit (Blue) x 2 - Rs. 7,000\nDupatta x 1 - Rs. 1,200',
   total: 'Rs. 8,450',
   paymentMethod: 'Cash on delivery',
-  trackingLink: 'https://zara.markazify.com/track?order=ORD-ABCD2345',
+  trackingLink: 'https://zara.ourplatform.pk/track?order=ORD-ABCD2345',
   courier: 'TCS',
   trackingNumber: 'TCS-1001',
   city: 'Lahore',
-  dashboardLink: 'https://seller.markazify.com/s/1/orders/2',
+  dashboardLink: 'https://seller.ourplatform.pk/s/1/orders/2',
   productName: 'Lawn suit (Blue)',
   stockLeft: '3',
   appName: 'AoaKhareedLou',
-  actionLink: 'https://seller.markazify.com/reset-password?token=abc',
+  actionLink: 'https://seller.ourplatform.pk/reset-password?token=abc',
   validFor: '30 minutes',
   newEmail: 'new@example.com',
-  storefrontLink: 'https://zara.markazify.com',
+  storefrontLink: 'https://zara.ourplatform.pk',
   payoutAmount: 'Rs. 12,500',
   payoutMethod: 'JazzCash',
   payoutReference: 'JC-778812',
   voidReason: 'Sent to the wrong account',
   broadcastSubject: 'Eid sale',
   broadcastMessage: 'Everything is 20% off this weekend.',
-  unsubscribeLink: 'https://seller.markazify.com/unsubscribe?s=1&e=a&t=b',
+  unsubscribeLink: 'https://seller.ourplatform.pk/unsubscribe?s=1&e=a&t=b',
   emailFooter: 'Zara Lawn, Lahore',
   // Sprint 5 EP-13: the return templates.
   returnNumber: 'RET-7KQ4M2XA',
@@ -111,7 +111,7 @@ test('values are escaped in HTML and kept as they are in the text', () => {
 
 test('a link becomes an anchor only when it is http(s); anything else is plain escaped text', () => {
   const good = renderTemplate('order_confirmed', FULL);
-  assert.ok(good.html.includes('<a href="https://zara.markazify.com/track?order=ORD-ABCD2345">'));
+  assert.ok(good.html.includes('<a href="https://zara.ourplatform.pk/track?order=ORD-ABCD2345">'));
   const bad = renderTemplate('order_confirmed', { ...FULL, trackingLink: 'javascript:alert(1)' });
   assert.equal(bad.html.includes('<a href="javascript'), false);
   assert.ok(bad.html.includes('javascript:alert(1)'));
@@ -148,7 +148,7 @@ test('escapeHtml, formatRupees and formatItems', () => {
 test('Sprint 4 account emails: the link is an anchor, values are escaped, and Urdu follows English', () => {
   for (const name of ['password_reset', 'password_changed', 'email_verify', 'email_change_verify'] as const) {
     const out = renderTemplate(name, { ...FULL, customerName: '<img src=x onerror=alert(1)>' });
-    assert.ok(out.html.includes('<a href="https://seller.markazify.com/reset-password?token=abc">'), name);
+    assert.ok(out.html.includes('<a href="https://seller.ourplatform.pk/reset-password?token=abc">'), name);
     assert.equal(out.html.includes('<img'), false, name + ': the name is escaped');
     assert.ok(out.text.indexOf('---') < out.text.search(/[؀-ۿ]/), name);
   }
@@ -160,17 +160,17 @@ test('Sprint 4 account emails: the link is an anchor, values are escaped, and Ur
 test('store_live renders English and Urdu with the store name and both links', () => {
   const rendered = renderTemplate('store_live', FULL);
   assert.match(rendered.subject, /Zara Lawn is live/);
-  assert.ok(rendered.text.includes('https://zara.markazify.com'));
-  assert.ok(rendered.text.includes('https://seller.markazify.com/s/1/orders/2'));
+  assert.ok(rendered.text.includes('https://zara.ourplatform.pk'));
+  assert.ok(rendered.text.includes('https://seller.ourplatform.pk/s/1/orders/2'));
   assert.match(rendered.text, /[؀-ۿ]/);
 });
 
 test('payout_paid says how much, how and under which reference, in English then Urdu', () => {
   const out = renderTemplate('payout_paid', FULL);
   assert.match(out.subject, /Zara Lawn: we sent you Rs\. 12,500/);
-  for (const part of ['Rs. 12,500', 'JazzCash', 'JC-778812', 'https://seller.markazify.com/s/1/orders/2']) assert.ok(out.text.includes(part), part);
+  for (const part of ['Rs. 12,500', 'JazzCash', 'JC-778812', 'https://seller.ourplatform.pk/s/1/orders/2']) assert.ok(out.text.includes(part), part);
   assert.ok(out.text.indexOf('---') < out.text.search(/[؀-ۿ]/));
-  assert.ok(out.html.includes('<a href="https://seller.markazify.com/s/1/orders/2">'));
+  assert.ok(out.html.includes('<a href="https://seller.ourplatform.pk/s/1/orders/2">'));
   assert.ok(out.whatsapp.includes('JC-778812'));
   assert.throws(() => renderTemplate('payout_paid', { ...FULL, payoutReference: ' ' }), TemplateError);
 });
@@ -197,7 +197,7 @@ test('review_received_seller: the reviewer, the product and the text are escaped
   assert.equal(out.html.includes('<script>'), false);
   assert.equal(out.html.includes('<b>Ayesha'), false);
   assert.ok(out.html.includes('&lt;script&gt;alert(1)&lt;/script&gt; Nice &amp; soft<br>Second line'));
-  assert.ok(out.html.includes('<a href="https://seller.markazify.com/s/1/orders/2">'));
+  assert.ok(out.html.includes('<a href="https://seller.ourplatform.pk/s/1/orders/2">'));
   assert.ok(out.text.includes('<script>alert(1)</script> Nice & soft'), 'the plain text keeps the value as it is');
   assert.match(out.subject, /^New review for /);
   assert.equal(/[\r\n]/.test(out.subject), false);
@@ -214,9 +214,9 @@ test('abandoned_cart: bilingual, the items keep their lines, the unsubscribe and
   assert.equal(out.html.includes('<img'), false, 'an item name is escaped');
   assert.equal(out.html.includes('Zara <Lawn>'), false, 'the store name is escaped');
   assert.ok(out.html.includes('Lawn suit (Blue) x 2 - Rs. 7,000<br>'));
-  assert.ok(out.html.includes('<a href="https://zara.markazify.com">'));
-  assert.ok(out.html.includes('<a href="https://seller.markazify.com/unsubscribe?s=1&amp;e=a&amp;t=b">'));
-  assert.ok(out.text.includes('To stop these emails: https://seller.markazify.com/unsubscribe?s=1&e=a&t=b'));
+  assert.ok(out.html.includes('<a href="https://zara.ourplatform.pk">'));
+  assert.ok(out.html.includes('<a href="https://seller.ourplatform.pk/unsubscribe?s=1&amp;e=a&amp;t=b">'));
+  assert.ok(out.text.includes('To stop these emails: https://seller.ourplatform.pk/unsubscribe?s=1&e=a&t=b'));
   assert.ok(out.text.indexOf('---') < out.text.search(/[؀-ۿ]/), 'Urdu follows English');
   assert.match(out.subject, /you left something in your cart/);
   // No hole: a missing unsubscribe link refuses the message, so one can never go out without it.
@@ -360,16 +360,16 @@ test('Sprint 8 (S8-B1): the tax line is escaped in HTML and cannot add lines; th
 
 test('Sprint 8 (S8-B2): the three team templates exist, carry the store, the role and the link, and are valid', () => {
   for (const name of ['staff_invite', 'staff_invite_accepted', 'staff_access_removed'] as const) assert.ok((TEMPLATE_NAMES as readonly string[]).includes(name), name);
-  const invite = renderTemplate('staff_invite', { ...FULL, storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://seller.markazify.com/accept-invite?token=abc', validFor: '7 days' });
+  const invite = renderTemplate('staff_invite', { ...FULL, storeName: 'Zara Lawn', invitedBy: 'Ayesha Khan', memberRole: 'Support', actionLink: 'https://seller.ourplatform.pk/accept-invite?token=abc', validFor: '7 days' });
   assert.equal(invite.subject, 'Ayesha Khan invited you to Zara Lawn on AoaKhareedLou');
   assert.ok(invite.text.includes('as Support'));
-  assert.ok(invite.text.includes('https://seller.markazify.com/accept-invite?token=abc'));
+  assert.ok(invite.text.includes('https://seller.ourplatform.pk/accept-invite?token=abc'));
   assert.ok(invite.text.includes('7 days'));
-  assert.ok(invite.html.includes('<a href="https://seller.markazify.com/accept-invite?token=abc">'), 'the link is a link');
-  const accepted = renderTemplate('staff_invite_accepted', { ...FULL, memberName: 'sara@example.com', memberRole: 'Staff', storeName: 'Zara Lawn', dashboardLink: 'https://seller.markazify.com/s/1/team' });
+  assert.ok(invite.html.includes('<a href="https://seller.ourplatform.pk/accept-invite?token=abc">'), 'the link is a link');
+  const accepted = renderTemplate('staff_invite_accepted', { ...FULL, memberName: 'sara@example.com', memberRole: 'Staff', storeName: 'Zara Lawn', dashboardLink: 'https://seller.ourplatform.pk/s/1/team' });
   assert.equal(accepted.subject, 'sara@example.com joined Zara Lawn');
   assert.ok(accepted.text.includes('as Staff'));
-  assert.ok(accepted.html.includes('https://seller.markazify.com/s/1/team'));
+  assert.ok(accepted.html.includes('https://seller.ourplatform.pk/s/1/team'));
   const removed = renderTemplate('staff_access_removed', { ...FULL, memberName: 'Sara', storeName: 'Zara Lawn' });
   assert.equal(removed.subject, 'Your access to Zara Lawn was removed');
   assert.ok(removed.text.includes('Hi Sara'));

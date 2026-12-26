@@ -59,7 +59,7 @@ const setCardEnv = () => {
   process.env.CARD_CHECKOUT_ENABLED = 'true';
   process.env.STRIPE_SECRET_KEY = 'sk_test_stub';
   process.env.STRIPE_ORDER_WEBHOOK_SECRET = WEBHOOK_SECRET;
-  process.env.STOREFRONT_URL = 'https://markazify.test';
+  process.env.STOREFRONT_URL = 'https://ourplatform.test';
 };
 
 type Handler = (request: NextRequest, context: { params: Promise<{ id: string }> }) => Promise<Response>;
@@ -323,7 +323,7 @@ test('the return addresses come from configuration and the stored slug, never th
   assert.equal(order, null);
   await place({ success_url: 'https://evil.test/', cancel_url: 'https://evil.test/', successUrl: 'https://evil.test/', returnUrl: 'https://evil.test/' });
   const { params } = creates[0]!;
-  const expected = 'https://alpha-store.markazify.test/orders/' + orders[0]!.orderId;
+  const expected = 'https://alpha-store.ourplatform.test/orders/' + orders[0]!.orderId;
   assert.equal(params.success_url, expected);
   assert.equal(params.cancel_url, expected);
 });

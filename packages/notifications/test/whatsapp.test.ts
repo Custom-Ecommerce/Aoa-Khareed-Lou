@@ -12,7 +12,7 @@ const ORDER = {
   customerWhatsapp: null,
   courier: null,
   trackingNumber: null,
-  trackingLink: 'https://zara.markazify.com/track?order=ORD-ABCD2345',
+  trackingLink: 'https://zara.ourplatform.pk/track?order=ORD-ABCD2345',
 };
 
 test('Pakistani numbers in any common form become the same wa.me number', () => {

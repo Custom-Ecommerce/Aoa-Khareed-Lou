@@ -27,7 +27,7 @@ test('the owner invites: an invited member, the email queued with a 7 day link, 
 
   const mail = outbox.find((r) => r.template === 'staff_invite')!;
   assert.equal(mail.to, 'sara@example.pk');
-  const raw = /https:\/\/seller\.markazify\.com\/accept-invite\?token=([A-Za-z0-9_-]{43})/.exec(mail.bodyText)?.[1];
+  const raw = /https:\/\/seller\.ourplatform\.pk\/accept-invite\?token=([A-Za-z0-9_-]{43})/.exec(mail.bodyText)?.[1];
   assert.ok(raw, 'the link carries the raw token');
   assert.equal(sha(raw!), row.tokenHash, 'the row holds only the hash of the token in the link');
   assert.ok(mail.bodyText.includes('Zara Lawn'));

@@ -41,7 +41,7 @@ let referralsGET: (request: NextRequest) => Promise<Response>;
 before(async () => {
   process.env.SELLER_AUTH_SECRET = SECRET;
   process.env.SELLER_MONGODB_URI = 'mongodb://stub.invalid/seller';
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.test';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.test';
   signup = (await import('../src/app/api/signup/route')).POST;
   referralsGET = (await import('../src/app/api/referrals/route')).GET;
 });
@@ -265,7 +265,7 @@ test('the owner reads the code, the share link and masked rows; never the referr
   assert.doesNotMatch(text, /hamza\.secret|@example|Tariq|Hamza/);
   const body = referralOverviewSchema.parse(JSON.parse(text));
   assert.equal(body.code, CODE);
-  assert.equal(body.shareLink, 'https://seller.markazify.test/signup?ref=' + CODE);
+  assert.equal(body.shareLink, 'https://seller.ourplatform.test/signup?ref=' + CODE);
   assert.equal(body.enabled, true);
   assert.deepEqual(body.totals, { referred: 2, pending: 1, rewarded: 1, monthsEarned: 1 });
   assert.deepEqual(body.referrals.map((row) => row.name).sort(), ['H*** T.', 'Z***']);
