@@ -29,7 +29,7 @@ export function ThemeCard({
     <article aria-labelledby={`theme-${theme.id}-title`} className="mk-card mk-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card">
       {picture ? (
         <figure className="border-b border-border bg-muted">
-          <div className="relative aspect-[4/3]">
+          <div className="relative aspect-[16/10]">
             <Image src={picture.url} alt={picture.alt} {...THEME_PICTURE_SIZE} priority={priority} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw" className="absolute inset-0 h-full w-full object-cover object-top" />
           </div>
           {exampleLabel ? <figcaption className="px-5 py-2 text-sm text-muted-foreground">{exampleLabel}</figcaption> : null}

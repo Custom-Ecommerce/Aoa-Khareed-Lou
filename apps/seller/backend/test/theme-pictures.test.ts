@@ -37,6 +37,8 @@ test('/themes shows one shipped picture per theme, with alt text and a fixed wid
     assert.equal(attribute(found[i]!, 'width'), '1280');
     assert.equal(attribute(found[i]!, 'height'), '800');
   });
+  // The frame has the picture's own shape, so no side of the shop window is cut off.
+  assert.equal(pages.shipped.list.split('aspect-[16/10]').length - 1, THEMES.length);
 });
 
 test('each theme page shows its own shipped picture', () => {
