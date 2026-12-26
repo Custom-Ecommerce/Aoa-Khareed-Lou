@@ -198,6 +198,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/internal/subscriptions/expire` | POST | `system` |
 | `/api/internal/support/contact/detail` | POST | `system` |
 | `/api/internal/support/contact/list` | POST | `system` |
+| `/api/internal/support/contact/status` | POST | `system` |
 | `/api/internal/support/tickets/detail` | POST | `system` |
 | `/api/internal/support/tickets/list` | POST | `system` |
 | `/api/internal/support/tickets/reply` | POST | `system` |
@@ -410,6 +411,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/admin/commission/stores/[id]` | `commission.read`, `commission.write` |
 | `/api/admin/contact-messages` | `contact.read` |
 | `/api/admin/contact-messages/[id]` | `contact.read` |
+| `/api/admin/contact-messages/[id]/status` | `contact.read` |
 | `/api/admin/invite/accept` | no admin session (see the note above) |
 | `/api/admin/me` | `any-admin` |
 | `/api/admin/mobile/v1/auth/login` | no admin session (see the note above) |

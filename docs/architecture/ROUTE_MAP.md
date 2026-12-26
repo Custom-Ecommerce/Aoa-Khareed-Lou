@@ -333,6 +333,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/internal/subscriptions/expire` | GET, POST |
 | `/api/internal/support/contact/detail` | POST |
 | `/api/internal/support/contact/list` | POST |
+| `/api/internal/support/contact/status` | POST |
 | `/api/internal/support/tickets/detail` | POST |
 | `/api/internal/support/tickets/list` | POST |
 | `/api/internal/support/tickets/reply` | POST |
@@ -527,6 +528,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/admin/commission/stores/[id]` | GET, PUT, DELETE |
 | `/api/admin/contact-messages` | GET |
 | `/api/admin/contact-messages/[id]` | GET |
+| `/api/admin/contact-messages/[id]/status` | POST |
 | `/api/admin/invite/accept` | POST |
 | `/api/admin/me` | GET |
 | `/api/admin/mobile/v1/auth/login` | POST |
@@ -651,6 +653,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/commission/stores/[id]` | GET, PUT, DELETE |
 | `/api/contact-messages` | GET |
 | `/api/contact-messages/[id]` | GET |
+| `/api/contact-messages/[id]/status` | POST |
 | `/api/invite/accept` | POST |
 | `/api/me` | GET |
 | `/api/notifications/failed` | GET |

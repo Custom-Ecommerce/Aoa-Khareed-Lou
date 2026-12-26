@@ -250,6 +250,9 @@ export const setSupportTicketStatus = (adminId: string, input: { id: string; rev
   send('POST', '/api/internal/support/tickets/status', adminId, input, SUPPORT_LABEL);
 export const listPlatformContact = (adminId: string, filters: SupportListFilters): Promise<Record<string, unknown>> =>
   send('POST', '/api/internal/support/contact/list', adminId, clean(filters), SUPPORT_LABEL);
+/** Sprint 17 (decision 24): mark a platform message handled, or open it again. */
+export const setPlatformContactStatus = (adminId: string, input: { id: string; revision: number; status: string; note?: string | undefined }): Promise<Record<string, unknown>> =>
+  send('POST', '/api/internal/support/contact/status', adminId, input, SUPPORT_LABEL);
 export const readPlatformContact = (adminId: string, id: string): Promise<Record<string, unknown>> => send('POST', '/api/internal/support/contact/detail', adminId, { id }, SUPPORT_LABEL);
 
 // ---------------------------------------------------------------------------------------------------------------------

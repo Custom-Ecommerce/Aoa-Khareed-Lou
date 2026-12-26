@@ -409,6 +409,7 @@ export const {
   internalSupportIdSchema,
   internalTicketReplySchema,
   internalTicketStatusSchema,
+  internalContactStatusSchema,
   internalSupportListSchema,
 } = contracts;
 

@@ -28,6 +28,7 @@ const ROUTES: Readonly<Record<string, AdminCapability | 'any-admin' | 'public' |
   'admin/commission/stores/[id] PUT': 'commission.write',
   'admin/contact-messages GET': 'contact.read',
   'admin/contact-messages/[id] GET': 'contact.read',
+  'admin/contact-messages/[id]/status POST': 'contact.read',
   'admin/invite/accept POST': 'public',
   'admin/me GET': 'any-admin',
   'admin/mobile/v1/auth/login POST': 'public',

@@ -39,6 +39,7 @@ before(async () => {
   routes.status = (await import('../src/app/api/admin/tickets/[id]/status/route')).POST as Handler;
   routes.listContact = (await import('../src/app/api/admin/contact-messages/route')).GET as Handler;
   routes.readContact = (await import('../src/app/api/admin/contact-messages/[id]/route')).GET as Handler;
+  routes.statusContact = (await import('../src/app/api/admin/contact-messages/[id]/status/route')).POST as Handler;
 });
 
 beforeEach(() => {
@@ -107,6 +108,7 @@ async function everyRoute(): Promise<Array<{ name: string; capability: string; r
     { name: 'status', capability: 'tickets.reply', run: async () => routes.status!(await request('POST', '/tickets/' + TICKET + '/status', { revision: 0, status: 'closed' }), ctx(TICKET)) },
     { name: 'list contact', capability: 'contact.read', run: async () => routes.listContact!(await request('GET', '/contact-messages')) },
     { name: 'read contact', capability: 'contact.read', run: async () => routes.readContact!(await request('GET', '/contact-messages/' + MESSAGE), ctx(MESSAGE)) },
+    { name: 'contact status', capability: 'contact.read', run: async () => routes.statusContact!(await request('POST', '/contact-messages/' + MESSAGE + '/status', { revision: 0, status: 'handled' }), ctx(MESSAGE)) },
   ];
 }
 
@@ -252,12 +254,67 @@ test('a failing audit never undoes a reply that was made, and an unreachable sel
 
 test('platform contact messages: list and detail through the contact.read capability, one signed call each', async () => {
   answer = { status: 200, body: { docs: [{ id: MESSAGE, message: 'Platform hello' }], page: 1, limit: 20, totalDocs: 1, totalPages: 1 } };
-  const list = await routes.listContact!(await request('GET', '/contact-messages?status=new'));
+  const list = await routes.listContact!(await request('GET', '/contact-messages?status=open'));
   assert.equal(list.status, 200);
   assert.equal(new URL(calls[0]!.url).pathname, '/api/internal/support/contact/list');
-  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), { status: 'new' });
+  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), { status: 'open' });
   answer = { status: 200, body: { message: { id: MESSAGE } } };
   assert.equal((await routes.readContact!(await request('GET', '/contact-messages/' + MESSAGE), ctx(MESSAGE))).status, 200);
   assert.equal(new URL(calls[1]!.url).pathname, '/api/internal/support/contact/detail');
   assert.equal(audits.length, 0, 'reading is not audited');
+});
+
+test('Sprint 17 (decision 24): mark as handled and re-open: ONE signed call each, and an audit entry that says who, which message and from what to what, never the note', async () => {
+  for (const [status, before, action] of [['handled', 'open', 'contact.handled'], ['open', 'handled', 'contact.reopened']] as const) {
+    calls = [];
+    audits = [];
+    answer = { status: 200, body: { message: { id: MESSAGE, status, revision: 1 } } };
+    const sentBody = { revision: 0, status, ...(status === 'handled' ? { note: 'Called the visitor' } : {}) };
+    const res = await routes.statusContact!(await request('POST', '/contact-messages/' + MESSAGE + '/status', sentBody), ctx(MESSAGE));
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(new URL(calls[0]!.url).pathname, '/api/internal/support/contact/status');
+    const sent = String(calls[0]!.init.body);
+    assert.deepEqual(JSON.parse(sent), { id: MESSAGE, ...sentBody });
+    assert.equal(verify(calls[0]!, sent), true, 'signed, naming the operator');
+    assert.equal(audits.length, 1);
+    const [name, entity, entityId, actor, details] = audits[0]!;
+    assert.deepEqual([name, entity, entityId, actor, details.before, details.after], [action, 'contactMessage', MESSAGE, ADMIN_ID, { status: before }, { status }]);
+    assert.equal(JSON.stringify(audits[0]).includes('Called the visitor'), false);
+  }
+});
+
+test('Sprint 17 (decision 24): a refused change is not audited; a bad id or a bad body never reaches the seller backend', async () => {
+  answer = { status: 409, body: { errors: [{ message: 'Changed' }], code: 'CONTACT_REVISION_CONFLICT' } };
+  const stale = await routes.statusContact!(await request('POST', '/contact-messages/' + MESSAGE + '/status', { revision: 0, status: 'handled' }), ctx(MESSAGE));
+  assert.deepEqual([stale.status, ((await stale.json()) as { code?: string }).code], [409, 'CONTACT_REVISION_CONFLICT']);
+  calls = [];
+  assert.equal((await routes.statusContact!(await request('POST', '/contact-messages/x/status', { revision: 0, status: 'handled' }), ctx('x'))).status, 404);
+  for (const [body, field] of [[{ revision: 0, status: 'closed' }, 'status'], [{ status: 'handled' }, 'revision'], [{ revision: 0, status: 'handled', note: 'x'.repeat(1001) }, 'note'], [{ revision: 0, status: 'handled', handledBy: ADMIN_ID }, 'handledBy']] as const) {
+    const res = await routes.statusContact!(await request('POST', '/contact-messages/' + MESSAGE + '/status', body), ctx(MESSAGE));
+    assert.deepEqual([res.status, ((await res.json()) as { field?: string }).field], [400, field]);
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(audits.length, 0);
+});
+
+test('Sprint 17 (decision 24): the list and the message name who handled it; a removed account or a failed name lookup never hides the message', async () => {
+  const find = UserModel.find;
+  const GONE = '65a000000000000000000077';
+  UserModel.find = () => ({ select: () => ({ lean: async () => [{ _id: ADMIN_ID, name: 'Support Sara', email: 'sara@example.test' }] }) });
+  try {
+    answer = { status: 200, body: { docs: [{ id: MESSAGE, handledBy: ADMIN_ID }, { id: MESSAGE, handledBy: GONE }, { id: MESSAGE, handledBy: null }], counts: { open: 1, handled: 2, all: 3 } } };
+    const list = (await (await routes.listContact!(await request('GET', '/contact-messages'))).json()) as any;
+    assert.deepEqual(list.docs.map((d: any) => d.handledByName), ['Support Sara', null, null]);
+    assert.deepEqual(list.counts, { open: 1, handled: 2, all: 3 });
+    answer = { status: 200, body: { message: { id: MESSAGE, handledBy: ADMIN_ID } } };
+    assert.equal(((await (await routes.readContact!(await request('GET', '/contact-messages/' + MESSAGE), ctx(MESSAGE))).json()) as any).message.handledByName, 'Support Sara');
+    UserModel.find = () => {
+      throw new Error('database down');
+    };
+    const res = await routes.readContact!(await request('GET', '/contact-messages/' + MESSAGE), ctx(MESSAGE));
+    assert.deepEqual([res.status, ((await res.json()) as any).message.handledByName], [200, null]);
+  } finally {
+    UserModel.find = find;
+  }
 });

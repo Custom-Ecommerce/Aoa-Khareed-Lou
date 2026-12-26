@@ -3,9 +3,10 @@ import mongoose, { Schema, type Document, type Model, type Types } from 'mongoos
 /**
  * Collection: contactmessages (Sprint 7, S7-B4). A message from the public contact form. scope 'store': a shopper writing to a store (the seller reads it in
  * their inbox). scope 'platform': a visitor writing to AoaKhareedLou (the admin reads it). Plain text only: it is escaped wherever it is shown.
+ * Sprint 17 (D-144, decision 24): an admin marks a platform message 'handled' or opens it again ('new'). Every status that is not handled, and a missing one, is open.
  */
 export const CONTACT_SCOPES = ['platform', 'store'] as const;
-export const CONTACT_STATUSES = ['new', 'read', 'replied', 'closed'] as const;
+export const CONTACT_STATUSES = ['new', 'read', 'replied', 'closed', 'handled'] as const;
 export const CONTACT_REPLY_CHANNELS = ['email', 'whatsapp'] as const;
 
 export interface IContactReply {
@@ -29,6 +30,11 @@ export interface IContactMessage extends Document {
   consent: boolean;
   replies: IContactReply[];
   revision: number;
+  /** Platform scope only: when and by which admin the message was marked handled. Both empty again after a re-open. */
+  handledAt?: Date | null;
+  handledBy?: string | null;
+  /** Platform scope only: a note of the admins to each other. Never shown to the visitor. */
+  internalNote?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,10 +61,18 @@ const ContactMessageSchema = new Schema<IContactMessage>(
     email: { type: String, default: '', trim: true, lowercase: true, maxlength: 200 },
     phone: { type: String, default: null, trim: true, maxlength: 30 },
     message: { type: String, required: true, trim: true, maxlength: 3000 },
-    status: { type: String, enum: CONTACT_STATUSES, default: 'new' },
+    status: {
+      type: String,
+      enum: CONTACT_STATUSES,
+      default: 'new',
+      validate: { validator(this: IContactMessage, value: unknown) { return value !== 'handled' || this.scope === 'platform'; }, message: 'only a platform message can be handled' },
+    },
     consent: { type: Boolean, default: false },
     replies: { type: [ReplySchema], default: [] },
     revision: { type: Number, min: 0, default: 0 },
+    handledAt: { type: Date, default: null },
+    handledBy: { type: String, default: null, maxlength: 80 },
+    internalNote: { type: String, default: null, trim: true, maxlength: 1000 },
   },
   { timestamps: true },
 );
@@ -66,6 +80,8 @@ const ContactMessageSchema = new Schema<IContactMessage>(
 // The seller's inbox (a store, by status, newest first) and the admin's (a scope, by status, newest first). ensure-indexes creates them.
 ContactMessageSchema.index({ store: 1, status: 1, createdAt: -1 });
 ContactMessageSchema.index({ scope: 1, status: 1, createdAt: -1 });
+// Sprint 17 (decision 24): the admin's "All" list (a scope, newest first, whatever the status).
+ContactMessageSchema.index({ scope: 1, createdAt: -1 });
 
 export const ContactMessage: Model<IContactMessage> =
   (mongoose.models.ContactMessage as Model<IContactMessage> | undefined) ?? mongoose.model<IContactMessage>('ContactMessage', ContactMessageSchema);

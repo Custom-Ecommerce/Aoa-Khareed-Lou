@@ -98,6 +98,7 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteAccess>> = Object.
   'internal/subscriptions/expire POST': 'system',
   'internal/support/contact/detail POST': 'system',
   'internal/support/contact/list POST': 'system',
+  'internal/support/contact/status POST': 'system',
   'internal/support/tickets/detail POST': 'system',
   'internal/support/tickets/list POST': 'system',
   'internal/support/tickets/reply POST': 'system',

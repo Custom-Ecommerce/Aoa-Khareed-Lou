@@ -971,6 +971,7 @@ The settings to set and check are in [Step 6](#settings-that-make-the-cache-work
 | Products in seller trash | 365 days (never one an admin took down or deleted) | `retention` and `retention/run` |
 | Closed tickets (Sprint 7) | 730 days after they were closed | `retention/run` |
 | Closed contact messages (Sprint 7) | 365 days after they were closed (open, new and read messages are kept) | `retention/run` |
+| Handled platform contact messages (Sprint 17) | 90 days after an admin marked them handled in the console (open ones, also very old ones and re-opened ones, are kept) | `retention/run` |
 
 Every period lives in `apps/seller/backend/src/lib/retention-policy.ts`. A run is a dry run unless it is told to apply, removes at most 500 rows per kind,
 and writes one audit line (`retention.run`) with the counts.

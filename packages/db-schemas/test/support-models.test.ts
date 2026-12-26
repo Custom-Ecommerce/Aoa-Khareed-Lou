@@ -83,3 +83,14 @@ test('ticket indexes: {seller, createdAt} and {status, updatedAt}, none unique',
   assert.ok(keys.includes('status:1+updatedAt:-1'));
   assert.equal(indexes.some(([, options]) => options?.unique === true), false);
 });
+
+test('Sprint 17 (decision 24): a platform message can be handled, with who, when and a note of at most 1000 characters; a new one has none of these', () => {
+  const fresh = contact({ scope: 'platform', store: undefined });
+  assert.deepEqual([fresh.handledAt, fresh.handledBy, fresh.internalNote], [null, null, null]);
+  const handled = { scope: 'platform', store: undefined, status: 'handled', handledAt: new Date(), handledBy: String(oid()), internalNote: 'x'.repeat(1000) };
+  assert.equal(contact(handled).validateSync(), undefined);
+  assert.ok(contact({ ...handled, internalNote: 'x'.repeat(1001) }).validateSync()?.errors.internalNote);
+  assert.ok(contact({ status: 'handled' }).validateSync()?.errors.status, 'a store message is closed by its seller, never handled');
+  const keys = ContactMessage.schema.indexes().map(([key]) => Object.entries(key).map(([k, d]) => k + ':' + d).join('+'));
+  assert.ok(keys.includes('scope:1+createdAt:-1'), 'the All list');
+});
