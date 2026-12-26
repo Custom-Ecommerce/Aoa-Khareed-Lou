@@ -85,7 +85,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
               aria-describedby={error ? "login-error" : undefined}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@markazify.com"
+              placeholder="you@example.com"
               className="h-11 pl-10"
             />
           </div>

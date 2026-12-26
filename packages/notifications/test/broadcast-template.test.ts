@@ -99,3 +99,8 @@ test('the settings preview shows the seller text with sample values, or the plat
   assert.ok(whatsappPreviewText(null, 'Zara Lawn').includes('Zara Lawn'));
   assert.equal(whatsappPreviewText('  ', 'Zara Lawn'), whatsappPreviewText(null, 'Zara Lawn'));
 });
+
+test('BUG-S16-118: the sample tracking link of the preview is on an example domain, not on a name that is not ours', () => {
+  const text = whatsappPreviewText('Track: {trackingLink}', 'Zara');
+  assert.equal(text, 'Track: https://yourstore.example.com/track?order=ORD-ABCD2345');
+});
