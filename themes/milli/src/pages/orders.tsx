@@ -128,7 +128,7 @@ function OrderCard({ order, whatsapp }: { order: StorefrontOrder; whatsapp?: str
           {order.items.map((item) => (
             <li key={item.productId + item.variantId} className="flex justify-between gap-4 border-b border-border py-3">
               <span className="min-w-0">
-                <span dir="auto" className="block text-small font-semibold">
+                <span dir="auto" className="block text-small font-semibold [overflow-wrap:anywhere]">
                   {item.title}
                 </span>
                 <span className="text-caption text-muted-foreground">

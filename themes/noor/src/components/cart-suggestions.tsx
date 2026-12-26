@@ -43,7 +43,7 @@ export function CartSuggestions({ onNavigate, exclude }: { onNavigate?: () => vo
         <Picture image={product.image ? { ...product.image, url: smallOf(product.image.url) } : null} label={product.title} className="w-18 shrink-0" sizes="72px" />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
           <Link href={storePaths.product(product.slug)} onClick={onNavigate} dir="auto" className="-my-2.75 py-2.75 text-small hover:underline">
-            <span className="line-clamp-2">{product.title}</span>
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">{product.title}</span>
           </Link>
           <Price price={product.price} compareAt={product.compareAt} from={product.priceFrom} size="small" />
           {product.canQuickAdd ? (

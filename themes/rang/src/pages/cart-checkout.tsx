@@ -257,7 +257,7 @@ export function CheckoutPage() {
               </span>
             </span>
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="line-clamp-2 text-small font-semibold">
+              <p dir="auto" className="line-clamp-2 text-small font-semibold [overflow-wrap:anywhere]">
                 {line.title}
               </p>
               <p className="text-caption text-muted-foreground">

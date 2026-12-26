@@ -1,5 +1,5 @@
 /*
- * Sprint 16, T12: what the accessibility pass over the four shop themes found (BUG-S16-104 to 111, 115). The themes have no unit test runner, so the rules live here.
+ * Sprint 16, T12: what the accessibility pass over the four shop themes found (BUG-S16-104 to 111, 115, 116). The themes have no unit test runner, so the rules live here.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -62,6 +62,14 @@ assert.match(text("themes/stiletto/src/pages/favourites-page.tsx"), /inline-flex
 
 // 111: the phone logo of Stiletto is centred over the row; the icons stay on top of it.
 assert.match(text("themes/stiletto/src/components/header/Header.tsx"), /relative z-10 flex items-center gap-1/);
+
+// 116: a product name with a very long word breaks on a phone and leaves room for the heart.
+assert.match(text("themes/stiletto/src/components/product-detail/ProductInfo.tsx"), /<h1 className="min-w-0 break-words /);
+assert.match(text("themes/stiletto/src/shared/components/product/ProductCard.tsx"), /<h3 className=\{`\[overflow-wrap:anywhere\] /);
+const names = ["noor/src/components/cart-suggestions", "noor/src/components/home/sections", "noor/src/components/product-card", ...LIVE.flatMap((theme) => ["components/cart-parts", "pages/cart-checkout", "pages/orders"].map((file) => theme + "/src/" + file))];
+for (const file of names) {
+  assert.match(text("themes/" + file + ".tsx"), /\[overflow-wrap:anywhere\][^>]*>\s*\{(product|line|item)\.title\}/, file);
+}
 
 // 115: Stiletto's slide-ins are made by script, so the CSS rule for "reduce motion" does not reach them.
 assert.match(text("themes/stiletto/src/layout/layout.tsx"), /<MotionConfig reducedMotion="user">\{children\}<\/MotionConfig>/);

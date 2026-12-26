@@ -147,7 +147,7 @@ export function ProductCard({ product, index, variant, fill = false }: ProductCa
 
       <div className="text-center flex flex-col items-center">
         <Link href={productLink} className="relative tap-44 hover:underline">
-          <h3 className={`font-sans text-[16px] md:text-[18px] ${tokens.title} font-normal mb-1 text-primary`}>
+          <h3 className={`[overflow-wrap:anywhere] font-sans text-[16px] md:text-[18px] ${tokens.title} font-normal mb-1 text-primary`}>
             {title}
           </h3>
         </Link>
