@@ -47,7 +47,7 @@ export function TrustCues({ cues, layout = "list", className }: { cues: Cue[]; l
   }[layout];
   const row = cn("flex min-h-12 items-center gap-3 text-start", layout !== "band" && "px-2");
   return (
-    <ul className={cn(list, className)}>
+    <ul {...(layout === "band" ? { tabIndex: 0, "aria-label": "Good to know" } : {})} className={cn(list, className)}>
       {cues.map((cue) => (
         <li key={cue.id} className={cn("min-w-0", layout === "band" && "shrink-0 snap-start")}>
           {!cue.href ? (

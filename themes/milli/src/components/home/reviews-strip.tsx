@@ -59,7 +59,7 @@ export function ReviewsStrip({ products }: { products: ProductCardVM[] }) {
           ))}
         </div>
       ) : (
-        <ul className="m-strip -mx-4 scroll-px-4 gap-3 px-4 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+        <ul tabIndex={0} aria-label="What buyers say" className="m-strip -mx-4 scroll-px-4 gap-3 px-4 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
           {quotes.map(({ product, review }) => (
             <li key={product.id} className="flex w-[82%] shrink-0 snap-start flex-col gap-4 rounded-soft border border-border p-5 md:w-auto md:p-6">
               <Stars value={review.rating} size="md" />
