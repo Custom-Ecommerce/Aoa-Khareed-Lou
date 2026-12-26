@@ -162,7 +162,10 @@ export function renderTemplate(name: TemplateName, vars: TemplateVars, options: 
   const text = footer ? baseText + '\n\n---\n' + footer : baseText;
   const footerHtml = footer ? '<div dir="auto" style="margin-top:16px;color:#555">' + escapeHtml(footer).replace(/\r?\n/g, '<br>') + '</div>' : '';
   const html =
-    '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111">' +
+    // BUG-S16-103: a sign-in or reset link is one long word; without overflow-wrap it made the email wider than a phone. The charset is for the Urdu half.
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+    escapeHtml(subject) +
+    '</title></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111;overflow-wrap:anywhere;word-break:break-word">' +
     htmlBlock(en, values, false) +
     '<hr style="border:none;border-top:1px solid #ddd;margin:16px 0">' +
     htmlBlock(ur, urValues, true) +
