@@ -212,7 +212,7 @@ export default function DashboardDiscountsPage() {
       render: (d: DiscountDoc) => <StatusBadge status={discountStatus(d, Date.now())} />,
     },
     {
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       render: (d: DiscountDoc) => (
         <div className="flex items-center justify-end gap-1">
           {!isRetired(d) && (
@@ -237,7 +237,7 @@ export default function DashboardDiscountsPage() {
     codeColumn,
     usedColumn,
     {
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       render: (d: DiscountDoc) => (
         <div className="flex justify-end">
           <Button variant="outline" className="h-11 md:h-9" onClick={() => patch(d, { archived: false })} aria-label={`Restore ${d.code}`}>

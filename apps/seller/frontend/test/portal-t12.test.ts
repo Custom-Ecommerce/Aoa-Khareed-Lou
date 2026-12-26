@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+/*
+ * Sprint 16 T12 (accessibility). The portal has no component test runner, so these read the source; every page was also checked with axe in Chrome.
+ */
+const root = fileURLToPath(new URL("..", import.meta.url));
+const source = (file: string): string => readFileSync(join(root, file), "utf8").replace(/\r\n/g, "\n");
+const STORE = "app/(dashboard)/s/[storeId]/";
+
+test("BUG-S16-096: the hidden file box of the media library has a name", () => {
+  const input = /<input ref=\{fileInput\}[^>]*id="media-upload"[^>]*/.exec(source("components/dashboard/media/MediaLibrary.tsx"))?.[0] ?? "";
+  assert.match(input, /aria-label="[^"]+"/);
+});
+
+test("BUG-S16-097: a table that scrolls in its own box can be reached and scrolled with the keyboard", () => {
+  const table = source("components/dashboard/shared/DataTable.tsx");
+  assert.match(table, /containerProps=\{stickyHeader \? \{ tabIndex: 0, role: "region", "aria-label": caption \} : undefined\}/);
+  assert.match(source("components/ui/table.tsx"), /\{\.\.\.containerProps\}/);
+});
+
+test("BUG-S16-098: no table column has an empty header", () => {
+  const files = ["app", "components"].flatMap((dir) => (readdirSync(join(root, dir), { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx")).map((f) => join(dir, f)));
+  assert.ok(files.length > 100);
+  assert.deepEqual(files.filter((f) => /header: (""|'')/.test(source(f))), []);
+});
+
+test("BUG-S16-099: the print page and the receipt page have a main heading that is not printed", () => {
+  assert.match(source(STORE + "orders/print/page.tsx"), /<h1 className="ps-no-print sr-only">/);
+  assert.match(source(STORE + "pos/receipts/[saleId]/page.tsx"), /<h1 className="pr-no-print sr-only">/);
+});
+
+test("BUG-S16-100: the touch area of a switch is at least 44 px high", () => {
+  const css = source("components/ui/switch.tsx");
+  const height = Number(/data-\[size=default\]:h-\[([\d.]+)px\]/.exec(css)?.[1]);
+  const extra = Number(/after:-inset-y-([\d.]+)/.exec(css)?.[1]) * 4 * 2;
+  assert.ok(height + extra >= 44, `${height + extra} px`);
+});
