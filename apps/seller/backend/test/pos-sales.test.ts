@@ -22,6 +22,7 @@ import { commissionBase, codCommissionDue } from '../src/lib/commission';
 import { setMembershipLoader } from '../src/lib/data-plane';
 import { setSessionUserLoader } from '../src/lib/session-user';
 import { closeShift } from '../src/lib/pos-shifts';
+import { posRefundAmount } from '../src/lib/contracts';
 import { reserveStock } from '../src/lib/storefront/stock';
 import { StorefrontHttpError } from '../src/lib/storefront/errors';
 
@@ -109,6 +110,7 @@ function matches(row: Row, filter: Row): boolean {
       if ('$in' in cond && !(cond.$in as unknown[]).some((c) => (c === null ? value === null || value === undefined : same(c, value)))) return false;
       if ('$ne' in cond && (cond.$ne === null ? value === null || value === undefined : value !== undefined && same(cond.$ne, value))) return false;
       if ('$exists' in cond && (value !== undefined) !== cond.$exists) return false;
+      if (key === '$and' && !(cond as Row[]).every((part) => Object.entries(part).every(([field, c]) => (c as Row).$type !== 'string' || typeof row[field] === 'string'))) return false;
       continue;
     }
     if (cond === null ? value !== null && value !== undefined : !same(cond, value)) return false;
@@ -194,7 +196,7 @@ beforeEach(() => {
     PR: { find: PR.find, findOneAndUpdate: PR.findOneAndUpdate, exists: PR.exists },
     SM: { create: SM.create },
     O: { findOne: O.findOne, find: O.find, create: O.create, findOneAndUpdate: O.findOneAndUpdate },
-    R: { find: R.find, create: R.create, exists: R.exists },
+    R: { find: R.find, findOne: R.findOne, create: R.create, exists: R.exists },
     A: { create: A.create },
   };
   (mongoose as any).connect = async () => mongoose;
@@ -263,6 +265,7 @@ beforeEach(() => {
     return row;
   });
   R.find = (filter: Row) => chain(() => returns.filter((r) => matches(r, filter)));
+  R.findOne = (filter: Row) => chain(() => returns.find((r) => matches(r, filter)) ?? null);
   R.exists = async (filter: Row) => {
     await turn();
     return returns.some((r) => matches(r, filter)) ? { _id: 'x' } : null;
@@ -270,6 +273,9 @@ beforeEach(() => {
   R.create = async (doc: Row) => {
     await turn();
     if (returns.some((r) => same(r.store, doc.store) && r.returnNumber === doc.returnNumber)) throw dup({ store: 1, returnNumber: 1 });
+    // Sprint 17: the unique PARTIAL {store, idempotencyKey} and {store, order, posRefundSeq}.
+    if (doc.idempotencyKey && returns.some((r) => same(r.store, doc.store) && r.idempotencyKey === doc.idempotencyKey)) throw dup({ store: 1, idempotencyKey: 1 });
+    if (doc.posRefundSeq && returns.some((r) => same(r.store, doc.store) && same(r.order, doc.order) && r.posRefundSeq === doc.posRefundSeq)) throw dup({ store: 1, order: 1, posRefundSeq: 1 });
     const row = { ...clone(doc), createdAt: new Date(), updatedAt: new Date() };
     returns.push(row);
     return clone(row);
@@ -315,7 +321,8 @@ function call(handler: Handler, who: string, path: string, method: string, body:
 const sell = (who: string, body: unknown, key: string | null = freshKey()) =>
   call(salesPOST, who, '/api/stores/' + STORE + '/pos/sales', 'POST', body, { id: STORE }, key === null ? {} : { 'idempotency-key': key });
 const voidSale = (who: string, saleId: string, body: unknown) => call(voidPOST, who, '/api/stores/' + STORE + '/pos/sales/' + saleId + '/void', 'POST', body, { id: STORE, saleId });
-const refund = (who: string, saleId: string, body: unknown) => call(refundPOST, who, '/api/stores/' + STORE + '/pos/sales/' + saleId + '/refunds', 'POST', body, { id: STORE, saleId });
+const refund = (who: string, saleId: string, body: unknown, key: string | null = freshKey()) =>
+  call(refundPOST, who, '/api/stores/' + STORE + '/pos/sales/' + saleId + '/refunds', 'POST', body, { id: STORE, saleId }, key === null ? {} : { 'idempotency-key': key });
 const codeOf = async (res: Response) => ((await res.json()) as { code?: string }).code;
 const stockOf = (id: string) => (products.find((p) => p._id === id)!.variants as Row[])[0]!.stockQuantity as number;
 const manager = { approverId: MANAGER, pin: PIN };
@@ -597,6 +604,169 @@ test('refund: more than is left, an item not on the sale, a cash refund without 
   assert.equal(stockOf(SHIRT), 8, 'a damaged item does not go back on the shelf');
   assert.equal(returns[0]!.posShift, undefined);
   assert.ok(audits.some((a) => a.action === 'pos.sale.refund' && a.details.approvedBy === MANAGER && a.details.method === 'jazzcash'));
+});
+
+// Sprint 17 (decision 18): a refund is protected like a sale.
+
+const oneShirt = (quantity = 1) => ({ items: [{ productId: SHIRT, variantId: SHIRT_V, quantity }], method: 'cash', approval: manager });
+const soldShirts = async (qty: number, extra: Row = {}) =>
+  ((await (await sell('cashier', { lines: [shirt(qty)], payments: [{ method: 'cash', amount: qty * 1000 }], ...extra })).json()) as { sale: Row }).sale;
+const readSale = async (who: string, saleId: string) =>
+  (await (await call(saleGET, who, '/api/stores/' + STORE + '/pos/sales/' + saleId, 'GET', undefined, { id: STORE, saleId })).json()) as Row;
+const expectedCash = async () =>
+  (await closeShift(STORE, { userId: CASHIER, userObjectId: new mongoose.Types.ObjectId(CASHIER), role: 'cashier' }, String(shifts[0]!._id), { countedCash: 0, revision: 0 }, false)).expectedCash;
+
+test('S17 decision 18: the same key sent again answers the first refund and records nothing twice: one return, the stock and the drawer once', async () => {
+  const sale = await soldShirts(3);
+  const key = freshKey();
+  const first = await refund('cashier', sale.id, oneShirt(), key);
+  assert.equal(first.status, 201);
+  const one = (await first.json()) as Row;
+  const again = await refund('cashier', sale.id, oneShirt(), key);
+  assert.equal(again.status, 200);
+  assert.equal(again.headers.get('Idempotent-Replay'), 'true');
+  const two = (await again.json()) as Row;
+  assert.equal(two.refund.id, one.refund.id);
+  assert.equal(two.amount, 1000);
+  assert.equal(two.sale.refunded, 1000);
+  assert.equal(returns.length, 1);
+  assert.equal(stockOf(SHIRT), 8, '10 - 3 + 1');
+  assert.equal(await expectedCash(), 5000 + 3000 - 1000);
+});
+
+test('S17 decision 18: a double click (two at once with one key) makes one refund, also for the last items of the sale', async () => {
+  for (const quantity of [1, 2]) {
+    returns.length = 0;
+    const sale = await soldShirts(2);
+    const before = stockOf(SHIRT);
+    const key = freshKey();
+    const answers = await Promise.all([refund('cashier', sale.id, oneShirt(quantity), key), refund('cashier', sale.id, oneShirt(quantity), key)]);
+    assert.deepEqual(answers.map((r) => r.status).sort(), [200, 201]);
+    assert.equal(returns.length, 1);
+    assert.equal(stockOf(SHIRT), before + quantity);
+  }
+});
+
+test('S17 decision 18: the answer was lost and the shift was closed meanwhile: the same key still answers the refund', async () => {
+  const sale = await soldShirts(2);
+  const key = freshKey();
+  assert.equal((await refund('cashier', sale.id, oneShirt(2), key)).status, 201);
+  assert.equal(orders[0]!.status, 'returned');
+  shifts[0]!.status = 'closed';
+  assert.equal((await refund('cashier', sale.id, oneShirt(2), key)).status, 200);
+  assert.equal(returns.length, 1);
+});
+
+test('S17 decision 18: a key is for one refund: another body or another sale with it is refused; no key is a 400', async () => {
+  const sale = await soldShirts(3);
+  const other = await soldShirts(1);
+  const key = freshKey();
+  assert.equal((await refund('cashier', sale.id, oneShirt(), key)).status, 201);
+  for (const res of [await refund('cashier', sale.id, oneShirt(2), key), await refund('cashier', other.id, oneShirt(), key)]) {
+    assert.equal(res.status, 409);
+    assert.equal(await codeOf(res), 'IDEMPOTENCY_CONFLICT');
+  }
+  const noKey = await refund('cashier', sale.id, oneShirt(), null);
+  assert.equal(noKey.status, 400);
+  assert.equal(await codeOf(noKey), 'IDEMPOTENCY_KEY_REQUIRED');
+  assert.equal(returns.length, 1);
+});
+
+test('S17 decision 18: two different refunds of the last item at the same moment: the second reads the sale before the first is written, and still only one is recorded', async () => {
+  const sale = await soldShirts(1);
+  // The first refund has claimed the sale and is about to be written; the whole second refund happens in between.
+  const create = (Return as any).create;
+  let open: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (open = resolve));
+  let reached: () => void = () => {};
+  const atTheGate = new Promise<void>((resolve) => (reached = resolve));
+  let calls = 0;
+  (Return as any).create = async (doc: Row) => {
+    calls += 1;
+    if (calls === 1) {
+      reached();
+      await gate;
+    }
+    return create(doc);
+  };
+  const first = refund('cashier', sale.id, oneShirt());
+  await atTheGate;
+  const second = await refund('cashier', sale.id, oneShirt());
+  open();
+  const answers = [await first, second];
+  assert.deepEqual(answers.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(await codeOf(answers.find((r) => r.status === 409)!), 'POS_SALE_CHANGED');
+  assert.equal(returns.length, 1);
+  assert.equal(stockOf(SHIRT), 10);
+});
+
+test('S17 decision 18: the parts never add up to more than was paid, however the discount rounds', async () => {
+  (products[0]!.variants as Row[])[0]!.price = 10;
+  const sale = await soldShirts(10, { discount: { type: 'amount', value: 94 }, payments: [{ method: 'cash', amount: 6 }], approval: manager });
+  for (let i = 0; i < 10; i += 1) assert.equal((await refund('cashier', sale.id, oneShirt())).status, 201);
+  assert.equal(returns.reduce((sum, r) => sum + (r.refundAmount as number), 0), 6);
+});
+
+test('S17 decision 18: a fully refunded sale and a voided sale are refused with a clear message', async () => {
+  const sale = await soldShirts(1);
+  assert.equal((await refund('cashier', sale.id, oneShirt())).status, 201);
+  const third = await refund('cashier', sale.id, oneShirt());
+  assert.equal(third.status, 409);
+  assert.match(((await third.json()) as Row).errors[0].message, /already refunded/);
+  const voided = await soldShirts(1);
+  assert.equal((await voidSale('cashier', voided.id, { approval: manager, reason: 'mistake' })).status, 200);
+  assert.match(((await (await refund('cashier', voided.id, oneShirt())).json()) as Row).errors[0].message, /voided/);
+});
+
+test('S17 decision 18: a cashier without a PIN or with a wrong one refunds nothing; five wrong PINs lock it', async () => {
+  const sale = await soldShirts(1);
+  assert.equal((await refund('cashier', sale.id, { ...oneShirt(), approval: undefined })).status, 400);
+  const wrong = { ...oneShirt(), approval: { approverId: MANAGER, pin: '000000' } };
+  const codes: Array<string | undefined> = [];
+  for (let i = 0; i < 5; i += 1) codes.push(await codeOf(await refund('cashier', sale.id, wrong)));
+  assert.deepEqual(codes, ['PIN_INVALID', 'PIN_INVALID', 'PIN_INVALID', 'PIN_INVALID', 'PIN_LOCKED']);
+  assert.equal(await codeOf(await refund('cashier', sale.id, oneShirt())), 'PIN_LOCKED', 'the right PIN waits too');
+  assert.equal(returns.length, 0);
+  assert.equal(stockOf(SHIRT), 9);
+});
+
+test('S17 decision 18: reading a sale says what can still be refunded and gives a refund receipt for each refund, with its tax and discount share', async () => {
+  storeRow.storefront = { tax: { enabled: true, ratePercent: 17, mode: 'exclusive', label: 'GST' } };
+  const sale = await soldShirts(3, { discount: { type: 'amount', value: 100 }, payments: [{ method: 'cash', amount: 3393 }] });
+  const fresh = await readSale('cashier', sale.id);
+  assert.deepEqual(fresh.refunds, []);
+  assert.deepEqual(fresh.refundable.lines.map((l: Row) => [l.title, l.sold, l.left, l.unitPrice]), [['Shirt', 3, 3, 1000]]);
+  const amounts: number[] = [];
+  for (const quantity of [1, 2]) {
+    const before = await readSale('cashier', sale.id);
+    const quoted = posRefundAmount(before.refundable, [{ productId: SHIRT, variantId: SHIRT_V, quantity }]);
+    const { amount } = (await (await refund('cashier', sale.id, oneShirt(quantity))).json()) as { amount: number };
+    assert.equal(quoted, amount, 'the screen and the server work out the same amount');
+    amounts.push(amount);
+  }
+  const after = await readSale('cashier', sale.id);
+  assert.equal(after.refundable, null, 'nothing is left');
+  assert.equal(after.refunds.length, 2);
+  assert.deepEqual(after.refunds.map((r: Row) => r.amount), amounts);
+  assert.equal(amounts[0]! + amounts[1]!, 3393);
+  for (const note of after.refunds as Row[]) {
+    assert.match(note.number, /^RET-/);
+    assert.equal(note.method, 'cash');
+    assert.equal(note.itemsTotal - note.discount + note.taxAmount, note.amount);
+  }
+  assert.equal(after.refunds[0].taxAmount + after.refunds[1].taxAmount, 493, 'all the tax came back');
+});
+
+test('S17 decision 18: a sale is found by its exact receipt number, also another cashier\'s; anything else finds nothing', async () => {
+  const mine = await soldShirts(1);
+  const theirs = ((await (await sell('manager', { lines: [shirt(1)], payments: [{ method: 'cash', amount: 1000 }] })).json()) as { sale: Row }).sale;
+  const find = async (text: string) =>
+    ((await (await call(salesGET, 'cashier', '/api/stores/' + STORE + '/pos/sales?receipt=' + encodeURIComponent(text), 'GET', undefined, { id: STORE })).json()) as { sales: Row[] }).sales.map((s) => s.id);
+  assert.deepEqual(await find(' ' + String(theirs.receiptNumber).toLowerCase() + ' '), [theirs.id]);
+  assert.deepEqual(await find(mine.receiptNumber), [mine.id]);
+  assert.deepEqual(await find('POS-TILL2'), []);
+  assert.deepEqual(await find('POS-TILL2-999999'), []);
+  assert.equal(theirs.id === mine.id, false);
 });
 
 // --------------------------------------------------------------------------------------------------------- the drawer

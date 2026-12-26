@@ -71,6 +71,11 @@ export interface IReturn extends Document {
   resolvedAt?: Date | null;
   /** Sprint 10 (S10-B3): a counter refund paid in cash names the shift whose drawer paid it. Missing everywhere else. */
   posShift?: Types.ObjectId;
+  /** Sprint 17 (decision 18): the Idempotency-Key of a counter refund (unique per store) and the fingerprint of its request. Missing on every other return. */
+  idempotencyKey?: string;
+  requestFingerprint?: string;
+  /** Sprint 17: the number of this counter refund on its sale (1, 2 ...). Unique per order: two refunds worked out from the same reading cannot both be saved. */
+  posRefundSeq?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -132,6 +137,9 @@ const ReturnSchema = new Schema<IReturn>(
     refunds: { type: [ReturnRefundSchema], default: undefined },
     resolvedAt: { type: Date },
     posShift: { type: Schema.Types.ObjectId },
+    idempotencyKey: { type: String, trim: true, minlength: 8, maxlength: 128 },
+    requestFingerprint: { type: String },
+    posRefundSeq: { type: Number, min: 1, validate: { validator: Number.isInteger, message: 'must be a whole number' } },
   },
   { timestamps: true },
 );
@@ -146,6 +154,9 @@ ReturnSchema.index({ store: 1, status: 1, createdAt: -1 });
 ReturnSchema.index({ store: 1, contactPhone: 1 });
 // Sprint 10 (S10-B3): the cash refunds paid out of one shift's drawer (partial: only counter refunds in cash have it).
 ReturnSchema.index({ store: 1, posShift: 1 }, { name: 'store_posShift', partialFilterExpression: { posShift: { $exists: true } } });
+// Sprint 17 (decision 18): one Idempotency-Key is one counter refund, and one place in the row of refunds of a sale is taken once. Partial: only counter refunds.
+ReturnSchema.index({ store: 1, idempotencyKey: 1 }, { unique: true, name: 'store_idempotencyKey_unique', partialFilterExpression: { idempotencyKey: { $type: 'string' } } });
+ReturnSchema.index({ store: 1, order: 1, posRefundSeq: 1 }, { unique: true, name: 'store_order_posRefundSeq_unique', partialFilterExpression: { posRefundSeq: { $type: 'number' } } });
 
 export const Return: Model<IReturn> =
   (mongoose.models.Return as Model<IReturn> | undefined) ?? mongoose.model<IReturn>('Return', ReturnSchema);

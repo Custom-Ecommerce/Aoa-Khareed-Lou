@@ -479,6 +479,7 @@ export const {
   posDiscountNeedsApproval,
   posPaymentSummary,
   posReceiptText,
+  posRefundAmount,
   posRefundRequestSchema,
   posSaleRequestSchema,
   posVoidRequestSchema,

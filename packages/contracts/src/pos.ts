@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { returnLineKey, returnTaxShare, returnedBase } from './return-money';
 import type { TaxSettings } from './tax';
 
 /*
@@ -283,6 +284,68 @@ export const posRefundRequestSchema = z
   })
   .strict();
 export type PosRefundRequest = z.output<typeof posRefundRequestSchema>;
+
+/** POST .../refunds and its Idempotency-Key (Sprint 17, decision 18): how the money went back, in words. */
+export const POS_REFUND_METHOD_LABELS: Readonly<Record<PosRefundMethod, string>> = { cash: 'Cash', bank: 'Bank transfer', jazzcash: 'JazzCash', easypaisa: 'Easypaisa' };
+export type PosRefundReason = (typeof POS_REFUND_REASONS)[number];
+export const POS_REFUND_REASON_LABELS: Readonly<Record<PosRefundReason, string>> = { changed_mind: 'Changed their mind', damaged: 'Damaged', wrong_item: 'Wrong item', other: 'Other' };
+
+/** One line of a sale and how many of it can still be refunded. */
+export interface PosRefundableLine {
+  productId: string;
+  variantId: string;
+  title: string;
+  variantTitle: string | null;
+  unitPrice: number;
+  sold: number;
+  left: number;
+}
+
+/** What the amount of the next refund of a sale is worked out from. GET .../pos/sales/:saleId answers it; null there when nothing can be refunded. */
+export interface PosRefundable {
+  lines: PosRefundableLine[];
+  subtotal: number;
+  discount: number;
+  taxAmount: number;
+  taxMode: 'exclusive' | 'inclusive' | null;
+  total: number;
+  /** The rupees given back so far. */
+  refunded: number;
+  /** The tax-free value (price less discount share) of the items that came back before. */
+  earlierBase: number;
+}
+
+/**
+ * The rupees a counter refund gives back: the price of the chosen items less their share of the discount, plus their share of an added tax. The refund that
+ * takes the last items gets what is left, so the parts add up to the total of the sale; they are never more than it, however the shares were rounded. The
+ * server decides with this function and the screen shows the same number before the refund is sent.
+ */
+export function posRefundAmount(sale: PosRefundable, chosen: ReadonlyArray<{ productId: string; variantId: string; quantity: number }>): number {
+  const wanted = new Map(chosen.map((item) => [returnLineKey(item), item.quantity]));
+  const lines = sale.lines.map((line) => ({ unitPrice: line.unitPrice, left: line.left, quantity: Math.min(line.left, wanted.get(returnLineKey(line)) ?? 0) }));
+  if (lines.every((line) => line.quantity === 0)) return 0;
+  const orderBase = Math.max(0, sale.subtotal - sale.discount);
+  const last = lines.every((line) => line.quantity === line.left);
+  const base = last ? Math.max(0, orderBase - sale.earlierBase) : returnedBase(lines, { subtotal: sale.subtotal, discountAmount: sale.discount });
+  const tax = returnTaxShare({ taxAmount: sale.taxAmount, taxMode: sale.taxMode, orderBase, previousBase: sale.earlierBase, returnedBase: base });
+  return Math.max(0, Math.min(base + tax, sale.total - sale.refunded));
+}
+
+/** The receipt of one counter refund (a credit note): printed like the receipt of the sale. itemsTotal - discount + an added tax = amount. */
+export interface PosRefundNote {
+  id: string;
+  /** RET-XXXXXXXX. */
+  number: string;
+  issuedAt: string;
+  lines: PosReceiptLine[];
+  itemsTotal: number;
+  discount: number;
+  /** The share of the tax in this refund. With an inclusive tax it is already in the prices. */
+  taxAmount: number;
+  amount: number;
+  method: PosRefundMethod;
+  reason: PosRefundReason;
+}
 
 // ----------------------------------------------------------------------------------------------------- pure money rules
 

@@ -7,6 +7,7 @@ import {
   posDiscountNeedsApproval,
   posPaymentSummary,
   posReceiptText,
+  posRefundAmount,
   posRefundRequestSchema,
   posSaleRequestSchema,
   posVoidRequestSchema,
@@ -14,6 +15,7 @@ import {
   registerCodeOf,
   shiftCashSummary,
   type PosReceipt,
+  type PosRefundable,
 } from '../src';
 
 // Sprint 10 (EP-34.US03, S10-B3): the counter sale wire shapes and the pure money rules (the POS screen of S10-B4 uses the same functions).
@@ -123,4 +125,20 @@ test('the drawer: expected = starting cash + cash sales - cash paid out; it may 
   assert.deepEqual(shiftCashSummary(5000, 2000, 6500, 500), { expectedCash: 6500, difference: 0 });
   assert.deepEqual(shiftCashSummary(0, 0, 0, 1000), { expectedCash: -1000, difference: 1000 });
   assert.deepEqual(shiftCashSummary(100, 50, 150), { expectedCash: 150, difference: 0 }, 'cash out defaults to 0 (S10-B2 callers)');
+});
+
+test('S17 decision 18: the amount of a counter refund: discount and added tax in proportion, the last part takes the rest, never more than was paid', () => {
+  const sale = (extra: Partial<PosRefundable> = {}): PosRefundable => ({
+    lines: [{ productId: P, variantId: V, title: 'Shirt', variantTitle: null, unitPrice: 1000, sold: 3, left: 3 }],
+    subtotal: 3000, discount: 100, taxAmount: 493, taxMode: 'exclusive', total: 3393, refunded: 0, earlierBase: 0, ...extra,
+  });
+  const take = (quantity: number) => [{ productId: P.toUpperCase(), variantId: V, quantity }];
+  assert.equal(posRefundAmount(sale(), take(3)), 3393, 'everything: the total');
+  assert.equal(posRefundAmount(sale(), take(1)), 967 + 164, '1000 - 33 and its tax');
+  const after = sale({ lines: [{ ...sale().lines[0]!, left: 2 }], refunded: 1131, earlierBase: 967 });
+  assert.equal(posRefundAmount(after, take(2)), 3393 - 1131);
+  assert.equal(posRefundAmount(after, take(9)), 3393 - 1131, 'more than is left counts as what is left');
+  assert.equal(posRefundAmount(sale({ taxMode: 'inclusive', total: 2900 }), take(3)), 2900, 'an included tax is not added again');
+  assert.equal(posRefundAmount(sale({ refunded: 3000 }), take(1)), 393, 'never more than is left of what was paid');
+  assert.equal(posRefundAmount(sale(), []), 0);
 });

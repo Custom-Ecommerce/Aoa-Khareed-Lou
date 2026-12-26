@@ -11,8 +11,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/stores/:id/pos/sales[?shiftId=] (Sprint 10, EP-34.US03.T02). Capability pos.receipts. A cashier reads their own counter sales; the owner and a
- * manager (pos.shifts.manage) read the store's. Newest first, at most 50.
+ * GET /api/stores/:id/pos/sales[?shiftId=][?receipt=] (Sprint 10, EP-34.US03.T02). Capability pos.receipts. A cashier reads their own counter sales; the owner and a
+ * manager (pos.shifts.manage) read the store's. Newest first, at most 50. ?receipt= (Sprint 17) finds the one sale with exactly that receipt number, whoever made it.
  *
  *   200 { sales }   401   403
  */
@@ -21,7 +21,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     const { id } = await context.params;
     const { storeId, actor } = await prepareTeamRoute<undefined>(request, id, null, 'pos.receipts');
     const shiftId = request.nextUrl.searchParams.get('shiftId');
-    return json(await listSales(storeId, actor, sellerCan(actor.role, 'pos.shifts.manage'), shiftId && shiftId !== '' ? shiftId : null));
+    const receipt = request.nextUrl.searchParams.get('receipt');
+    return json(await listSales(storeId, actor, sellerCan(actor.role, 'pos.shifts.manage'), shiftId && shiftId !== '' ? shiftId : null, receipt && receipt.trim() !== '' ? receipt : null));
   } catch (err) {
     return handleRouteError(err);
   }
