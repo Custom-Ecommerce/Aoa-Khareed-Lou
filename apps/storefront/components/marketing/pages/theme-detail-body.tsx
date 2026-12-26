@@ -5,13 +5,13 @@ import { ClosingCta } from "@/components/marketing/cta/closing-cta";
 import { PageHeader } from "@/components/marketing/layout/page-header";
 import { Container } from "@/components/shared/container";
 import { Section } from "@/components/shared/section";
-import { galleryThemes, toThemeItem } from "@/content/marketing/themes";
+import { THEME_PICTURE_SIZE, galleryThemes, themePicture, toThemeItem } from "@/content/marketing/themes";
 import type { SiteView } from "@/lib/site-content-chain";
 import { themesModel } from "@/lib/site-view";
 
 /**
- * One theme's page. Only a theme the Themes showcase lists has one (the page file answers 404 for any other). The picture is the showcase's; without one the page is
- * the name, the description and the way to use it. The other themes are listed below, so there is no need to go back to choose another.
+ * One theme's page. Only a theme the Themes showcase lists has one (the page file answers 404 for any other). The picture is the showcase's, else
+ * the shipped screenshot of an example store. The other themes are listed below, so there is no need to go back to choose another.
  */
 export function ThemeDetailBody({ site, slug }: { site: SiteView; slug: string }) {
   const manifest = galleryThemes();
@@ -20,6 +20,7 @@ export function ThemeDetailBody({ site, slug }: { site: SiteView; slug: string }
   const entry = manifest.find((candidate) => candidate.slug === slug);
   if (model === null || card === undefined || entry === undefined) return null;
   const theme = toThemeItem(entry, card.image);
+  const picture = themePicture(theme);
   const others = model.items.filter((item) => item.id !== slug);
 
   return (
@@ -35,11 +36,11 @@ export function ThemeDetailBody({ site, slug }: { site: SiteView; slug: string }
         </div>
       </PageHeader>
 
-      {theme.image ? (
+      {picture ? (
         <Container className="pb-(--mk-section)">
           <figure className="overflow-hidden rounded-xl border border-border bg-muted">
             <div className="relative aspect-[16/10]">
-              <Image src={theme.image.url} alt={theme.image.alt} fill priority sizes="(min-width: 1152px) 1088px, 95vw" className="object-cover object-top" />
+              <Image src={picture.url} alt={picture.alt} {...THEME_PICTURE_SIZE} priority sizes="(min-width: 1152px) 1088px, 95vw" className="absolute inset-0 h-full w-full object-cover object-top" />
             </div>
             {model.exampleLabel ? <figcaption className="px-5 py-3 text-base text-muted-foreground">{model.exampleLabel}</figcaption> : null}
           </figure>
