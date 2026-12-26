@@ -110,7 +110,8 @@ export function Header({
           )}
 
           {/* Right Action Drawers */}
-          <div className="flex items-center gap-1 md:gap-3">
+          {/* Above the centred phone logo: its link used to cover half of the search button (BUG-S16-111). */}
+          <div className="relative z-10 flex items-center gap-1 md:gap-3">
             <SearchDrawer data={searchDrawerData} />
             {/* The home page's menu links share this row: below 1180 px there is no room for one more icon without covering them. */}
             <ModeToggle className={isHomePage ? "hidden min-[1180px]:flex" : "hidden md:flex"} />
