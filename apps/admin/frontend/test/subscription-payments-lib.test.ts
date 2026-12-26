@@ -19,6 +19,7 @@ import {
   parsePaymentListState,
   paymentApiQuery,
   paymentStateToQuery,
+  proofImageSrc,
   reasonProblem,
   safeProofHref,
 } from "../lib/subscription-payments";
@@ -44,6 +45,7 @@ const payment: AdminPayment = {
   method: "jazzcash",
   reference: "TX-77812",
   proofUrl: "https://example.com/slip.jpg",
+  hasProofImage: false,
   periodStart: null,
   periodEnd: null,
   reason: null,
@@ -55,6 +57,13 @@ const payment: AdminPayment = {
 };
 
 const params = (query: string) => new URLSearchParams(query);
+
+test("the picture is asked for only when there is one and the level may review payments (Sprint 17, decision 15)", () => {
+  const may = (...held: string[]) => (capability: string) => held.includes(capability);
+  assert.equal(proofImageSrc({ ...payment, hasProofImage: true }, may("payments.read", "payments.decide")), "/api/subscription-payments/" + ID + "/proof");
+  assert.equal(proofImageSrc({ ...payment, hasProofImage: true }, may("payments.read")), null);
+  assert.equal(proofImageSrc(payment, may("payments.decide")), null);
+});
 
 test("the list opens on the payments to check; a bad page or status falls back, and all is a choice of its own", () => {
   assert.equal(DEFAULT_PAYMENT_FILTER, "claimed");

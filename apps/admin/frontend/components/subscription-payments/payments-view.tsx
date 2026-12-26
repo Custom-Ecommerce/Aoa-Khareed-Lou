@@ -9,6 +9,7 @@ import type { AdminPayment } from "@markaz/contracts";
 import { TablePagination } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useCapabilities } from "@/components/dashboard/capabilities";
+import { ProofPicture } from "@/components/subscription-payments/proof-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -35,6 +36,7 @@ import {
   methodLabel,
   parsePaymentListState,
   paymentStateToQuery,
+  proofImageSrc,
   reasonProblem,
   safeProofHref,
   type PaymentAction,
@@ -135,7 +137,9 @@ export function PaymentsView() {
 
 function PaymentCard({ payment, onAction }: { payment: AdminPayment; onAction: (action: PaymentAction) => void }) {
   const capabilities = useCapabilities();
-  const actions = availablePaymentActions(payment, (capability) => capabilities === null || capabilities.includes(capability));
+  const can = (capability: string) => capabilities === null || capabilities.includes(capability);
+  const actions = availablePaymentActions(payment, can);
+  const picture = proofImageSrc(payment, can);
   const proof = safeProofHref(payment.proofUrl);
   return (
     <li className="rounded-xl border border-border bg-card p-4" data-status={payment.status}>
@@ -167,6 +171,14 @@ function PaymentCard({ payment, onAction }: { payment: AdminPayment; onAction: (
           <dt className="text-xs text-muted-foreground">Reference</dt>
           <dd className="break-all">{payment.reference ?? "Not stated"}</dd>
         </div>
+        {picture !== null ? (
+          <div className="col-span-2 sm:col-span-4">
+            <dt className="mb-1 text-xs text-muted-foreground">Screenshot</dt>
+            <dd>
+              <ProofPicture src={picture} seller={payment.seller.name === "" ? payment.seller.email : payment.seller.name} />
+            </dd>
+          </div>
+        ) : null}
         {payment.proofUrl !== null ? (
           <div className="col-span-2 sm:col-span-4">
             <dt className="text-xs text-muted-foreground">Receipt</dt>

@@ -160,6 +160,7 @@ async function routeOf(rel: string, method: 'GET' | 'POST'): Promise<Handler> {
 const SAMPLE: Array<{ name: string; rel: string; method: 'GET' | 'POST'; url: string; allowed: string[] }> = [
   { name: 'orders list', rel: 'orders', method: 'GET', url: '/api/admin/orders', allowed: ['owner', 'customer_support'] },
   { name: 'payments list', rel: 'subscription-payments', method: 'GET', url: '/api/admin/subscription-payments', allowed: ['owner', 'finance'] },
+  { name: 'payment proof picture', rel: 'subscription-payments/[id]/proof', method: 'GET', url: '/api/admin/subscription-payments/65a0000000000000000e0001/proof', allowed: ['owner', 'finance'] },
   { name: 'sellers list', rel: 'sellers', method: 'GET', url: '/api/admin/sellers', allowed: ['owner', 'operations', 'customer_support'] },
   { name: 'stores list', rel: 'stores', method: 'GET', url: '/api/admin/stores', allowed: ['owner', 'operations'] },
   { name: 'payouts balances', rel: 'payouts/balances', method: 'GET', url: '/api/admin/payouts/balances', allowed: ['owner', 'finance'] },
@@ -181,7 +182,7 @@ test('LEVELS: every level against a sample of routes: 403 where the level lacks 
     users[0]!.adminLevel = level;
     for (const sample of SAMPLE) {
       const handler = await routeOf(sample.rel, sample.method);
-      const res = await handler(await get(sample.url, OWNER));
+      const res = await handler(await get(sample.url, OWNER), { params: Promise.resolve({ id: '65a0000000000000000e0001' }) });
       if (sample.allowed.includes(level)) assert.equal([401, 403].includes(res.status), false, level + ' on ' + sample.name + ' got ' + res.status);
       else {
         assert.equal(res.status, 403, level + ' on ' + sample.name);

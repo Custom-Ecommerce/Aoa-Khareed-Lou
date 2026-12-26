@@ -51,35 +51,42 @@ function refusalMessage(payload: unknown): string {
  * own session ending, so it answers 503. A refusal the operator can act on keeps its status and message.
  */
 async function send<T>(method: 'GET' | 'POST', path: string, adminId: string, input?: unknown, label: string = 'Product moderation'): Promise<T> {
-  const { baseUrl, secret } = configuration(label);
-  const body = input === undefined ? '' : JSON.stringify(input);
-  const signed = internalRequestHeaders(secret, { method, path, adminId, body });
-
-  let response: Response;
-  try {
-    response = await fetch(baseUrl + path, {
-      method,
-      headers: { accept: 'application/json', ...signed, ...(input === undefined ? {} : { 'content-type': 'application/json' }) },
-      ...(input === undefined ? {} : { body }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    throw new AdminHttpError(503, 'The seller backend did not answer');
-  }
-
+  const response = await call(method, path, adminId, input, label, TIMEOUT_MS);
   const payload: unknown = await response.json().catch(() => null);
   if (response.ok) {
     if (payload === null) throw new AdminHttpError(502, 'Unexpected response from the seller backend');
     return payload as T;
   }
-  if (response.status === 401 || response.status === 503) throw new AdminHttpError(503, label + ' is unavailable');
-  if ([403, 404, 409, 422].includes(response.status)) {
+  throw refusalOf(response.status, payload, label);
+}
+
+/** The signed request itself. An outage is a 503. */
+async function call(method: 'GET' | 'POST', path: string, adminId: string, input: unknown, label: string, timeoutMs: number): Promise<Response> {
+  const { baseUrl, secret } = configuration(label);
+  const body = input === undefined ? '' : JSON.stringify(input);
+  const signed = internalRequestHeaders(secret, { method, path, adminId, body });
+
+  try {
+    return await fetch(baseUrl + path, {
+      method,
+      headers: { accept: 'application/json', ...signed, ...(input === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(input === undefined ? {} : { body }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    throw new AdminHttpError(503, 'The seller backend did not answer');
+  }
+}
+
+function refusalOf(status: number, payload: unknown, label: string): AdminHttpError {
+  if (status === 401 || status === 503) return new AdminHttpError(503, label + ' is unavailable');
+  if ([403, 404, 409, 422].includes(status)) {
     // The seller backend's own code (PAYOUT_BALANCE_CHANGED, EMAIL_NOT_VERIFIED, ...) travels with the message.
     const code = (payload as { code?: unknown } | null)?.code;
-    throw new AdminHttpError(response.status, refusalMessage(payload), typeof code === 'string' ? code : undefined);
+    return new AdminHttpError(status, refusalMessage(payload), typeof code === 'string' ? code : undefined);
   }
-  throw new AdminHttpError(502, 'The seller backend could not complete the request');
+  return new AdminHttpError(502, 'The seller backend could not complete the request');
 }
 
 export type ModerationListFilters = Record<'page' | 'limit' | 'storeId' | 'status' | 'q', string | undefined>;
@@ -190,6 +197,17 @@ const SUBSCRIPTION_PAYMENT_LABEL = 'Subscription payments';
 
 export const listSubscriptionPayments = (adminId: string, params: { status?: string; page?: number; limit?: number }): Promise<AdminPaymentList> =>
   send('GET', '/api/internal/subscription-payments' + query(params), adminId, undefined, SUBSCRIPTION_PAYMENT_LABEL);
+
+const PROOF_TIMEOUT_MS = 20_000;
+
+/** Sprint 17 (decision 15): the picture a seller sent as proof. One signed GET that answers bytes, not JSON. */
+export async function readSubscriptionPaymentProof(adminId: string, paymentId: string): Promise<{ bytes: ArrayBuffer; contentType: string }> {
+  const response = await call('GET', '/api/internal/subscription-payments/proof' + query({ paymentId }), adminId, undefined, SUBSCRIPTION_PAYMENT_LABEL, PROOF_TIMEOUT_MS);
+  if (!response.ok) throw refusalOf(response.status, await response.json().catch(() => null), SUBSCRIPTION_PAYMENT_LABEL);
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) throw new AdminHttpError(502, 'Unexpected response from the seller backend');
+  return { bytes: await response.arrayBuffer(), contentType };
+}
 
 export const confirmSubscriptionPayment = (adminId: string, input: { paymentId: string; amountRs: number; reason: string }): Promise<AdminPaymentWriteResponse> =>
   send('POST', '/api/internal/subscription-payments/confirm', adminId, input, SUBSCRIPTION_PAYMENT_LABEL);

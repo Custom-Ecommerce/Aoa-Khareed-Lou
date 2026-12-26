@@ -247,6 +247,32 @@ test('a payment id that is not an ObjectId is a 404 before anything is read or f
   assert.equal(calls.length, 0);
 });
 
+test('the picture: one signed GET, the bytes come back as a private picture; a refusal and an outage are said (Sprint 17, decision 15)', async () => {
+  const { GET } = await import('../src/app/api/admin/subscription-payments/[id]/proof/route');
+  const ask = async (id: string, token?: string | null) => GET(await admin('/' + id + '/proof', { token }), { params: Promise.resolve({ id }) });
+  const stubbed = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), init: init ?? {} });
+    return new Response(new Uint8Array([7, 8, 9]), { headers: { 'content-type': 'image/png' } });
+  }) as typeof fetch;
+  const res = await ask(PAYMENT);
+  assert.deepEqual([res.status, res.headers.get('content-type'), res.headers.get('cache-control'), res.headers.get('x-content-type-options')], [200, 'image/png', 'private, no-store', 'nosniff']);
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [7, 8, 9]);
+  const url = new URL(calls[0]!.url);
+  assert.equal(url.pathname + url.search, '/api/internal/subscription-payments/proof?paymentId=' + PAYMENT);
+  assert.equal(verify(calls[0]!, 'GET', ADMIN_ID, ''), true);
+  assert.equal((await ask(PAYMENT, null)).status, 401);
+  assert.equal((await ask('nope')).status, 404);
+  assert.equal(calls.length, 1);
+  globalThis.fetch = stubbed;
+  answer = { status: 404, body: { errors: [{ message: 'Payment not found' }] } };
+  assert.equal((await ask(PAYMENT)).status, 404);
+  answer = { status: 200, body: { not: 'a picture' } };
+  assert.equal((await ask(PAYMENT)).status, 502);
+  answer = 'down';
+  assert.equal((await ask(PAYMENT)).status, 503);
+});
+
 test('a double confirm: the seller backend\'s 409 comes back to the operator with its words and its code', async () => {
   answer = { status: 409, body: { errors: [{ message: 'Someone else already decided this payment. Reload the list.' }], code: 'PAYMENT_ALREADY_DECIDED' } };
   const res = await act('confirm', { amountRs: 2500, reason: 'Slip checked' });

@@ -172,3 +172,8 @@ export function confirmFacts(payment: AdminPayment): Array<{ label: string; valu
 export function safeProofHref(proofUrl: string | null): string | null {
   return proofUrl !== null && /^https:\/\/[^\s<>"']+$/i.test(proofUrl) ? proofUrl : null;
 }
+
+/** Where the page loads the seller's screenshot from. Null when there is none, or when the level may not review payments: then nothing is asked for. */
+export function proofImageSrc(payment: Pick<AdminPayment, "id" | "hasProofImage">, can: (capability: string) => boolean): string | null {
+  return payment.hasProofImage && can("payments.decide") ? "/api/subscription-payments/" + encodeURIComponent(payment.id) + "/proof" : null;
+}
