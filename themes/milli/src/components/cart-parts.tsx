@@ -79,7 +79,7 @@ export function CartLineRow({ line, total, notice, large = false, onNavigate, on
           {line.unitPrice.formatted} each
         </p>
         {notice ? <p className={cn("text-small font-semibold", notice.tone === "blocked" ? "text-destructive" : "text-warning")}>{notice.text}</p> : null}
-        <div className="flex items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 pt-2">
           <QuantityStepper value={line.qty} min={1} size="md" onChange={(qty) => setQty(line.id, qty)} label={line.title} />
           <button type="button" aria-label={"Remove " + line.title} onClick={() => onRemove(line)} className="inline-flex min-h-11 items-center gap-1.5 rounded-field px-2 text-small text-muted-foreground hover:text-foreground">
             <Trash2 aria-hidden className="size-4" />
