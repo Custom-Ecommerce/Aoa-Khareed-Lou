@@ -62,7 +62,7 @@ export function ApprovalDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>

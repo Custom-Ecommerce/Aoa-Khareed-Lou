@@ -207,7 +207,9 @@ console reads. Nothing is copied between two databases.
 The seller backend connects with `bufferCommands: false`, so Mongoose builds **no index at runtime** (neither backend does). Without
 `ensure-indexes` the unique and TTL indexes do not exist: one review per order and product, one open abandoned cart per store and phone, the 7 day cart expiry,
 the return number and blocklist uniques, the plan key, one subscription per seller, one open subscription payment per seller, `storeSyncRevisions`, the team membership
-uniques, the storefront counters' TTLs, the referral uniques, the site-content section keys.
+uniques, the storefront counters' TTLs, the referral uniques, the site-content section keys, and the two counter-refund uniques of the returns
+(`store_idempotencyKey_unique` and `store_order_posRefundSeq_unique`, Sprint 17). **Run it before sellers get the Refund button at the counter:** without these two a
+refund that is sent twice at the same moment can be recorded twice. Deploy the seller backend before the seller portal (the backend asks for the key, the portal sends it).
 
 `ensure-indexes` calls `createIndexes()` per model and **never** `syncIndexes` or `dropIndexes`: an index nobody declares stays. It prints, per
 model, which indexes are missing and which conflict (an index of the same name with another definition: reported and left alone, that model is
