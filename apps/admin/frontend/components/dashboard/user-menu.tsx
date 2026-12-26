@@ -80,7 +80,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
   return (
     <div ref={ref} className="relative">
       <Button ref={triggerRef} variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Account menu" aria-controls="account-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">{initials}</span>
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">{initials}</span>
       </Button>
       {open ? (
         <div id="account-panel" role="group" aria-label="Account" className="mz-pop absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-60 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-sm">
@@ -94,7 +94,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
           <div role="separator" className="-mx-1 my-1 h-px bg-border" />
           <Link
             href="/account"
-            className="flex min-h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 md:min-h-9 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => setOpen(false)}
           >
             <UserRound className="size-3.5" aria-hidden="true" />
@@ -109,7 +109,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
                 type="button"
                 role="radio"
                 aria-checked={themeId === option.id}
-                className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
+                className="flex min-h-11 items-center gap-2 rounded-md px-2 md:min-h-9 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
                 onClick={() => {
                   chooseTheme(option.id);
                   setThemeId(option.id);
@@ -125,7 +125,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
           <button
             type="button"
             disabled={!own}
-            className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent"
+            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 md:min-h-9 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent"
             onClick={() => {
               const next = clearThemeChoice();
               setThemeId(next);
@@ -143,7 +143,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
                 type="button"
                 role="radio"
                 aria-checked={mode === value}
-                className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
+                className="flex min-h-11 items-center gap-2 rounded-md px-2 md:min-h-9 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
                 onClick={() => {
                   setTheme(value);
                   rememberMode(value as ColorMode);
@@ -164,7 +164,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
                 type="button"
                 role="radio"
                 aria-checked={font === value}
-                className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
+                className="flex min-h-11 items-center gap-2 rounded-md px-2 md:min-h-9 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:font-medium"
                 onClick={() => {
                   if (value === null) clearFontChoice();
                   else chooseFont(value);
