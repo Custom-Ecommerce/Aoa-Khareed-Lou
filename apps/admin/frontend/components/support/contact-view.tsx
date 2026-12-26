@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ContactHandledInfo, ContactStatusActions } from "@/components/support/contact-handling";
 import { TablePagination } from "@/components/shared/data-table";
 import { FilterChips } from "@/components/shared/filter-chips";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -12,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
-import { CONTACT_STATUSES, CONTACT_STATUS_LABELS, fetchContactMessage, fetchContactMessages, parseSupportState, supportStateToQuery, type ContactRow, type SupportListState, type SupportResult } from "@/lib/support";
+import { CONTACT_STATUSES, CONTACT_STATUS_LABELS, contactTabs, fetchContactMessage, fetchContactMessages, parseSupportState, supportStateToQuery, type ContactRow, type SupportListState, type SupportResult } from "@/lib/support";
 
 function unwrap<T>(result: SupportResult<T>): T {
   if (result.ok) return result.value;
@@ -20,8 +21,8 @@ function unwrap<T>(result: SupportResult<T>): T {
 }
 
 /**
- * The Contact page at /contact (Sprint 7, S7-B4): messages sent through the platform's own contact form, read only. The text is plain text and is only ever
- * rendered as a React text child. The visitor is answered by email from the support mailbox, not from here.
+ * The Contact page at /contact (Sprint 7, S7-B4): messages sent through the platform's own contact form. The text is plain text and is only ever
+ * rendered as a React text child. The visitor is answered by email from the support mailbox, not from here. Sprint 17 (decision 24): a message is open or handled.
  */
 export function ContactView() {
   const router = useRouter();
@@ -42,12 +43,12 @@ export function ContactView() {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="font-heading mb-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Contact messages</h1>
-        <p className="text-sm text-muted-foreground">Messages from the website's contact form. They are answered by email from the support mailbox, not from here.</p>
+        <p className="text-sm text-muted-foreground">Messages from the website's contact form. They are answered by email from the support mailbox, not from here. A handled message is removed after 90 days; an open one is kept.</p>
       </div>
 
       <FilterChips
         label="Filter by status"
-        items={[{ value: "", label: "All" }, ...CONTACT_STATUSES.map((status) => ({ value: status as string, label: CONTACT_STATUS_LABELS[status] }))]}
+        items={contactTabs(data?.counts)}
         value={state.status}
         onSelect={(status) => go({ status, page: 1 })}
       />
@@ -75,25 +76,25 @@ export function ContactView() {
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Contact messages" data-slot="contact-list">
           {data?.docs.map((message) => (
-            <ContactCard key={message.id} message={message} onOpen={() => setOpen(message.id)} />
+            <ContactCard key={message.id} message={message} onOpen={() => setOpen(message.id)} onChanged={refetch} />
           ))}
         </ul>
       )}
 
       {data ? <TablePagination page={data.page} totalPages={data.totalPages} totalDocs={data.totalDocs} noun="message" disabled={loading} onPage={(page) => go({ ...state, page })} /> : null}
-      {open !== null ? <ContactDrawer key={open} id={open} onClose={() => setOpen(null)} /> : null}
+      {open !== null ? <ContactDrawer key={open} id={open} onClose={() => setOpen(null)} onChanged={refetch} /> : null}
     </div>
   );
 }
 
-/** Sprint 15 phase 9: the whole card is one button that opens the message (no separate "Open message" button under each one). */
-function ContactCard({ message, onOpen }: { message: ContactRow; onOpen: () => void }) {
+/** Sprint 15 phase 9: the card is one button that opens the message (no separate "Open message" button). Below it: who handled it, and the one action. */
+function ContactCard({ message, onOpen, onChanged }: { message: ContactRow; onOpen: () => void; onChanged: () => void }) {
   return (
-    <li>
+    <li className="flex flex-col rounded-xl border border-border bg-card">
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full flex-col gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary-ink/30 hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
+        className="flex w-full flex-col gap-2 rounded-xl p-4 text-left transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
       >
         <span className="flex w-full flex-wrap items-start justify-between gap-2">
           <span className="min-w-0">
@@ -112,12 +113,18 @@ function ContactCard({ message, onOpen }: { message: ContactRow; onOpen: () => v
           <span className="sr-only">. Open the message.</span>
         </span>
       </button>
+      <div className="flex flex-col gap-3 px-4 pb-4 empty:hidden">
+        <ContactHandledInfo message={message} />
+        <ContactStatusActions message={message} onChanged={onChanged} onConflict={onChanged} />
+      </div>
     </li>
   );
 }
 
-function ContactDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessage(id)), [id], { kind: "adminDetail", name: "contactMessage" });
+function ContactDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const [changed, setChanged] = useState<ContactRow | null>(null);
+  const { data: read, error, loading, refetch } = useAdminFetch(async () => unwrap(await fetchContactMessage(id)), [id], { kind: "adminDetail", name: "contactMessage" });
+  const data = changed ?? read;
   return (
     <Dialog open onClose={onClose} title={data ? data.name : "Message"} description={data ? data.email + (data.createdAt ? ", sent " + formatDateTime(data.createdAt) : "") : undefined} className="sm:ml-auto sm:max-w-md">
       {loading && !data ? <Skeleton className="h-40 w-full" aria-busy /> : null}
@@ -149,6 +156,22 @@ function ContactDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </ul>
           ) : null}
+          <div className="flex flex-col gap-3 border-t border-border pt-3 empty:hidden">
+            <ContactHandledInfo message={data} />
+            <ContactStatusActions
+              message={data}
+              withNote
+              onChanged={(next) => {
+                setChanged(next);
+                onChanged();
+              }}
+              onConflict={() => {
+                setChanged(null);
+                refetch();
+                onChanged();
+              }}
+            />
+          </div>
         </div>
       ) : null}
     </Dialog>

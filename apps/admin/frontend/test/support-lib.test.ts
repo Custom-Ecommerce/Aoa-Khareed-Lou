@@ -34,7 +34,7 @@ test("the list state is read from the URL with safe fallbacks and written back w
   assert.deepEqual(parseSupportState(params(""), TICKET_STATUSES), { status: "", page: 1 });
   assert.deepEqual(parseSupportState(params("status=answered&page=3"), TICKET_STATUSES), { status: "answered", page: 3 });
   assert.deepEqual(parseSupportState(params("status=bogus&page=-2"), TICKET_STATUSES), { status: "", page: 1 });
-  assert.deepEqual(parseSupportState(params("status=new"), CONTACT_STATUSES), { status: "new", page: 1 });
+  assert.deepEqual(parseSupportState(params("status=handled"), CONTACT_STATUSES), { status: "handled", page: 1 });
   assert.equal(supportStateToQuery({ status: "", page: 1 }), "limit=20");
   assert.equal(supportStateToQuery({ status: "open", page: 2 }), "status=open&page=2&limit=20");
 });

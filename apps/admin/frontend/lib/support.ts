@@ -6,12 +6,15 @@
 
 export const TICKET_STATUSES = ["open", "answered", "closed"] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
-export const CONTACT_STATUSES = ["new", "read", "replied", "closed"] as const;
+/** Sprint 17 (decision 24): the platform's inbox knows two states. */
+export const CONTACT_STATUSES = ["open", "handled"] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
+export const CONTACT_NOTE_MAX = 1000;
 export const SUPPORT_TEXT_MAX = 3000;
 export const SUPPORT_PAGE_SIZE = 20;
 
 export const TICKET_STATUS_LABELS: Record<string, string> = { open: "Open", answered: "Answered", closed: "Closed" };
-export const CONTACT_STATUS_LABELS: Record<string, string> = { new: "New", read: "Read", replied: "Replied", closed: "Closed" };
+export const CONTACT_STATUS_LABELS: Record<string, string> = { open: "Open", handled: "Handled" };
 
 export interface TicketRow {
   id: string;
@@ -56,6 +59,21 @@ export interface ContactRow {
   revision: number;
   createdAt: string | null;
   replies: Array<{ text: string; at: string | null; by: string; channel: string }>;
+  handledAt: string | null;
+  handledByName: string | null;
+  internalNote: string | null;
+}
+
+export interface ContactCounts {
+  open: number;
+  handled: number;
+  all: number;
+}
+
+/** The filter tabs of the inbox: Open, Handled, All, each with its count once the counts are known. */
+export function contactTabs(counts: ContactCounts | undefined): Array<{ value: string; label: string }> {
+  const label = (text: string, count: number | undefined): string => (count === undefined ? text : text + " (" + count + ")");
+  return [...CONTACT_STATUSES.map((status) => ({ value: status as string, label: label(CONTACT_STATUS_LABELS[status]!, counts?.[status]) })), { value: "", label: label("All", counts?.all) }];
 }
 
 export interface SupportList<T> {
@@ -63,6 +81,10 @@ export interface SupportList<T> {
   page: number;
   totalDocs: number;
   totalPages: number;
+}
+
+export interface ContactList extends SupportList<ContactRow> {
+  counts?: ContactCounts | undefined;
 }
 
 export interface SupportListState {
@@ -109,7 +131,7 @@ export function readSupportFailure(status: number, body: unknown, fallback = "Th
     message: typeof rec.error === "string" ? rec.error : fallback,
     status,
     ...(code === undefined ? {} : { code }),
-    revisionConflict: code === "TICKET_REVISION_CONFLICT",
+    revisionConflict: code === "TICKET_REVISION_CONFLICT" || code === "CONTACT_REVISION_CONFLICT",
     closed: code === "TICKET_CLOSED",
   };
 }
@@ -139,5 +161,11 @@ export const replyToTicket = (id: string, revision: number, text: string) =>
   call<TicketDetail>("/api/tickets/" + encodeURIComponent(id) + "/reply", jsonInit("POST", { revision, text: text.trim() }), (b) => (b.ticket ? (b.ticket as TicketDetail) : null));
 export const changeTicketStatus = (id: string, revision: number, status: TicketStatus) =>
   call<TicketDetail>("/api/tickets/" + encodeURIComponent(id) + "/status", jsonInit("POST", { revision, status }), (b) => (b.ticket ? (b.ticket as TicketDetail) : null));
-export const fetchContactMessages = (state: SupportListState) => call<SupportList<ContactRow>>("/api/contact-messages?" + supportStateToQuery(state), undefined, (b) => asList<ContactRow>(b));
+export const fetchContactMessages = (state: SupportListState) => call<ContactList>("/api/contact-messages?" + supportStateToQuery(state), undefined, (b) => {
+    const list = asList<ContactRow>(b);
+    return list === null ? null : { ...list, counts: b.counts as ContactCounts | undefined };
+  });
 export const fetchContactMessage = (id: string) => call<ContactRow>("/api/contact-messages/" + encodeURIComponent(id), undefined, (b) => (b.message ? (b.message as ContactRow) : null));
+/** Marks a message handled or opens it again. Without a note the one that is there stays. */
+export const changeContactStatus = (id: string, revision: number, status: ContactStatus, note?: string) =>
+  call<ContactRow>("/api/contact-messages/" + encodeURIComponent(id) + "/status", jsonInit("POST", { revision, status, ...(note === undefined ? {} : { note: note.trim() }) }), (b) => (b.message ? (b.message as ContactRow) : null));

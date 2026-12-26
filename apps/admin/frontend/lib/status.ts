@@ -19,7 +19,9 @@ export const STATUS_TONES: Record<string, Tone> = {
   pending_settle: "warning",
   voided: "neutral",
   failed: "danger",
-  // Sprint 15 phase 9: contact messages. A new one waits on someone; replied is done.
+  // Sprint 17 (decision 24): contact messages. An open one waits on someone; handled is done.
+  open: "warning",
+  handled: "success",
   new: "warning",
   read: "neutral",
   replied: "success",
