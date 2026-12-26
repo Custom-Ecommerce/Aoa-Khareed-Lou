@@ -7,7 +7,7 @@ import { ownPaymentSchema, ownSubscriptionResponseSchema } from '@markaz/contrac
 // =====================================================================================================================================
 // POST /api/subscription/payments/claim ("I paid")
 
-const claimBody = (paymentId: string, extra: Row = {}) => ({ paymentId, method: 'jazzcash', reference: 'TX-77812', ...extra });
+const claimBody = (paymentId: string, extra: Row = {}) => ({ paymentId, method: 'jazzcash', reference: 'TX-77812', proofUrl: 'https://example.com/slip.jpg', ...extra });
 
 test('I paid: requested becomes claimed with the method, the reference and the proof link; the audit line says so', async () => {
   setPayments([payment()]);
@@ -22,10 +22,11 @@ test('I paid: requested becomes claimed with the method, the reference and the p
   assert.deepEqual([audits[0]!.details.method, audits[0]!.details.reference], ['jazzcash', 'TX-77812']);
 });
 
-test('I paid without a proof link stores null', async () => {
+test('I paid without any proof is refused and stores nothing (Sprint 17, decision 15)', async () => {
   setPayments([payment()]);
-  await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id)));
-  assert.equal(payments[0]!.proofUrl, null);
+  const err = await errorOf(await claimPOST(sellerReq('POST', '/api/subscription/payments/claim', tokenA, claimBody(payments[0]!._id, { proofUrl: undefined }))));
+  assert.deepEqual([err.status, err.field], [400, 'proof']);
+  assert.deepEqual([payments[0]!.status, payments[0]!.proofUrl], ['requested', null]);
 });
 
 test('Seller B can neither see nor claim Seller A\'s payment: the same 404 as an unknown id, and A\'s payment is untouched', async () => {

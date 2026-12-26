@@ -161,7 +161,12 @@ export const {
 export const {
   PAYMENT_METHOD_LABELS,
   upgradeRequestSchema,
+  claimPaymentFieldsSchema,
   claimPaymentRequestSchema,
+  PAYMENT_PROOF_IMAGE_MAX_BYTES,
+  PAYMENT_PROOF_REQUIRED,
+  PAYMENT_PROOF_SIZE_MESSAGE,
+  PAYMENT_PROOF_TYPE_MESSAGE,
   downgradeRequestSchema,
   cancelRequestSchema,
   adminPaymentListQuerySchema,

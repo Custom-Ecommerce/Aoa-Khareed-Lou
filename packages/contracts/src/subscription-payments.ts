@@ -13,6 +13,12 @@ export const PAYMENT_METHODS = ['bank', 'jazzcash', 'easypaisa', 'other'] as con
 export const PAYMENT_METHOD_LABELS: Record<(typeof PAYMENT_METHODS)[number], string> = { bank: 'Bank transfer', jazzcash: 'JazzCash', easypaisa: 'Easypaisa', other: 'Other' };
 export const PAYMENT_REFERENCE_MAX = 100;
 export const PAYMENT_PROOF_URL_MAX = 300;
+/** Sprint 17 (D-144, decision 15): the proof as a picture. One file, at most 5 MB, judged by its bytes. */
+export const PAYMENT_PROOF_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const PAYMENT_PROOF_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PAYMENT_PROOF_REQUIRED = 'Upload a screenshot or paste a link to the receipt.';
+export const PAYMENT_PROOF_TYPE_MESSAGE = 'Use a JPG, PNG or WebP picture.';
+export const PAYMENT_PROOF_SIZE_MESSAGE = 'A picture can be at most 5 MB.';
 export const PAYMENT_REASON_MIN = 5;
 export const PAYMENT_CONFIRM_REASON_MIN = 3;
 export const PAYMENT_REASON_MAX = 300;
@@ -52,8 +58,8 @@ const reasonOf = (min: number, label: string) =>
 export const upgradeRequestSchema = z.object({ planKey: planKeySchema }).strict();
 export type UpgradeRequest = z.output<typeof upgradeRequestSchema>;
 
-/** POST /api/subscription/payments/claim: "I paid". */
-export const claimPaymentRequestSchema = z
+/** The text fields of "I paid". Sent alone they must carry the link; sent with a picture (multipart, file field "proof") the link is optional. */
+export const claimPaymentFieldsSchema = z
   .object({
     paymentId: objectIdSchema,
     method: paymentMethodSchema,
@@ -61,6 +67,8 @@ export const claimPaymentRequestSchema = z
     proofUrl: paymentProofUrlSchema.nullable().optional(),
   })
   .strict();
+/** POST /api/subscription/payments/claim as JSON: "I paid", with a link as the proof (Sprint 17, decision 15: a picture or a link is required). */
+export const claimPaymentRequestSchema = claimPaymentFieldsSchema.refine((body) => typeof body.proofUrl === 'string', { path: ['proof'], message: PAYMENT_PROOF_REQUIRED });
 export type ClaimPaymentRequest = z.output<typeof claimPaymentRequestSchema>;
 
 /** POST /api/subscription/downgrade: a lower plan from the period end. planKey null takes back a downgrade that was asked for. */
@@ -82,6 +90,8 @@ export const ownPaymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS).nullable(),
   reference: z.string().nullable(),
   proofUrl: z.string().nullable(),
+  /** A picture was sent as the proof (it is read through its own route; no address is given out). */
+  hasProofImage: z.boolean().default(false),
   periodStart: isoDate.nullable(),
   periodEnd: isoDate.nullable(),
   /** The admin's reason when a payment was rejected or voided. */
@@ -142,6 +152,8 @@ export const adminPaymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS).nullable(),
   reference: z.string().nullable(),
   proofUrl: z.string().nullable(),
+  /** A picture was sent as the proof (it is read through its own route; no address is given out). */
+  hasProofImage: z.boolean().default(false),
   periodStart: isoDate.nullable(),
   periodEnd: isoDate.nullable(),
   reason: z.string().nullable(),

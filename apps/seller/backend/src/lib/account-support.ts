@@ -163,7 +163,12 @@ interface Schema<T> {
 export async function readAccountBody<T>(request: Request, schema: Schema<T>): Promise<T> {
   const read = await readRequestJson(request);
   if (!read.ok) throw new HttpError(400, 'The request body must be JSON', ACCOUNT_CODES.BODY_INVALID, 'body');
-  const parsed = schema.safeParse(read.value);
+  return parseAccountBody(read.value, schema);
+}
+
+/** The same check for fields that did not come as JSON (a form). */
+export function parseAccountBody<T>(value: unknown, schema: Schema<T>): T {
+  const parsed = schema.safeParse(value);
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   const unknownKey = issue?.code === 'unrecognized_keys' && Array.isArray(issue.keys) ? issue.keys[0] : undefined;

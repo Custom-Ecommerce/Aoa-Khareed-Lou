@@ -532,7 +532,7 @@ assert.deepEqual(POLICY_MATRIX.subscriptions!.delete.actors, []);
 // Sprint 6 (S6-B4, D-118): the subscriptionPayments policy row, for every actor.
 
 test('Sprint 6 payments: a seller reads the money facts of their payment and not the admin\'s bookkeeping', () => {
-assert.equal(can('seller', 'read', 'subscriptionPayments', ['planKey', 'amountRs', 'status', 'method', 'reference', 'proofUrl', 'periodStart', 'periodEnd', 'reason', 'claimedAt', 'decidedAt']), true);
+assert.equal(can('seller', 'read', 'subscriptionPayments', ['planKey', 'amountRs', 'status', 'method', 'reference', 'proofUrl', 'proofImage', 'periodStart', 'periodEnd', 'reason', 'claimedAt', 'decidedAt']), true);
 for (const hidden of ['seller', 'decidedBy', 'revision', 'subscriptionBefore', 'subscriptionRevisionAfter', 'isOpen']) assert.equal(can('seller', 'read', 'subscriptionPayments', [hidden]), false, hidden);
 });
 
@@ -542,7 +542,7 @@ for (const field of ['amountRs', 'status', 'periodStart', 'periodEnd', 'seller',
 });
 
 test('Sprint 6 payments: a seller can say I paid (method, reference, proof, claimed) and cannot confirm, change the amount or the period', () => {
-assert.equal(can('seller', 'update', 'subscriptionPayments', ['method', 'reference', 'proofUrl', 'status', 'claimedAt']), true);
+assert.equal(can('seller', 'update', 'subscriptionPayments', ['method', 'reference', 'proofUrl', 'proofImage', 'status', 'claimedAt']), true);
 for (const field of ['amountRs', 'planKey', 'periodStart', 'periodEnd', 'decidedBy', 'decidedAt', 'reason', 'seller']) assert.equal(can('seller', 'update', 'subscriptionPayments', [field]), false, field);
 });
 
@@ -550,7 +550,7 @@ test('Sprint 6 payments: an admin reads everything and updates the status fields
 assert.equal(can('admin', 'read', 'subscriptionPayments'), true);
 assert.equal(can('admin', 'read', 'subscriptionPayments', ['decidedBy', 'revision', 'seller']), true);
 assert.equal(can('admin', 'update', 'subscriptionPayments', ['status', 'decidedBy', 'decidedAt', 'reason', 'periodStart', 'periodEnd']), true);
-for (const field of ['amountRs', 'planKey', 'seller', 'method', 'reference', 'revision']) assert.equal(can('admin', 'update', 'subscriptionPayments', [field]), false, field);
+for (const field of ['amountRs', 'planKey', 'seller', 'method', 'reference', 'proofImage', 'revision']) assert.equal(can('admin', 'update', 'subscriptionPayments', [field]), false, field);
 assert.equal(can('admin', 'create', 'subscriptionPayments', ['planKey']), false);
 });
 
