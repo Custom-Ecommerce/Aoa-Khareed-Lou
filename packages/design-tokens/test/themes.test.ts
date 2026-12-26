@@ -3,7 +3,7 @@ import { test } from 'node:test';
 // @ts-expect-error plain .mjs files without types
 import { THEME_IDS as FILE_IDS, REQUIRED_COLOR_TOKENS, REQUIRED_OTHER_TOKENS, loadTheme, parseBlocks } from '../scripts/load-themes.mjs';
 // @ts-expect-error plain .mjs files without types
-import { runChecks } from '../scripts/checks.mjs';
+import { FIELD_FILL, FIELD_HOVER, runChecks } from '../scripts/checks.mjs';
 // @ts-expect-error plain .mjs files without types
 import { generatedFiles } from '../scripts/build.mjs';
 import fs from 'node:fs';
@@ -158,6 +158,18 @@ test('no yellow brand colour: no accent token of any accent has a yellow hue (ok
         const hue = Number(m[3]);
         assert.ok(!(chroma >= 0.1 && hue >= 70 && hue <= 115), `${id} ${mode} --${name} is yellow: ${tokens[name]}`);
       }
+    }
+  }
+});
+
+test('BUG-S16-095: the form fields of both apps use the dark fill the contrast check measures', () => {
+  const fields = { 'seller/frontend': ['input', 'textarea', 'select', 'input-group', 'command'], 'admin/frontend': ['input', 'textarea', 'select'] };
+  for (const [app, names] of Object.entries(fields)) {
+    for (const name of names) {
+      const source = fs.readFileSync(new URL(`../../../apps/${app}/components/ui/${name}.tsx`, import.meta.url), 'utf8');
+      const uses = [...source.matchAll(/dark:(hover:)?bg-input\/(\d+)/g)];
+      assert.ok(uses.length > 0, `${app} ${name}`);
+      for (const [, hover, percent] of uses) assert.equal(Number(percent), hover ? FIELD_HOVER : FIELD_FILL, `${app} ${name}`);
     }
   }
 });
