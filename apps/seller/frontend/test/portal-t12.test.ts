@@ -30,6 +30,7 @@ test("BUG-S16-098: no table column has an empty header", () => {
 
 test("BUG-S16-099: the print page and the receipt page have a main heading that is not printed", () => {
   assert.match(source(STORE + "orders/print/page.tsx"), /<h1 className="ps-no-print sr-only">/);
+  assert.match(source(STORE + "orders/print/page.tsx"), /<ErrorState headingLevel=\{2\}/, "the message right under the h1 is an h2");
   assert.match(source(STORE + "pos/receipts/[saleId]/page.tsx"), /<h1 className="pr-no-print sr-only">/);
 });
 
@@ -45,4 +46,15 @@ test("BUG-S16-102: the desktop side menu is a navigation landmark, and the store
   const switcher = source("components/dashboard/StoreSwitcher.tsx");
   assert.match(switcher, /aria-label=\{`Switch store, now in \$\{activeStore\.name\} \$\{storeLine\}`\}/);
   assert.match(switcher, /\{storeLine\}\n/);
+});
+
+test("BUG-S16-113: the notifications panel is a dialog, so it has a name", () => {
+  assert.match(source("components/dashboard/AlertBell.tsx"), /<PopoverContent aria-label="Notifications"/);
+});
+
+test("BUG-S16-114: the small controls inside open panels are 44px on a phone", () => {
+  for (const file of ["dialog", "sheet"]) assert.match(source("components/ui/" + file + ".tsx"), /className="absolute top-\d right-\d after:absolute after:-inset-2\.5"/, file + ": the 28px close button takes touches 10px around it");
+  assert.match(source("components/dashboard/AlertBell.tsx"), /className="min-h-11 md:min-h-9" onClick=\{markAllRead\}/);
+  // The select sets its own height by data-size, which wins over a plain h-11.
+  assert.match(source("app/(dashboard)/s/[storeId]/discounts/page.tsx"), /<SelectTrigger \{\.\.\.aria\} className="min-h-11 w-full md:min-h-9"/);
 });

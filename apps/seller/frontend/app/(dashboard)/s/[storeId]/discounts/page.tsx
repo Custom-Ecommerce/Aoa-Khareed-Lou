@@ -299,7 +299,7 @@ export default function DashboardDiscountsPage() {
                 <FormField id="type" label="Type" hint={form.type === "percentage" ? "Takes a share off the order." : "Takes a fixed number of rupees off the order."}>
                   {(aria) => (
                     <Select value={form.type} onValueChange={(v) => { if (v) setForm((f) => ({ ...f, type: v })); }}>
-                      <SelectTrigger {...aria} className="h-11 w-full md:h-9">
+                      <SelectTrigger {...aria} className="min-h-11 w-full md:min-h-9">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

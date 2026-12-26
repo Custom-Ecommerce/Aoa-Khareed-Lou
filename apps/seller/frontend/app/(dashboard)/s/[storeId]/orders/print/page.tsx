@@ -244,7 +244,7 @@ function PrintContent() {
 
       {state.kind === "error" ? (
         <div className="ps-no-print">
-          <ErrorState message={ids === "" ? "No orders were chosen to print." : "Could not load these orders."} onRetry={ids === "" ? undefined : load} />
+          <ErrorState headingLevel={2} message={ids === "" ? "No orders were chosen to print." : "Could not load these orders."} onRetry={ids === "" ? undefined : load} />
         </div>
       ) : null}
 

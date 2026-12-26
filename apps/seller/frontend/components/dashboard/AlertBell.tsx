@@ -138,10 +138,10 @@ export function AlertBell() {
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="end" side="bottom" sideOffset={6} className="w-[min(20rem,calc(100vw-2rem))] gap-0 p-0">
+      <PopoverContent aria-label="Notifications" align="end" side="bottom" sideOffset={6} className="w-[min(20rem,calc(100vw-2rem))] gap-0 p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
           <p className="text-sm font-semibold">Notifications</p>
-          <Button variant="ghost" size="sm" className="min-h-9" onClick={markAllRead} disabled={markingAll || unread === 0}>
+          <Button variant="ghost" size="sm" className="min-h-11 md:min-h-9" onClick={markAllRead} disabled={markingAll || unread === 0}>
             {markingAll ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CheckCheck className="size-4" aria-hidden="true" />}
             Mark all read
           </Button>
