@@ -30,7 +30,7 @@ function Count({ value }: { value: number }) {
 function Logo({ store }: { store: StoreVM }) {
   const { showWordmark } = useMilli();
   return (
-    <Link href="/" className="inline-flex min-h-11 max-w-44 items-center md:max-w-56">
+    <Link href="/" className="inline-flex min-h-11 min-w-11 max-w-44 items-center md:max-w-56">
       {store.logoUrl ? (
         <img src={pictureAt(store.logoUrl, 400)} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
       ) : showWordmark ? (

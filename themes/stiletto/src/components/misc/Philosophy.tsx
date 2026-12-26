@@ -43,7 +43,7 @@ export function Philosophy({ heading, title, titleText, buttonText, buttonLink }
           >
             <Button
               asChild
-              className="relative overflow-hidden group bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-(--ink-solid) rounded-lg md:rounded-xl px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold w-fit hover:bg-[var(--surface-elevated)]"
+              className="relative overflow-hidden group min-h-11 bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-(--ink-solid) rounded-lg md:rounded-xl px-5 py-5 md:px-8 md:py-7 text-[11px] md:text-[13px] uppercase tracking-[0.08em] md:tracking-[0.1em] font-bold w-fit hover:bg-[var(--surface-elevated)]"
             >
               <Link href={buttonLink}>
                 <span className="absolute inset-0 w-[150%] left-[-25%] bg-[var(--hero-cta-sweep)] translate-x-[-100%] -skew-x-12 group-hover:translate-x-0 transition-transform duration-500 ease-out z-0" />

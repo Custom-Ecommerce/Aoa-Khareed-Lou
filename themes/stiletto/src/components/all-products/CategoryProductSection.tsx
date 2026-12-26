@@ -31,7 +31,7 @@ export function CategoryProductSection({
         <div>
           <Link
             href={category.href || paths.collection(category.handle)}
-            className="inline-flex items-center gap-2 font-sans text-[12px] uppercase tracking-[0.15em] font-medium text-[var(--featured-text)] border-b border-[var(--featured-text)] pb-4 hover:opacity-60 transition-opacity"
+            className="inline-flex items-center gap-2 font-sans text-[12px] uppercase tracking-[0.15em] font-medium text-[var(--featured-text)] border-b border-[var(--featured-text)] -mt-2.5 pt-2.5 pb-4 hover:opacity-60 transition-opacity"
           >
             View Collection &rarr;
           </Link>

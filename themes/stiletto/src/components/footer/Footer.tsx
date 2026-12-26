@@ -78,7 +78,7 @@ export function Footer({ config }: FooterProps) {
               <ul data-section="store-links" aria-label="Store pages" className="flex flex-wrap gap-x-6 gap-y-1 font-sans text-[13px] [overflow-wrap:anywhere]">
                 {config.storeLinks.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="inline-flex min-h-11 items-center opacity-90 hover:opacity-100 hover:underline">{link.label}</Link>
+                    <Link href={link.href} className="inline-flex min-h-11 min-w-11 items-center opacity-90 hover:opacity-100 hover:underline">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -91,7 +91,7 @@ export function Footer({ config }: FooterProps) {
                 { label: footerDictionary.track, href: paths.track() },
               ].map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity flex min-h-11 items-center">
+                  <Link href={link.href} className="font-sans text-[12px] tracking-widest uppercase opacity-80 hover:opacity-100 transition-opacity flex min-h-11 min-w-11 items-center">
                     {link.label}
                   </Link>
                 </li>

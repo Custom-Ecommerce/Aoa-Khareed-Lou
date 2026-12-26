@@ -33,7 +33,7 @@ function Count({ value }: { value: number }) {
 function Logo({ store }: { store: StoreVM }) {
   const { showWordmark } = useRang();
   return (
-    <Link href="/" className="inline-flex min-h-11 max-w-44 items-center justify-center md:max-w-60">
+    <Link href="/" className="inline-flex min-h-11 min-w-11 max-w-44 items-center justify-center md:max-w-60">
       {store.logoUrl ? (
         <img src={pictureAt(store.logoUrl, 400)} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
       ) : showWordmark ? (
@@ -267,7 +267,7 @@ export function UtilityRow({ store, pages }: { store: StoreVM; pages: NavLinkVM[
   const social = store.social && (store.social.facebook || store.social.instagram || store.social.tiktok || store.social.whatsapp);
   if (pages.length === 0 && !social && !contact?.whatsapp) return null;
   return (
-    <div data-rang-utility className="hidden border-b border-border bg-background lg:block">
+    <div data-rang-utility role="region" aria-label="Help and contact" className="hidden border-b border-border bg-background lg:block">
       <div className="r-wrap flex h-8 items-center justify-between gap-6">
         <ul className="flex min-w-0 items-center gap-5">
           {pages.slice(0, 4).map((page) => (

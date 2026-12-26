@@ -14,7 +14,7 @@ function Message({ text, linkToProducts }: { text: string; linkToProducts?: bool
     <div className="py-16 text-center">
       <p className="font-sans text-[14px] text-[var(--featured-card-muted)]">{text}</p>
       {linkToProducts ? (
-        <Link href={paths.catalog} className="mt-3 inline-block font-sans text-[13px] underline underline-offset-4 text-[var(--featured-text)]">
+        <Link href={paths.catalog} className="mt-1 inline-flex min-h-11 items-center font-sans text-[13px] underline underline-offset-4 text-[var(--featured-text)]">
           Browse products
         </Link>
       ) : null}
