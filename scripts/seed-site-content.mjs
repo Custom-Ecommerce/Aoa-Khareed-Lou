@@ -22,7 +22,7 @@ import { buildSeedSections } from '../packages/contracts/src/site-content-seed.t
 import { parseSiteContent, publishIssues } from '../packages/contracts/src/site-content.ts';
 import { listGalleryThemes } from '../packages/platform-kit/src/themes/manifest.ts';
 import { targetDecision } from './lib/ensure-indexes-plan.mjs';
-import { runSeed } from './lib/site-content-seed-run.mjs';
+import { madeLines, runSeed } from './lib/site-content-seed-run.mjs';
 
 const SiteContent = mongoose.model('SiteContent');
 const SiteContentVersion = mongoose.model('SiteContentVersion');
@@ -95,8 +95,7 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    for (const key of result.plan.create) console.log('  ' + (apply ? 'created ' : 'would create ') + key);
-    for (const key of result.plan.fill) console.log('  ' + (apply ? 'completed ' : 'would complete ') + key + ' (an empty section)');
+    for (const line of madeLines(result, apply)) console.log('  ' + line);
     for (const entry of result.skipped) console.log('  left alone ' + entry.key + ': ' + entry.reason);
     for (const entry of result.failed) console.error('  FAILED ' + entry.key + ': ' + entry.reason);
     console.log('  sections: ' + result.plan.create.length + ' to create, ' + result.plan.fill.length + ' to complete, ' + result.skipped.length + ' left alone' + (apply ? ', ' + result.written.length + ' written, ' + result.failed.length + ' failed' : ''));
