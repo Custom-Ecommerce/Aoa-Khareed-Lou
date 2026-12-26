@@ -66,7 +66,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
                     {link.image && (
                       <Image
                         src={link.image}
-                        alt={link.label}
+                        alt=""
                         fill
                         sizes="60px"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
