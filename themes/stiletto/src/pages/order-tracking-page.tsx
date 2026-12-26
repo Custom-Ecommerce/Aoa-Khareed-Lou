@@ -146,7 +146,7 @@ function TrackOrderContent({ initialOrderId }: { initialOrderId: string }) {
                   <PackageSearch className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-(--st-gray-800)">No Order Selected</h3>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-(--st-gray-800)">No Order Selected</h2>
                   <p className="text-xs text-(--st-gray-500) max-w-sm mx-auto leading-relaxed">
                     Enter your order reference and phone number to see where your parcel is.
                   </p>

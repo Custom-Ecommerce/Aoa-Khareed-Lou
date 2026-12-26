@@ -116,7 +116,7 @@ export function Footer({ store, footer }: { store: StoreVM; footer: FooterVM }) 
   return (
     <footer data-block="4" className="r-block-4">
       <div className="r-wrap flex flex-col gap-8 py-10 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14 lg:py-16">
-        <Accordion idBase="footer" items={columns} className="border-current/20 md:hidden [&>*]:border-current/20 [&_button>svg]:text-current [&_h3]:font-sans [&_[data-state]>div]:text-current" />
+        <Accordion idBase="footer" headingLevel={2} items={columns} className="border-current/20 md:hidden [&>*]:border-current/20 [&_button>svg]:text-current [&_h3]:font-sans [&_[data-state]>div]:text-current" />
         <div className={cn("hidden gap-6 md:grid", columns.length === 3 ? "grid-cols-[1fr_1fr_1.3fr]" : "grid-cols-2")}>
           {columns.map((column) => (
             <div key={column.id} className="min-w-0">

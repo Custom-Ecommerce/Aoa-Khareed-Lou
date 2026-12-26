@@ -667,9 +667,9 @@ export function CheckoutSection({
 
                           <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
                             <div>
-                              <h4 className="text-xs font-medium text-[var(--text-inverse)] truncate">
+                              <h3 className="text-xs font-medium text-[var(--text-inverse)] truncate">
                                 {item.title}
-                              </h4>
+                              </h3>
                               <p className="text-[11px] text-(--text-inverse)/50 mt-0.5">
                                 Qty: {item.quantity} {item.variantTitle ? `| ${item.variantTitle}` : item.size ? `| Size: ${item.size}` : ""}
                               </p>

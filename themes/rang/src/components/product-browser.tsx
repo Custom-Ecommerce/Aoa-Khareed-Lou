@@ -161,6 +161,7 @@ export function ProductBrowser({ products, hideCategories = false }: { products:
         </ul>
       ) : null}
 
+      <h2 className="sr-only">Products</h2>
       <div className="pt-5 md:pt-6">
         {results.length === 0 ? (
           <Notice icon={SearchX} title="No products match" action={<Button variant="outline" onClick={() => change(NO_FILTERS)}>Clear filters</Button>}>

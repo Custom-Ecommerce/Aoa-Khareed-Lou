@@ -11,6 +11,7 @@ export function CheckoutPage(_props: CheckoutPageProps) {
   return (
     <div className="min-h-screen bg-[var(--nav-mobile-bg)]">
       <main className="relative">
+        <h1 className="sr-only">Checkout</h1>
         <CheckoutSection logoSrc={content.navConfig.menuLogo} />
       </main>
     </div>
