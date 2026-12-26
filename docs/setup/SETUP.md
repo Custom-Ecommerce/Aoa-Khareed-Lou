@@ -352,6 +352,11 @@ It writes `adminLevel: owner`.
 - **Settings** ([Platform settings](#platform-settings-admin-console-settings-no-environment-variable)): `paymentInstructions`, `supportEmail`, `supportPhone`, `graceDays`, `codCommissionPercent`, the platform name.
 - **Subscriptions**: check the Free and Growth plans (prices, limits, the "All themes" line).
 - **Site content**: the legal texts, logo, support details (CO-210, CO-211).
+  Drafts of the four legal texts are in `docs/legal/`. They are not legal advice: a lawyer reviews them and the owner approves them first. A one-off script can put them
+  into Site content as **unpublished** drafts (it never publishes, and leaves any section alone that already holds something); dry run first, then with `--apply`:
+  `pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/site-content/import-legal-drafts.mjs` (reads `SELLER_MONGODB_URI`; `--i-know-this-is-real` for the
+  live database). Before publishing, fill in every [PLACEHOLDER], delete the first line ("DRAFT written by ..."), and set the effective date and the version.
+- **Theme pictures** on /themes: each theme has a shipped picture (`apps/storefront/public/themes/`); one uploaded in Site content, Themes showcase, replaces it.
 
 ## Step 6. Domains, STOREFRONT_URL and REVALIDATE_SECRET
 
