@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FLOW_COPY, FLOW_ENDPOINTS, flowBody, flowProblems, readFlowAnswer, type FlowProblems, type PasswordFlow } from "@/lib/password-flow";
+import { FLOW_COPY, FLOW_ENDPOINTS, flowBody, flowProblems, readFlowAnswer, type FlowForm, type FlowProblems, type PasswordFlow } from "@/lib/password-flow";
 
 /** One form for the three public flows (CO-77, S6-B6): forgot, reset and accept-invite. The token comes from the link, never from a field. */
 export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; token?: string | null }) {
@@ -56,19 +56,7 @@ export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; t
               {problems.email ? <p role="alert" className="text-sm text-destructive">{problems.email}</p> : null}
             </div>
           ) : (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="flow-password">New password</Label>
-                <Input id="flow-password" type="password" autoComplete="new-password" className="min-h-11" value={form.password} aria-invalid={problems.password !== undefined} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
-                {problems.password ? <p role="alert" className="text-sm text-destructive">{problems.password}</p> : null}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="flow-confirm">Repeat the password</Label>
-                <Input id="flow-confirm" type="password" autoComplete="new-password" className="min-h-11" value={form.confirm} aria-invalid={problems.confirm !== undefined} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} />
-                {problems.confirm ? <p role="alert" className="text-sm text-destructive">{problems.confirm}</p> : null}
-              </div>
-              {problems.token ? <p role="alert" className="text-sm text-destructive">{problems.token}</p> : null}
-            </>
+            <FlowPasswordFields form={form} problems={problems} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
           )}
           {result && !result.ok ? <p role="alert" className="text-sm text-destructive">{result.message}</p> : null}
           <Button type="submit" className="min-h-11" disabled={pending}>
@@ -81,5 +69,24 @@ export function PasswordFlowForm({ flow, token = null }: { flow: PasswordFlow; t
         </form>
       )}
     </div>
+  );
+}
+
+/** The two fields of the reset and the invitation page, each with its own message under it. */
+export function FlowPasswordFields({ form, problems, onChange }: { form: FlowForm; problems: FlowProblems; onChange: (patch: Partial<FlowForm>) => void }) {
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="flow-password">New password</Label>
+        <Input id="flow-password" type="password" autoComplete="new-password" className="min-h-11" value={form.password} aria-invalid={problems.password !== undefined} onChange={(e) => onChange({ password: e.target.value })} />
+        {problems.password ? <p role="alert" className="text-sm text-destructive">{problems.password}</p> : null}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="flow-confirm">Repeat the password</Label>
+        <Input id="flow-confirm" type="password" autoComplete="new-password" className="min-h-11" value={form.confirm} aria-invalid={problems.confirm !== undefined} onChange={(e) => onChange({ confirm: e.target.value })} />
+        {problems.confirm ? <p role="alert" className="text-sm text-destructive">{problems.confirm}</p> : null}
+      </div>
+      {problems.token ? <p role="alert" className="text-sm text-destructive">{problems.token}</p> : null}
+    </>
   );
 }

@@ -63,6 +63,7 @@ export * from './storefront';
 export * from './notifications';
 // Sprint 4 EP-08: seller account and auth.
 export * from './account';
+export * from './password-rules';
 // Sprint 4 EP-04: store settings, delivery, payments, payout, readiness and go-live.
 export * from './store-settings';
 export * from './theme-config';

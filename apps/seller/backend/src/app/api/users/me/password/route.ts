@@ -3,8 +3,8 @@ import type { NextRequest } from 'next/server';
 import { auditAccount, bumpTokenVersion, NO_STORE, readAccountBody, sellerAccountDeps, verifyCurrentPassword } from '@/lib/account-support';
 import { requireDatabase } from '@/lib/accounts';
 import { authenticate } from '@/lib/auth';
-import { passwordChangeRequestSchema } from '@/lib/contracts';
-import { handleRouteError } from '@/lib/http';
+import { ACCOUNT_CODES, PASSWORD_WEAKNESS_TEXT, passwordChangeRequestSchema, passwordWeakness } from '@/lib/contracts';
+import { HttpError, handleRouteError } from '@/lib/http';
 import { runAfterResponse } from '@/lib/notifications';
 import { assertCan, hashPassword, sendPasswordChanged } from '@/lib/services';
 
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     await requireDatabase();
 
     const account = await verifyCurrentPassword(ctx, body.currentPassword);
+    if (passwordWeakness(body.newPassword, account.email) !== null) throw new HttpError(400, PASSWORD_WEAKNESS_TEXT.email, ACCOUNT_CODES.BODY_INVALID, 'newPassword');
     const passwordHash = await hashPassword(body.newPassword);
     const { token } = await bumpTokenVersion(ctx, { passwordHash, loginAttempts: 0, lockUntil: null });
 

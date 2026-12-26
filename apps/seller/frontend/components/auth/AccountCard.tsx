@@ -20,7 +20,7 @@ export function AccountCard({ title, intro, children }: { title: string; intro?:
   );
 }
 
-export function FormAlert({ tone, children }: { tone: "error" | "success" | "info"; children: ReactNode }) {
+export function FormAlert({ tone, id, children }: { tone: "error" | "success" | "info"; id?: string; children: ReactNode }) {
   const style =
     tone === "error"
       ? "border-destructive/30 bg-destructive/10 text-destructive"
@@ -28,7 +28,7 @@ export function FormAlert({ tone, children }: { tone: "error" | "success" | "inf
         ? "border-success/30 bg-success/10 text-success"
         : "border-border bg-muted/50 text-foreground";
   return (
-    <div role={tone === "error" ? "alert" : "status"} aria-live="polite" className={`rounded-xl border px-4 py-3 text-sm ${style}`}>
+    <div id={id} role={tone === "error" ? "alert" : "status"} aria-live="polite" className={`rounded-xl border px-4 py-3 text-sm ${style}`}>
       {children}
     </div>
   );

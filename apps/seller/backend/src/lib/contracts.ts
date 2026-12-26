@@ -143,6 +143,8 @@ export const { labelCodAmount, ORDER_PRINT_MAX_IDS, orderPrintResponseSchema } =
 // Sprint 4 EP-08: seller account and auth.
 export const {
   ACCOUNT_CODES,
+  PASSWORD_WEAKNESS_TEXT,
+  passwordWeakness,
   FORGOT_PASSWORD_MESSAGE,
   forgotPasswordRequestSchema,
   resetPasswordRequestSchema,

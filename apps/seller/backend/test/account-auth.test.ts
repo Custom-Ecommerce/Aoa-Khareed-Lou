@@ -69,12 +69,12 @@ beforeEach(() => {
   const saved = {
     connect: (mongoose as any).connect,
     user: Object.fromEntries(['findById', 'findOne', 'findOneAndUpdate', 'updateOne'].map((m) => [m, UserModel[m]])),
-    token: Object.fromEntries(['findOneAndUpdate', 'updateMany', 'create'].map((m) => [m, TokenModel[m]])),
+    token: Object.fromEntries(['findOne', 'findOneAndUpdate', 'updateMany', 'create'].map((m) => [m, TokenModel[m]])),
     audit: AuditModel.create,
   };
   (mongoose as any).connect = async () => mongoose;
   UserModel.findById = () => chain(() => ({ ...stored }));
-  UserModel.findOne = (filter: any) => chain(() => (filter.email === stored.email ? { ...stored } : null));
+  UserModel.findOne = (filter: any) => chain(() => (filter.email === stored.email || filter._id === stored._id ? { ...stored } : null));
   UserModel.updateOne = async () => ({ matchedCount: 1, modifiedCount: 1 });
   UserModel.findOneAndUpdate = (filter: any, update: any) =>
     chain(() => {
@@ -89,6 +89,8 @@ beforeEach(() => {
       return { ...stored };
     });
   TokenModel.findOneAndUpdate = () => chain(() => null);
+  // The reset reads the link before it uses it (decision 6): the same row as the write finds, unless a test says otherwise.
+  TokenModel.findOne = (filter: any) => TokenModel.findOneAndUpdate(filter);
   TokenModel.updateMany = async () => ({});
   TokenModel.create = async (doc: unknown) => doc;
   AuditModel.create = async (doc: unknown) => {
@@ -209,6 +211,57 @@ test('reset with a valid token stores the new hash and bumps tokenVersion (old s
   assert.notEqual(stored.passwordHash, undefined);
   forgetSessionUser(SELLER);
   assert.equal(await codeOf(authenticate(req('/x', { bearer: await token() }))), 'SESSION_REVOKED');
+});
+
+// ------------------------------------------------------------------------------------------- Sprint 17, decision 6
+
+const WEAK = ['password', 'PassWord', ' 12345678 ', 'Pakistan123'];
+const STRONG = 'mango-Tree-42-lamp';
+const errorOf = async (response: Response) => (await response.json()) as { errors?: Array<{ message: string }>; code?: string; field?: string };
+
+test('decision 6: a reset refuses a common password and the account email on the password field, uses the link up only for a good one', async () => {
+  let used = 0;
+  const row = { user: SELLER, kind: 'password_reset', newEmail: null };
+  TokenModel.findOne = () => chain(() => (used === 0 ? row : null));
+  TokenModel.findOneAndUpdate = () => chain(() => (used++ === 0 ? row : null));
+  stored.email = 'ayesha.khan@example.com';
+  const reset = (password: string) => routes.reset!(req('/api/auth/reset-password', { body: { token: 'c'.repeat(43), password } }));
+  for (const weak of WEAK) {
+    const response = await reset(weak);
+    assert.equal(response.status, 400, weak);
+    assert.equal((await errorOf(response)).field, 'password', weak);
+  }
+  for (const own of ['ayesha.khan@example.com', 'Ayesha.Khan']) {
+    const response = await reset(own);
+    assert.equal(response.status, 400, own);
+    const body = await errorOf(response);
+    assert.deepEqual([body.code, body.field], ['ACCOUNT_BODY_INVALID', 'password']);
+    assert.match(body.errors?.[0]?.message ?? '', /email address/);
+  }
+  assert.deepEqual([used, stored.passwordHash, stored.tokenVersion], [0, baseHash, 0]);
+  assert.equal((await reset(STRONG)).status, 200);
+  assert.deepEqual([used, stored.tokenVersion], [1, 1]);
+});
+
+test('decision 6: a password change refuses a common password and the account email on newPassword, and takes a strong one', async () => {
+  stored.email = 'ayesha.khan@example.com';
+  const bearer = await token();
+  const change = (newPassword: string) => routes.password!(req('/api/users/me/password', { bearer, body: { currentPassword: PASSWORD, newPassword } }));
+  for (const weak of [...WEAK, 'ayesha.khan@example.com', 'AYESHA.KHAN']) {
+    const response = await change(weak);
+    assert.equal(response.status, 400, weak);
+    const body = await errorOf(response);
+    assert.deepEqual([body.code, body.field], ['ACCOUNT_BODY_INVALID', 'newPassword'], weak);
+  }
+  assert.deepEqual([stored.passwordHash, stored.tokenVersion, audits.length], [baseHash, 0, 0]);
+  assert.equal((await change(STRONG)).status, 200);
+  assert.equal(stored.tokenVersion, 1);
+});
+
+test('decision 6: an account that already has a common password still signs in (the rule applies only when a password is set)', async () => {
+  stored.passwordHash = await hashPassword('password');
+  const response = await routes.login!(req('/api/users/login', { body: { email: stored.email, password: 'password' } }));
+  assert.equal(response.status, 200);
 });
 
 // ------------------------------------------------------------------------------------------- verification (US02)

@@ -4,13 +4,10 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { PasswordField } from "@/components/auth/PasswordField";
+import { PasswordFieldWithError } from "@/components/auth/PasswordFieldWithError";
 import { AccountCard, FormAlert, readApiError } from "@/components/auth/AccountCard";
 import { Button } from "@/components/ui/button";
-
-// The shared rule (@markaz/contracts passwordSchema): 8 to 128 characters.
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 128;
+import { NEW_PASSWORD_MAX, newPasswordProblem } from "@/lib/new-password";
 
 type State = { kind: "form" } | { kind: "done" } | { kind: "expired" };
 
@@ -27,8 +24,8 @@ function ResetForm() {
     event.preventDefault();
     setError(null);
     const errors: { password?: string; confirm?: string } = {};
-    if (password.length < PASSWORD_MIN) errors.password = `Use at least ${PASSWORD_MIN} characters.`;
-    else if (password.length > PASSWORD_MAX) errors.password = `Use at most ${PASSWORD_MAX} characters.`;
+    const problem = newPasswordProblem(password);
+    if (problem !== null) errors.password = problem;
     if (confirm !== password) errors.confirm = "The two passwords are not the same.";
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -44,10 +41,10 @@ function ResetForm() {
         setState({ kind: "done" });
         return;
       }
-      const problem = await readApiError(res);
-      if (problem.code === "TOKEN_INVALID") setState({ kind: "expired" });
-      else if (problem.field === "password") setFieldErrors({ password: problem.message });
-      else setError(problem.message);
+      const refused = await readApiError(res);
+      if (refused.code === "TOKEN_INVALID") setState({ kind: "expired" });
+      else if (refused.field === "password") setFieldErrors({ password: refused.message });
+      else setError(refused.message);
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -78,25 +75,8 @@ function ResetForm() {
   return (
     <AccountCard title="Choose a new password" intro="At least 8 characters. You will be signed out on every other device.">
       <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-        {(["password", "confirm"] as const).map((name) => (
-          <div key={name} className="grid gap-1.5">
-            <PasswordField
-              id={name}
-              label={name === "password" ? "New password" : "Repeat the new password"}
-              autoComplete="new-password"
-              value={name === "password" ? password : confirm}
-              onChange={(value) => (name === "password" ? setPassword(value) : setConfirm(value))}
-              maxLength={PASSWORD_MAX}
-              invalid={fieldErrors[name] !== undefined}
-              describedBy={fieldErrors[name] ? name + "-error" : undefined}
-            />
-            {fieldErrors[name] ? (
-              <p id={name + "-error"} className="text-sm text-destructive">
-                {fieldErrors[name]}
-              </p>
-            ) : null}
-          </div>
-        ))}
+        <PasswordFieldWithError id="password" label="New password" autoComplete="new-password" value={password} onChange={setPassword} maxLength={NEW_PASSWORD_MAX} error={fieldErrors.password} />
+        <PasswordFieldWithError id="confirm" label="Repeat the new password" autoComplete="new-password" value={confirm} onChange={setConfirm} maxLength={NEW_PASSWORD_MAX} error={fieldErrors.confirm} />
         {error ? <FormAlert tone="error">{error}</FormAlert> : null}
         <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}

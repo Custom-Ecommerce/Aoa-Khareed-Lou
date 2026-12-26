@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { PASSWORD_WEAKNESS_TEXT, passwordWeakness } from './password-rules';
 
 /**
  * Sprint 6 EP-20 (S6-B6, D-118): admin users and levels. Strict objects, one named field per problem. The levels are the ones of
@@ -28,7 +29,7 @@ export const inviteAdminRequestSchema = z
   .strict();
 
 export const acceptInviteRequestSchema = z
-  .object({ token: z.string({ error: 'The link is not complete.' }).min(16).max(200), password: z.string({ error: 'Choose a password.' }).min(8, 'The password must be at least 8 characters.').max(200) })
+  .object({ token: z.string({ error: 'The link is not complete.' }).min(16).max(200), password: z.string({ error: 'Choose a password.' }).min(8, 'The password must be at least 8 characters.').max(200).refine((v) => passwordWeakness(v) !== 'common', PASSWORD_WEAKNESS_TEXT.common) })
   .strict();
 
 export const changeLevelRequestSchema = z.object({ adminLevel: adminLevelSchema, reason }).strict();

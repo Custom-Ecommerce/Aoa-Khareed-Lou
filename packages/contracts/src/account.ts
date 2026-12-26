@@ -1,22 +1,26 @@
 import { z } from 'zod';
 import { normalizePhoneE164 } from './checkout';
+import { PASSWORD_WEAKNESS_ISSUE, passwordWeakness } from './password-rules';
 
 /*
  * Sprint 4 EP-08 (D-093): the seller account and auth requests, and the codes the routes answer with.
  */
 
-/** The one password rule: signup, reset, change and create-admin all use it. Signup already asked for 8; 128 bounds bcrypt work. */
+/** The one password rule: signup, reset, change and create-admin all use it. Signup already asked for 8; 128 bounds bcrypt work.
+ *  Sprint 17 (decision 6): the most common passwords are refused too (password-rules.ts). */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 export const passwordSchema = z
   .string({ error: 'password is required' })
   .min(PASSWORD_MIN_LENGTH, 'password must be at least 8 characters')
-  .max(PASSWORD_MAX_LENGTH, 'password must be at most 128 characters');
+  .max(PASSWORD_MAX_LENGTH, 'password must be at most 128 characters')
+  .refine((value) => passwordWeakness(value) !== 'common', PASSWORD_WEAKNESS_ISSUE.common);
 
-/** The same rule as a plain check, for scripts and forms: null when fine, else the message. */
-export function passwordProblem(value: unknown): string | null {
+/** The same rule as a plain check, for scripts and forms: null when fine, else the message. With the account's email it also refuses that address as the password. */
+export function passwordProblem(value: unknown, email?: string | null): string | null {
   const result = passwordSchema.safeParse(value);
-  return result.success ? null : (result.error.issues[0]?.message ?? 'password is not valid');
+  if (!result.success) return result.error.issues[0]?.message ?? 'password is not valid';
+  return passwordWeakness(result.data, email) === null ? null : PASSWORD_WEAKNESS_ISSUE.email;
 }
 
 export const ACCOUNT_EMAIL_MAX = 254;

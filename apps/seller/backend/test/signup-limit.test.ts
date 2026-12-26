@@ -84,3 +84,17 @@ test('a body that is refused counts nothing, and the route stays public in the c
   assert.equal((await join('ali@example.com')).status, 201);
   assert.equal(ROUTE_CAPABILITIES['signup POST'], 'public');
 });
+
+test('decision 6: sign-up (also the one of an invited team member) refuses a common password and the own email on the password field, creates nothing, and takes a strong one', async () => {
+  const post = (email: string, password: string) =>
+    signup(new Request('http://seller.test/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ali', email, password }) }));
+  const email = 'bilal.ahmed@example.com';
+  for (const weak of ['password', 'PASSWORD', ' qwerty123 ', 'Lahore123', 'bilal.ahmed@example.com', 'Bilal.Ahmed']) {
+    const response = await post(email, weak);
+    assert.equal(response.status, 422, weak);
+    const body = (await response.json()) as { issues: Array<{ path: string; message: string }> };
+    assert.deepEqual(body.issues.map((issue) => issue.path), ['password'], weak);
+  }
+  assert.equal(created.length, 0);
+  assert.equal((await post(email, 'mango-Tree-42-lamp')).status, 201);
+});

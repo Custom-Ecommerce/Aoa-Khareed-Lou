@@ -25,6 +25,9 @@ const RAW_TOKEN_BYTES = 32;
 /** base64url of 32 bytes, without padding. */
 const RAW_TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
+interface SelectQuery<T> {
+  select(fields: string): { lean(): PromiseLike<T> };
+}
 interface LeanQuery<T> {
   lean(): PromiseLike<T>;
 }
@@ -33,6 +36,7 @@ interface LeanQuery<T> {
 export interface AuthTokenModelPort {
   create(doc: Record<string, unknown>): PromiseLike<unknown>;
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): PromiseLike<unknown>;
+  findOne(filter: Record<string, unknown>): SelectQuery<unknown>;
   findOneAndUpdate(filter: Record<string, unknown>, update: Record<string, unknown>, options: { new: boolean }): LeanQuery<unknown>;
 }
 
@@ -81,6 +85,19 @@ export async function createAuthToken(model: AuthTokenModelPort, input: CreateAu
     ...(input.kind === 'email_change' && input.newEmail ? { newEmail: input.newEmail } : {}),
   });
   return { raw, expiresAt };
+}
+
+/**
+ * Whose token this is, WITHOUT using it: a password that is refused must not cost the person their link. Only consumeAuthToken gives access to anything.
+ * Null for the same cases as consumeAuthToken.
+ */
+export async function authTokenOwner(model: AuthTokenModelPort, raw: unknown, kinds: readonly AuthTokenKind[], now: Date = new Date()): Promise<string | null> {
+  if (!isRawTokenShape(raw) || kinds.length === 0) return null;
+  const row = (await model
+    .findOne({ tokenHash: hashAuthToken(raw), kind: { $in: [...kinds] }, usedAt: null, expiresAt: { $gt: now } })
+    .select('user')
+    .lean()) as { user?: unknown } | null;
+  return row === null || row.user === undefined || row.user === null ? null : String(row.user);
 }
 
 /**

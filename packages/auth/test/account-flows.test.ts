@@ -63,6 +63,7 @@ function setup(users: Row[]) {
     users: u.model,
     tokens: t.model,
     hashPassword: async (plain) => 'hash:' + plain,
+    passwordIsEmail: (plain, email) => [email.toLowerCase(), email.toLowerCase().split('@')[0]].includes(plain.trim().toLowerCase()),
     sendEmail: (email) => void sent.push(email),
     link: (path) => 'https://seller.example.com' + path,
     forgetSession: (id) => void forgotten.push(id),
@@ -105,6 +106,21 @@ test('reset sets the new hash, bumps tokenVersion, clears the cache entry and se
   assert.deepEqual(await resetPassword(s.deps, raw, 'again-password'), { ok: false, code: 'TOKEN_INVALID' });
   assert.deepEqual(await resetPassword(s.deps, 'not-a-token', 'again-password'), { ok: false, code: 'TOKEN_INVALID' });
   assert.equal(s.users[0]!.passwordHash, 'hash:new-password-1');
+});
+
+test('decision 6: a reset refuses the account email and the part before the @, changes nothing, and the link still works for a better password', async () => {
+  const s = setup([{ ...seller, email: 'ayesha.khan@example.com' }]);
+  await requestPasswordReset(s.deps, 'ayesha.khan@example.com');
+  const raw = s.tokenOf(s.sent[0]!);
+  for (const weak of ['ayesha.khan@example.com', 'Ayesha.Khan@Example.com', ' AYESHA.KHAN ']) {
+    assert.deepEqual(await resetPassword(s.deps, raw, weak), { ok: false, code: 'PASSWORD_IS_EMAIL' }, weak);
+  }
+  assert.equal(s.users[0]!.passwordHash, 'old');
+  assert.equal(s.users[0]!.tokenVersion, 2);
+  assert.equal(s.tokens[0]!.usedAt, null, 'the link is not used up by a refused password');
+  assert.equal(s.sent.length, 1);
+  assert.deepEqual(await resetPassword(s.deps, 'A'.repeat(43), 'ayesha.khan'), { ok: false, code: 'TOKEN_INVALID' }, 'an unknown link says nothing about any account');
+  assert.deepEqual(await resetPassword(s.deps, raw, 'mango-Tree-42-lamp'), { ok: true, userId: SELLER });
 });
 
 test('email verification sets emailVerifiedAt once; an already verified account is fine', async () => {

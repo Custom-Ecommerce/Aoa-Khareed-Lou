@@ -4,6 +4,8 @@
  * The limits are the one password rule of @markaz/contracts (account.ts); test/signup-form.test.ts keeps them equal.
  */
 
+import { PASSWORD_WEAKNESS_TEXT, passwordWeaknessText } from "@markaz/contracts/password-rules";
+
 export const SIGNUP_PASSWORD_MIN = 8;
 export const SIGNUP_PASSWORD_MAX = 128;
 const SIGNUP_NAME_MAX = 120;
@@ -27,7 +29,8 @@ export function signupFormProblem(values: { name: string; email: string; passwor
   if (!EMAIL_SHAPE.test(values.email.trim())) return SIGNUP_MESSAGES.email;
   if (values.password.length < SIGNUP_PASSWORD_MIN) return SIGNUP_MESSAGES.passwordShort;
   if (values.password.length > SIGNUP_PASSWORD_MAX) return SIGNUP_MESSAGES.passwordLong;
-  return null;
+  // Sprint 17 (decision 6): a common password, or the address typed above.
+  return passwordWeaknessText(values.password, values.email);
 }
 
 /** The message for a refused sign-up: the first field the server named, else the server's own words (a taken email, a limit), else a generic line. */
@@ -39,6 +42,8 @@ export function signupErrorFrom(data: unknown): string {
     const said = typeof first?.message === "string" ? first.message : "";
     if (path === "name") return /most|big/i.test(said) ? SIGNUP_MESSAGES.nameLong : SIGNUP_MESSAGES.name;
     if (path === "email") return SIGNUP_MESSAGES.email;
+    if (path === "password" && /too common/i.test(said)) return PASSWORD_WEAKNESS_TEXT.common;
+    if (path === "password" && /email address/i.test(said)) return PASSWORD_WEAKNESS_TEXT.email;
     if (path === "password") return /most|big/i.test(said) ? SIGNUP_MESSAGES.passwordLong : SIGNUP_MESSAGES.passwordShort;
     return SIGNUP_MESSAGES.fallback;
   }

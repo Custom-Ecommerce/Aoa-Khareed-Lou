@@ -7,7 +7,7 @@ import { readRequestJson } from '@markaz/platform-kit/http-body';
 import type { AccountFlowDeps, AuthRateLimiter, AuthTokenModelPort, AccountUserModelPort, RateCounterStore } from '@markaz/auth';
 import type { AuthContext } from '@/lib/auth';
 import { issueToken, tokenVersionOf } from '@/lib/accounts';
-import { ACCOUNT_CODES } from '@/lib/contracts';
+import { ACCOUNT_CODES, passwordWeakness } from '@/lib/contracts';
 import { HttpError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { databaseReady, enqueueEmail } from '@/lib/notifications';
@@ -103,6 +103,7 @@ export function sellerAccountDeps(): AccountFlowDeps {
     users: User as unknown as AccountUserModelPort,
     tokens: AuthToken as unknown as AuthTokenModelPort,
     hashPassword: (plain) => hashPassword(plain) as Promise<string>,
+    passwordIsEmail: (plain, email) => passwordWeakness(plain, email) === 'email',
     // Only with an open connection (always so in a route); the unit tests stub it, and then nothing is queued.
     sendEmail: (email) => (databaseReady() ? enqueueEmail({ template: email.template, to: email.to, vars: email.vars, dedupeKey: email.dedupeKey }) : undefined),
     link: sellerPortalLink,

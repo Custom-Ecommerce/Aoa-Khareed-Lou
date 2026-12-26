@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { AuditLog, hashPassword, signSession, User } from '@/lib/workspace';
 import { ADMIN_AUDIENCE } from '@/lib/admin-auth';
-import { useMemoryAdminAuthLimits } from '@/lib/admin-account';
+import { passwordProblem, useMemoryAdminAuthLimits } from '@/lib/admin-account';
 import { sellerStatusSteps } from '@/lib/admin-seller-status';
 import { createFirstAdmin, type AdminUserModelPort } from '@/lib/create-admin';
 
@@ -237,4 +237,15 @@ test('create-admin refuses a weak password and a bad email before touching the d
   const bad = await createFirstAdmin(fake.model, { email: 'not-an-email', password: 'a-strong-password' }, deps);
   assert.equal(!bad.ok && bad.reason, 'INVALID_EMAIL');
   assert.equal(fake.created.length, 0);
+});
+
+test('decision 6: create-admin uses the shared rule: a common password and the own email are refused, a strong one is taken', async () => {
+  const fake = fakeAdminUsers(false);
+  const shared = { ...deps, passwordProblem };
+  for (const weak of ['password', 'PASSWORD', 'first.owner@example.com', 'First.Owner']) {
+    const result = await createFirstAdmin(fake.model, { email: 'first.owner@example.com', password: weak }, shared);
+    assert.equal(!result.ok && result.reason, 'INVALID_PASSWORD', weak);
+  }
+  assert.equal(fake.created.length, 0);
+  assert.equal((await createFirstAdmin(fake.model, { email: 'first.owner@example.com', password: 'mango-Tree-42-lamp' }, shared)).ok, true);
 });

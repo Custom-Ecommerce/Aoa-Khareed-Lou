@@ -343,7 +343,7 @@ cd apps/admin/backend && node --env-file=.env --import tsx scripts/create-admin.
 
 It reads `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and `ADMIN_NAME`, optional), and asks for the email and a
 hidden password when they are not set. It refuses when an admin already exists; add `--force` to create another one.
-The password follows the shared rule (8 to 128 characters). Neither the password nor its hash is ever printed.
+The password follows the shared rule (8 to 128 characters, not one of the most common passwords, not the account's own email address; the list is `packages/contracts/src/common-passwords.ts`). Neither the password nor its hash is ever printed.
 It writes `adminLevel: owner`.
 `pnpm --filter @markaz/admin-backend-next create-admin` runs the same script; pass the variables in the environment.
 

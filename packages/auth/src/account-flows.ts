@@ -1,4 +1,4 @@
-import { consumeAuthToken, createAuthToken, type AuthTokenModelPort } from './auth-tokens';
+import { authTokenOwner, consumeAuthToken, createAuthToken, type AuthTokenModelPort } from './auth-tokens';
 
 /*
  * Sprint 4 EP-08 (D-093): password reset, email verification and email change, written once for both backends. Each
@@ -34,6 +34,8 @@ export interface AccountFlowDeps {
   users: AccountUserModelPort;
   tokens: AuthTokenModelPort;
   hashPassword(plain: string): Promise<string>;
+  /** The shared rule of @markaz/contracts (password-rules.ts), which this package does not import: is this password the account's own email address? */
+  passwordIsEmail(plain: string, email: string): boolean;
   /** Queues an email; must never throw (the notification core does not). */
   sendEmail(email: AccountEmail): Promise<unknown> | void;
   /** An absolute link to a page of the app the email is for (e.g. /reset-password?token=...), or null when unset. */
@@ -46,7 +48,7 @@ export interface AccountFlowDeps {
   now?: () => Date;
 }
 
-export type AccountFlowCode = 'TOKEN_INVALID' | 'EMAIL_TAKEN';
+export type AccountFlowCode = 'TOKEN_INVALID' | 'EMAIL_TAKEN' | 'PASSWORD_IS_EMAIL';
 
 export type AccountFlowResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: AccountFlowCode };
 
@@ -86,9 +88,14 @@ export async function requestPasswordReset(deps: AccountFlowDeps, rawEmail: stri
 /**
  * Reset with a token. The token is used once; the new hash is set, the lockout counters are cleared and tokenVersion is
  * bumped, so every existing session of the account stops working. An unknown, used or expired token is TOKEN_INVALID.
+ * Sprint 17 (decision 6): the account's own email address is refused (PASSWORD_IS_EMAIL) before the token is used, so the link still works.
  */
 export async function resetPassword(deps: AccountFlowDeps, rawToken: unknown, newPassword: string): Promise<AccountFlowResult<{ userId: string }>> {
   const now = clock(deps);
+  const ownerId = await authTokenOwner(deps.tokens, rawToken, ['password_reset'], now);
+  if (ownerId === null) return { ok: false, code: 'TOKEN_INVALID' };
+  const owner = (await deps.users.findOne({ _id: ownerId, role: deps.role }).select('email').lean()) as StoredUser | null;
+  if (typeof owner?.email === 'string' && deps.passwordIsEmail(newPassword, owner.email)) return { ok: false, code: 'PASSWORD_IS_EMAIL' };
   const token = await consumeAuthToken(deps.tokens, rawToken, ['password_reset'], now);
   if (!token) return { ok: false, code: 'TOKEN_INVALID' };
   const passwordHash = await deps.hashPassword(newPassword);
