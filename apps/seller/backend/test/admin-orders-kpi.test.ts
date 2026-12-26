@@ -147,8 +147,9 @@ test('the list filters by store, status, date range (to is inclusive) and an anc
   assert.equal(res.status, 200);
   const f = filters[0];
   assert.deepEqual([f.store, f.status], [STORE_A, 'pending']);
-  assert.equal(f.createdAt.$gte.toISOString(), '2026-11-01T00:00:00.000Z');
-  assert.equal(f.createdAt.$lt.toISOString(), '2026-12-01T00:00:00.000Z');
+  // Sprint 17 (decision 20): Pakistan days (was UTC midnight, 2026-11-01T00:00Z and 2026-12-01T00:00Z).
+  assert.equal(f.createdAt.$gte.toISOString(), '2026-10-31T19:00:00.000Z');
+  assert.equal(f.createdAt.$lt.toISOString(), '2026-11-30T19:00:00.000Z');
   assert.equal(f.orderId.$regex, '^ORD\\.\\*');
   assert.equal((await listPOST(signed('/api/internal/orders', { page: 1, limit: 51 }))).status, 422);
   assert.equal((await listPOST(signed('/api/internal/orders', { page: 1, limit: 20, phone: '0300' }))).status, 422, 'no filter by a private field');

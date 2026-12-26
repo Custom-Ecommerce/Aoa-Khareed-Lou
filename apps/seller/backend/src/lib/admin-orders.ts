@@ -1,4 +1,5 @@
 import type { AdminOrderDetail, AdminOrderList, AdminOrderRow } from '@markaz/contracts';
+import { pakistanDayRange } from '@markaz/contracts/pakistan-day';
 import { readOrderTax, TAX_LABEL_MAX, taxLineLabel } from '@/lib/contracts';
 import { HttpError } from '@/lib/http';
 import { Order, Store, assertCan } from '@/lib/services';
@@ -12,7 +13,6 @@ import { escapeRegex } from '@/lib/storefront/product-query';
 
 const LIST_FIELDS = 'store orderId status paymentMethod total city items createdAt updatedAt';
 const DETAIL_FIELDS = LIST_FIELDS + ' subtotal deliveryCharges discountAmount taxAmount taxMode taxRatePercent taxLabel statusHistory paymentStatus confirmationStatus';
-const DAY_MS = 86_400_000;
 
 type Doc = Record<string, any>;
 const iso = (value: unknown): string => new Date((value as string) || 0).toISOString();
@@ -28,15 +28,13 @@ export interface OrderListFilters {
   limit: number;
 }
 
-/** The query. Dates are UTC days; `to` is inclusive. A search is an anchored prefix of the order number (never a scan of other fields). */
+/** The query. Dates are Pakistan days, as on the overview; `to` is inclusive. A search is an anchored prefix of the order number (never a scan of other fields). */
 export function orderFilter(filters: Omit<OrderListFilters, 'page' | 'limit'>): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
   if (filters.store) filter.store = filters.store;
   if (filters.status) filter.status = filters.status;
-  const range: Record<string, Date> = {};
-  if (filters.from) range.$gte = new Date(filters.from + 'T00:00:00.000Z');
-  if (filters.to) range.$lt = new Date(new Date(filters.to + 'T00:00:00.000Z').getTime() + DAY_MS);
-  if (Object.keys(range).length > 0) filter.createdAt = range;
+  const range = pakistanDayRange(filters.from, filters.to);
+  if (range) filter.createdAt = range;
   if (filters.q) filter.orderId = { $regex: '^' + escapeRegex(filters.q), $options: 'i' };
   return filter;
 }

@@ -46,8 +46,9 @@ test('the list: the referrer with name and email, the referred seller masked, ne
   assert.deepEqual([out.docs[0]!.referrer.email, out.docs[0]!.referred, out.docs[0]!.months], ['sana@example.com', 'B*** A.', 1]);
   assert.doesNotMatch(JSON.stringify(out), /bilal\.secret|Bilal Ahmed/);
   assert.equal(filters[0]!.status, 'rewarded');
-  assert.equal(filters[0]!.createdAt.$gte.toISOString(), '2026-11-01T00:00:00.000Z');
-  assert.equal(filters[0]!.createdAt.$lt.toISOString(), '2026-12-01T00:00:00.000Z');
+  // Sprint 17 (decision 20): Pakistan days (was UTC midnight, 2026-11-01T00:00Z and 2026-12-01T00:00Z).
+  assert.equal(filters[0]!.createdAt.$gte.toISOString(), '2026-10-31T19:00:00.000Z');
+  assert.equal(filters[0]!.createdAt.$lt.toISOString(), '2026-11-30T19:00:00.000Z');
 });
 
 test('the export holds rewarded referrals only, by the day of the reward, at most the cap', async () => {

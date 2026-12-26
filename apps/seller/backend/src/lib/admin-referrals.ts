@@ -1,4 +1,5 @@
 import type { AdminReferralExport, AdminReferralExportQuery, AdminReferralList, AdminReferralListQuery, AdminReferralRow } from '@markaz/contracts';
+import { pakistanDayRange } from '@markaz/contracts/pakistan-day';
 import { ADMIN_REFERRAL_EXPORT_CAP } from '@/lib/contracts';
 import { maskName } from '@/lib/referrals';
 import { assertCan, Referral, User } from '@/lib/services';
@@ -16,14 +17,6 @@ const iso = (value: unknown): string | null => {
   const date = value instanceof Date ? value : new Date(String(value));
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
-
-/** UTC days, both included. */
-function dayRange(from: string | undefined, to: string | undefined): Record<string, Date> | null {
-  const range: Record<string, Date> = {};
-  if (from) range.$gte = new Date(from + 'T00:00:00.000Z');
-  if (to) range.$lt = new Date(new Date(to + 'T00:00:00.000Z').getTime() + 86_400_000);
-  return Object.keys(range).length === 0 ? null : range;
-}
 
 async function toRows(rows: Row[]): Promise<AdminReferralRow[]> {
   if (rows.length === 0) return [];
@@ -54,7 +47,7 @@ export async function listAdminReferrals(query: AdminReferralListQuery): Promise
   assertCan('admin', 'read', 'referrals');
   const filter: Record<string, unknown> = {};
   if (query.status) filter.status = query.status;
-  const created = dayRange(query.from, query.to);
+  const created = pakistanDayRange(query.from, query.to);
   if (created) filter.createdAt = created;
   if (query.q) {
     const pattern = { $regex: escapeRegex(query.q), $options: 'i' };
@@ -76,7 +69,7 @@ export async function listAdminReferrals(query: AdminReferralListQuery): Promise
 export async function exportAdminRewards(query: AdminReferralExportQuery): Promise<AdminReferralExport> {
   assertCan('admin', 'read', 'referrals');
   const filter: Record<string, unknown> = { status: 'rewarded' };
-  const rewarded = dayRange(query.from, query.to);
+  const rewarded = pakistanDayRange(query.from, query.to);
   if (rewarded) filter.rewardedAt = rewarded;
   const rows = (await Referral.find(filter as never)
     .sort({ rewardedAt: -1, _id: -1 })

@@ -380,11 +380,30 @@ test('the CSV has the BOM, one header and one row per entry', () => {
 test('the export filters: action, search, and a date range with the end day inclusive; bad input is a 400 naming the field', () => {
   const q = parseExportQuery(new URLSearchParams('action=store.suspend&from=2026-11-01&to=2026-11-30'));
   const f = exportFilter(q) as any;
-  assert.equal(f.$and[1].createdAt.$gte.toISOString(), '2026-11-01T00:00:00.000Z');
-  assert.equal(f.$and[1].createdAt.$lt.toISOString(), '2026-12-01T00:00:00.000Z');
+  // Sprint 17 (decision 20): Pakistan days (was UTC midnight, 2026-11-01T00:00Z and 2026-12-01T00:00Z).
+  assert.equal(f.$and[1].createdAt.$gte.toISOString(), '2026-10-31T19:00:00.000Z');
+  assert.equal(f.$and[1].createdAt.$lt.toISOString(), '2026-11-30T19:00:00.000Z');
   for (const [query, field] of [['from=yesterday', 'from'], ['to=2026-13-45', 'to'], ['action=%24where', 'action'], ['from=2026-12-01&to=2026-11-01', 'from']] as const) {
     assert.throws(() => parseExportQuery(new URLSearchParams(query)), (e: any) => e.status === 400 && e.field === field, query);
   }
+});
+
+test('decision 20: the audit export holds a moment under its Pakistan day only', () => {
+  const moments = [
+    ['2026-12-23T18:59:59.999Z', '2026-12-23'],
+    ['2026-12-23T19:00:00.000Z', '2026-12-24'],
+    ['2026-12-23T23:59:59.999Z', '2026-12-24'],
+    ['2026-11-30T18:59:59.000Z', '2026-11-30'],
+    ['2026-11-30T19:00:00.000Z', '2026-12-01'],
+    ['2026-12-31T19:00:00.000Z', '2027-01-01'],
+    ['2028-02-28T19:00:00.000Z', '2028-02-29'],
+    ['2028-02-29T19:00:00.000Z', '2028-03-01'],
+  ] as const;
+  for (const [, day] of moments) {
+    const range = (exportFilter({ action: null, q: null, from: day, to: day }) as any).createdAt;
+    for (const [utc, its] of moments) assert.equal(new Date(utc) >= range.$gte && new Date(utc) < range.$lt, its === day, day + ' and ' + utc);
+  }
+  assert.deepEqual(exportFilter({ action: null, q: null, from: null, to: null }), {});
 });
 
 test('the export route: owner only, capped at 5000 rows, CSV headers, the export itself is audited first and fails closed', async () => {

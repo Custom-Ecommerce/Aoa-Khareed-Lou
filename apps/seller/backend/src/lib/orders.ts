@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import { readRequestJson } from '@markaz/platform-kit/http-body';
-import { pakistanDayStart } from '@markaz/contracts/pakistan-day';
+import { pakistanDayRange, pakistanDayStart } from '@markaz/contracts/pakistan-day';
 import type {
   DashboardOrderCounts,
   DashboardOrderDisplayStatus,
@@ -151,18 +151,13 @@ function queryError(field: string, raw: Record<string, string>): OrderRequestErr
 // ---------------------------------------------------------------------------------------------------------------------
 // Filters
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The instant a Pakistan calendar day (YYYY-MM-DD) starts (S13-B2: the contracts Pakistan-day helper; the sales report imports it from here). */
 export { pakistanDayStart };
 
 /** createdAt bounds for an inclusive from..to in Pakistan time, or null when neither is set. */
 export function createdAtRange(from?: string, to?: string): Record<string, Date> | null {
-  if (from === undefined && to === undefined) return null;
-  const range: Record<string, Date> = {};
-  if (from !== undefined) range.$gte = pakistanDayStart(from);
-  if (to !== undefined) range.$lt = new Date(pakistanDayStart(to).getTime() + DAY_MS);
-  return range;
+  return pakistanDayRange(from, to);
 }
 
 const ORDER_NUMBER_PREFIX = /^ord-/i;
