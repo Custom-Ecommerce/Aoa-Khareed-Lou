@@ -4,6 +4,9 @@
  * instructions, a reason, a reference) is plain text: the page shows it as a React text node, which escapes it, and nothing here builds markup.
  */
 
+import { addDaysToDay, pakistanDayEnd, pakistanDayOf } from "@markaz/contracts/pakistan-day";
+import { formatDate as formatPakistanDate } from "./format";
+
 export const PAYMENT_METHODS = ["bank", "jazzcash", "easypaisa", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_METHOD_OPTIONS: ReadonlyArray<{ value: PaymentMethod; label: string }> = [
@@ -147,14 +150,10 @@ export function readPlans(body: unknown): PlanData[] {
 // ---------------------------------------------------------------------------------------------------------------------
 // Dates and money
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "20 Dec 2026", in UTC, so the server and the browser print the same day. An unusable date is an empty string. */
+/** "20 Dec 2026", the Pakistan day, so the server and the browser print the same one. An unusable date is an empty string. */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.getUTCDate() + " " + MONTHS[date.getUTCMonth()] + " " + date.getUTCFullYear();
+  return Number.isNaN(new Date(iso).getTime()) ? "" : formatPakistanDate(iso);
 }
 
 /** "Rs. 2,500 / month" (whole rupees); a free plan is "Free". */
@@ -211,13 +210,13 @@ export function planAction(plan: Pick<PlanData, "key" | "priceRs">, current: Pic
   return plan.priceRs > currentPrice ? "upgrade" : "downgrade";
 }
 
-/** True when the plan in force should be renewed soon: payment due (grace), or a running period ending within 7 days and not set to end. */
+/** True when the plan in force should be renewed soon: payment due (grace), or a running period ending within 7 Pakistan days (the day of the reminder email) and not set to end. */
 export function renewalDue(sub: SubscriptionData | null, now: Date): boolean {
   if (sub === null) return false;
   if (sub.status === "grace") return true;
   if (sub.status !== "active" || sub.currentPeriodEnd === null || sub.cancelAtPeriodEnd) return false;
-  const left = new Date(sub.currentPeriodEnd).getTime() - now.getTime();
-  return left > 0 && left <= 7 * 86_400_000;
+  const end = new Date(sub.currentPeriodEnd);
+  return end > now && end < pakistanDayEnd(addDaysToDay(pakistanDayOf(now), 7));
 }
 
 /** The lines under the plan's name: the period, a downgrade that is waiting, a cancel that is waiting. */

@@ -187,8 +187,16 @@ test('a seller with no email address gets no subscription email and the job is t
   assert.equal(outbox.length, 0);
 });
 
-test('mail dates are in UTC: late evening UTC is still that day, and a leap day prints as itself', () => {
-  assert.equal(formatMailDate(new Date('2026-12-20T23:59:00.000Z')), '20 December 2026');
+// Sprint 17 (decision 20): was "mail dates are in UTC", with 23:59 UTC on the 20th printed as 20 December.
+test('mail dates are Pakistan days: 19:00 UTC is already tomorrow, over a month, a year and a leap day', () => {
+  assert.equal(formatMailDate(new Date('2026-12-20T18:59:59.999Z')), '20 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-20T19:00:00.000Z')), '21 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-20T23:59:00.000Z')), '21 December 2026');
+  assert.equal(formatMailDate(new Date('2026-11-30T18:59:59.000Z')), '30 November 2026');
+  assert.equal(formatMailDate(new Date('2026-11-30T19:00:00.000Z')), '1 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-31T19:00:00.000Z')), '1 January 2027');
+  assert.equal(formatMailDate(new Date('2028-02-28T19:00:00.000Z')), '29 February 2028');
+  assert.equal(formatMailDate(new Date('2028-02-29T19:00:00.000Z')), '1 March 2028');
   assert.equal(formatMailDate(new Date('2028-02-29T00:00:00.000Z')), '29 February 2028');
   assert.equal(formatMailDate(new Date('2027-01-01T00:00:00.000Z')), '1 January 2027');
 });

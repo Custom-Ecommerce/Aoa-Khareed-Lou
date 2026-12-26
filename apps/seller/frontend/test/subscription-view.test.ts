@@ -64,8 +64,17 @@ test("the plans are read cheapest first; a plan with fractional money or no limi
   assert.deepEqual(readPlans(null), []);
 });
 
-test("dates are UTC days, money is whole rupees, limits say unlimited for null", () => {
-  assert.equal(formatDate("2026-12-20T23:59:00.000Z"), "20 Dec 2026");
+// Sprint 17 (decision 20): was "dates are UTC days", with 23:59 UTC on the 20th shown as 20 Dec.
+test("dates are Pakistan days, money is whole rupees, limits say unlimited for null", () => {
+  assert.equal(formatDate("2026-12-20T18:30:00.000Z"), "20 Dec 2026", "11:30 pm in Pakistan");
+  assert.equal(formatDate("2026-12-20T18:59:59.999Z"), "20 Dec 2026");
+  assert.equal(formatDate("2026-12-20T19:00:00.000Z"), "21 Dec 2026");
+  assert.equal(formatDate("2026-12-20T23:59:00.000Z"), "21 Dec 2026");
+  assert.equal(formatDate("2026-11-30T19:00:00.000Z"), "1 Dec 2026");
+  assert.equal(formatDate("2026-12-31T18:59:59.000Z"), "31 Dec 2026");
+  assert.equal(formatDate("2026-12-31T19:00:00.000Z"), "1 Jan 2027");
+  assert.equal(formatDate("2028-02-28T19:00:00.000Z"), "29 Feb 2028");
+  assert.equal(formatDate("2028-02-29T19:00:00.000Z"), "1 Mar 2028");
   assert.equal(formatDate("2028-02-29T00:00:00.000Z"), "29 Feb 2028");
   assert.equal(formatDate(null), "");
   assert.equal(formatDate("not a date"), "");
@@ -108,6 +117,13 @@ test("a renewal is due in grace and in the last 7 days of a period that is not s
   assert.equal(renewalDue(sub({ currentPeriodEnd: at(3), cancelAtPeriodEnd: true }), NOW), false, "they chose to leave");
   assert.equal(renewalDue(sub({ currentPeriodEnd: at(-1) }), NOW), false);
   assert.equal(renewalDue(sub({ status: "expired" }), NOW), false);
+});
+
+test("decision 20: the renewal box opens with the reminder email, on the Pakistan day 7 days before the end", () => {
+  const end = "2026-12-27T18:30:00.000Z"; // 27 December, 11:30 pm in Pakistan
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-19T18:59:59.000Z")), false, "still 19 December in Pakistan");
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-19T19:00:00.000Z")), true, "20 December has begun in Pakistan");
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-27T18:30:00.000Z")), false, "over");
 });
 
 test("the plan card's lines say the period, a waiting downgrade and a waiting cancel", () => {

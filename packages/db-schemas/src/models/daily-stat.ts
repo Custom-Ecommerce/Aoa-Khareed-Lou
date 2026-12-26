@@ -6,7 +6,7 @@ export const STAT_MODEL_RETENTION_DAYS = 400;
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Sprint 8 (S8-B6, D-118): anonymous first-party counters. No cookie, no visitor id, no IP, no personal data: only numbers per store and UTC day.
+ * Sprint 8 (S8-B6, D-118): anonymous first-party counters. No cookie, no visitor id, no IP, no personal data: only numbers per store and Pakistan day (UTC day before S13-B6).
  *
  *   dailystats         one row per store and day: visits, productViews, addToCart, checkoutStarts, orders
  *   productdailystats  one row per store, product slug and day: views (at most 500 different slugs per store and day, held by the writer)
@@ -17,7 +17,7 @@ const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 export interface IDailyStat {
   _id: Types.ObjectId;
   store: Types.ObjectId;
-  /** UTC "YYYY-MM-DD". */
+  /** The Pakistan day, "YYYY-MM-DD". */
   day: string;
   visits: number;
   productViews: number;

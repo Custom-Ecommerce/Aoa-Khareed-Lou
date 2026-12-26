@@ -1,13 +1,13 @@
 import { FREE_PLAN_KEY } from '@/lib/plan';
 import { SubscriptionCredit, Subscription, writeAuditLog } from '@/lib/services';
-import { addMonthsUtc } from '@/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
 import { revisionFilter, type SubscriptionRow } from '@/lib/subscription-payments';
 
 /*
  * Sprint 8 (S8-B6, D-118): free months (SubscriptionCredit). A credit never grants a plan: it lengthens a PAID period. It is claimed row by row with a
  * compare-and-set on usedAt null, so one month is never given twice, and released again when what claimed it did not happen.
  *
- * Whole calendar months in UTC, the day clamped to the target month (31 January + 1 month is the last day of February).
+ * Whole calendar months in Pakistan time, the day clamped to the target month (31 January + 1 month is the last day of February).
  */
 
 type Row = Record<string, any>;
@@ -73,7 +73,7 @@ export async function extendRunningSubscription(sellerId: string, now: Date, act
   const credits = await claimCredits(sellerId, null, now);
   if (credits.months === 0) return null;
   const from = new Date(row.currentPeriodEnd);
-  const periodEnd = addMonthsUtc(from, credits.months);
+  const periodEnd = addPakistanMonths(from, credits.months);
   try {
     const moved = await Subscription.findOneAndUpdate(
       { _id: row._id, revision: revisionFilter(row.revision) } as never,

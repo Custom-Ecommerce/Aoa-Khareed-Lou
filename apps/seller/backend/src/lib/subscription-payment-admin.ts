@@ -2,7 +2,8 @@ import type { AdminPayment, AdminPaymentList, AdminPaymentListQuery, AdminPaymen
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { formatRupeeAmount } from '@markaz/contracts/rupees';
 import { auditBestEffort, iso, revisionFilter, revisionOf, type PaymentRow, type SubscriptionRow } from '@/lib/subscription-payments';
-import { addMonthsUtc, computePaymentPeriod } from '@/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
+import { computePaymentPeriod } from '@/lib/subscription-period';
 import { FREE_PLAN_KEY } from '@/lib/plan';
 import { noteVoidedReferralPayment, rewardReferral } from '@/lib/referral-reward';
 import { claimCredits, NO_CREDITS, releaseCredits, type ClaimedCredits } from '@/lib/subscription-credits';
@@ -189,7 +190,7 @@ export async function confirmPayment(input: InternalConfirmPaymentRequest, admin
       console.error('[seller-backend] could not read the subscription credits', err instanceof Error ? err.name : 'unknown');
     }
   }
-  const periodEnd = credits.months > 0 ? addMonthsUtc(period.periodEnd, credits.months) : period.periodEnd;
+  const periodEnd = credits.months > 0 ? addPakistanMonths(period.periodEnd, credits.months) : period.periodEnd;
 
   const paid = {
     planKey: row.planKey,

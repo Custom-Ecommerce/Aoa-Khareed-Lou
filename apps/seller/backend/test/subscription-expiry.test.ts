@@ -374,8 +374,8 @@ test('needsReminder: active, ending within 7 days, not leaving and not moving do
 function routedFind(): void {
   SubModel.find = (filter: any) => {
     if (filter.$or) return chain(() => rows.filter(wanted).map((row) => ({ ...row })));
-    const { $gt, $lte } = filter.currentPeriodEnd;
-    return chain(() => rows.filter((row) => row.status === filter.status && row.currentPeriodEnd > $gt && row.currentPeriodEnd <= $lte).map((row) => ({ ...row })));
+    const { $gt, $lt } = filter.currentPeriodEnd;
+    return chain(() => rows.filter((row) => row.status === filter.status && row.currentPeriodEnd > $gt && row.currentPeriodEnd < $lt).map((row) => ({ ...row })));
   };
 }
 
