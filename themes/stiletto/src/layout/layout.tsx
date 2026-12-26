@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type React from "react";
+import { MotionConfig } from "framer-motion";
 import type { StoreLayoutProps } from "@markaz/storefront-theme-kit";
 import { categoryBannerOf } from "@markaz/storefront-data";
 import { UIProvider } from "../shared/context/UIContext";
@@ -45,7 +46,8 @@ export function Layout({ store, footer, chrome, mode, children }: StoreLayoutPro
         <UIProvider>
           <CartProvider>
             <StilettoChromeProvider value={value}>
-              {children}
+              {/* BUG-S16-115: with "reduce motion" on, the parts that slide in only fade. The storefront's global CSS already stops the rest. */}
+              <MotionConfig reducedMotion="user">{children}</MotionConfig>
             </StilettoChromeProvider>
           </CartProvider>
         </UIProvider>

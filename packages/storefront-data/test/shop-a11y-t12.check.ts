@@ -1,5 +1,5 @@
 /*
- * Sprint 16, T12: what the accessibility pass over the four shop themes found (BUG-S16-104 to 111). The themes have no unit test runner, so the rules live here.
+ * Sprint 16, T12: what the accessibility pass over the four shop themes found (BUG-S16-104 to 111, 115). The themes have no unit test runner, so the rules live here.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -62,4 +62,7 @@ assert.match(text("themes/stiletto/src/pages/favourites-page.tsx"), /inline-flex
 
 // 111: the phone logo of Stiletto is centred over the row; the icons stay on top of it.
 assert.match(text("themes/stiletto/src/components/header/Header.tsx"), /relative z-10 flex items-center gap-1/);
+
+// 115: Stiletto's slide-ins are made by script, so the CSS rule for "reduce motion" does not reach them.
+assert.match(text("themes/stiletto/src/layout/layout.tsx"), /<MotionConfig reducedMotion="user">\{children\}<\/MotionConfig>/);
 console.log("shop accessibility checks passed");
