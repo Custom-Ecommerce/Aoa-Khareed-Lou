@@ -20,6 +20,8 @@ test("the confirmation sentence says gateway orders only and that no ledger entr
   assert.match(text, /gateway \(card\) orders/);
   assert.match(text, /never to cash on delivery/);
   assert.match(text, /existing ledger entries are not rewritten/);
+  // Sprint 17 B2 (decision 26): the percent is fixed when the order is placed, not when it is paid.
+  assert.match(text, /orders placed after this change/);
 });
 
 test("the rate input rules are unchanged: 0 to 100 with at most one decimal", () => {

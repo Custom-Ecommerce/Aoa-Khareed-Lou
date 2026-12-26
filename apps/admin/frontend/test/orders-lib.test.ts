@@ -114,3 +114,13 @@ test("the detail route forwards a valid id, refuses a bad one before the backend
   assert.equal((await detailGET(req("/" + ID, ""), { params: Promise.resolve({ id: ID }) })).status, 401);
   assert.equal(calls.length, 1);
 });
+
+// Sprint 17 B2 (D-144, decision 26): the percent is fixed when the order is placed.
+import { orderCommissionText } from "../lib/orders";
+
+test("the order detail names the percent fixed at order time, and a store's own percent as such", () => {
+  assert.equal(orderCommissionText({ percent: 5, source: "platform" }), "5% (fixed at order time)");
+  assert.equal(orderCommissionText({ percent: 0, source: "platform" }), "0% (fixed at order time)");
+  assert.equal(orderCommissionText({ percent: 6.5, source: "store" }), "6.5%, the store's own rate (fixed at order time)");
+  assert.equal(orderCommissionText(undefined), null);
+});

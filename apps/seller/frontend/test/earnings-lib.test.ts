@@ -124,3 +124,13 @@ test("the COD sales line: no commission at 0 percent, the commission paid otherw
   assert.equal(codSalesLine(undefined, zeroRates), null);
   assert.equal(codSalesLine({ orders: 2, sales: 3000, commission: 0 }, null), "Cash on delivery sales: Rs. 3,000 (2 orders), no commission.");
 });
+
+// Sprint 17 B2 (D-144, decision 26): the percent is fixed when the order is placed.
+import { entryRateText } from "../lib/earnings";
+
+test("the rate of a ledger row says when it was fixed at order time; an older row shows the percent only", () => {
+  assert.equal(entryRateText({ rate: 5, rateFixedAtOrder: true }), "5% (fixed at order time)");
+  assert.equal(entryRateText({ rate: 2.5, rateFixedAtOrder: true }), "2.5% (fixed at order time)");
+  assert.equal(entryRateText({ rate: 5, rateFixedAtOrder: false }), "5%");
+  assert.equal(entryRateText({ rate: 5 }), "5%");
+});

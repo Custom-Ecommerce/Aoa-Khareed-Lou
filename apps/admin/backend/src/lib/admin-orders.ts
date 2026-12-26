@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
+import type { AdminLevel } from '@markaz/auth/admin-levels';
 import type { AdminOrderDetail, AdminOrderList, AdminOrderListQuery } from '@markaz/contracts/admin-orders';
 import { adminDeviceDetails, AdminHttpError } from '@/lib/admin-auth';
 import { adminOrderListQuerySchema } from '@/lib/admin-payment-contracts';
 import { readAdminQuery } from '@/lib/admin-payouts';
 import { NO_STORE, requirePolicy } from '@/lib/admin-session';
 import { listAdminOrders, readAdminOrderDetail } from '@/lib/seller-moderation-client';
-import { assertCan, writeAuditLog } from '@/lib/workspace';
+import { adminCan, assertCan, writeAuditLog } from '@/lib/workspace';
 
 /**
  * Sprint 6 EP-12 (S6-B5, D-093): the admin console's READ-ONLY orders view. Every call is one signed call to the seller backend, which returns SAFE
@@ -39,7 +40,7 @@ export async function listOrdersFor(request: Request, userId: string): Promise<R
 }
 
 /** GET /api/admin/orders/:id */
-export async function readOrderFor(request: Request, context: { params: Promise<{ id: string }> }, userId: string): Promise<Response> {
+export async function readOrderFor(request: Request, context: { params: Promise<{ id: string }> }, userId: string, adminLevel: AdminLevel): Promise<Response> {
   requirePolicy(() => assertCan('admin', 'read', 'adminOrdersView', ['orderNumber', 'items', 'totals', 'statusHistory']));
   const { id } = await context.params;
   if (!mongoose.isValidObjectId(id)) throw new AdminHttpError(404, 'Order not found');
@@ -49,5 +50,8 @@ export async function readOrderFor(request: Request, context: { params: Promise<
   } catch {
     throw new AdminHttpError(503, 'The order could not be opened because the audit entry could not be written.');
   }
-  return Response.json(await orderSteps.detail(userId, { orderId: id }), { status: 200, headers: NO_STORE });
+  const { order } = await orderSteps.detail(userId, { orderId: id });
+  // Sprint 17 (decision 26): customer support reads orders but not commission.
+  if (!adminCan(adminLevel, 'commission.read')) delete order.commission;
+  return Response.json({ order }, { status: 200, headers: NO_STORE });
 }

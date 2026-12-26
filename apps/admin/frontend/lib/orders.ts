@@ -1,4 +1,5 @@
 import type { AdminOrderDetail, AdminOrderRow } from "@/lib/contracts";
+import { formatPercent } from "@/lib/format";
 import { formatRs, methodLabel as _unused } from "@/lib/subscription-payments";
 
 /**
@@ -86,4 +87,10 @@ export function totalsLines(totals: AdminOrderDetail["totals"]): Array<{ label: 
   if (totals.tax !== undefined) lines.push({ label: totals.taxLabel ?? "Tax", value: formatRs(totals.tax) });
   lines.push({ label: "Total", value: formatRs(totals.total) });
   return lines;
+}
+
+/** Sprint 17 (decision 26): the commission percent fixed when the order was placed. Null when the order has none (older, a counter sale) or this level may not see it. */
+export function orderCommissionText(commission: AdminOrderDetail["commission"]): string | null {
+  if (!commission) return null;
+  return formatPercent(commission.percent) + (commission.source === "store" ? ", the store's own rate" : "") + " (fixed at order time)";
 }

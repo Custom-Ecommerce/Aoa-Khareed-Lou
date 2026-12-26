@@ -100,7 +100,7 @@ export function ReportDialog({ store, onClose }: { store: { id: string; name: st
               </div>
             )) ?? null}
             <p className="col-span-2 text-xs text-muted-foreground">
-              {data.period.from} to {data.period.to} (Asia/Karachi). Sales are the item subtotals the commission was taken on, delivery excluded.
+              {data.period.from} to {data.period.to} (Asia/Karachi). Sales are the item subtotals the commission was taken on, delivery excluded. The percent of an order is fixed when it is placed.
             </p>
           </dl>
         ) : null}

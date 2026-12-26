@@ -1,4 +1,5 @@
 import type { EarningsEntryRow, EarningsPayoutRow, EarningsQuery, EarningsResponse } from '@markaz/contracts';
+import { storedCommissionPercent } from '@/lib/commission';
 import { HttpError } from '@/lib/http';
 import { codTotals, commissionTotals, oid, returnsTotals, totalPaidOut, unsettledBalance } from '@/lib/ledger-aggregates';
 import { ACCOUNT_CODES, karachiDayLabel, resolvePeriod } from '@/lib/contracts';
@@ -43,25 +44,33 @@ interface PayoutDoc {
 export const SELLER_VISIBLE_PAYOUT_STATUSES = ['paid', 'voided'] as const;
 const PAYOUTS_SHOWN = 50;
 
-export async function orderNumbersFor(orderIds: readonly string[], storeId: string): Promise<Map<string, string>> {
-  if (orderIds.length === 0) return new Map();
-  const orders = (await Order.find({ _id: { $in: [...new Set(orderIds)] }, store: storeId })
-    .select('orderId')
-    .lean()) as unknown as Array<{ _id: unknown; orderId?: string }>;
-  return new Map(orders.filter((order) => typeof order.orderId === 'string').map((order) => [String(order._id), order.orderId as string]));
+export interface EntryOrder {
+  number: string | null;
+  /** Sprint 17 (decision 26): the order holds the commission percent it was placed at. */
+  rateFixed: boolean;
 }
 
-export function toEntryRow(entry: EntryDoc, numbers: Map<string, string>): EarningsEntryRow {
+/** What the ledger rows of one page need from their orders. */
+export async function entryOrdersFor(orderIds: readonly string[], storeId: string): Promise<Map<string, EntryOrder>> {
+  if (orderIds.length === 0) return new Map();
+  const orders = (await Order.find({ _id: { $in: [...new Set(orderIds)] }, store: storeId })
+    .select('orderId commissionPercentAtOrder')
+    .lean()) as unknown as Array<{ _id: unknown; orderId?: string; commissionPercentAtOrder?: unknown }>;
+  return new Map(orders.map((order) => [String(order._id), { number: typeof order.orderId === 'string' ? order.orderId : null, rateFixed: storedCommissionPercent(order) !== null }]));
+}
+
+export function toEntryRow(entry: EntryDoc, orders: Map<string, EntryOrder>): EarningsEntryRow {
   const orderId = String(entry.order);
   return {
     id: String(entry._id),
     type: entry.type,
     reversesType: entry.reversesType ?? null,
     orderId,
-    orderNumber: numbers.get(orderId) ?? null,
+    orderNumber: orders.get(orderId)?.number ?? null,
     amount: entry.balanceEffect === 0 ? 0 : entry.balanceEffect,
     baseAmount: entry.baseAmount,
     rate: entry.rate,
+    rateFixedAtOrder: orders.get(orderId)?.rateFixed ?? false,
     settled: entry.settledAt !== null && entry.settledAt !== undefined,
     createdAt: new Date(entry.createdAt).toISOString(),
   };
@@ -107,7 +116,7 @@ export async function buildEarnings(storeId: string, query: EarningsQuery, now: 
     returnsTotals(storeId, period.start, period.end),
   ]);
 
-  const numbers = await orderNumbersFor(rows.map((row) => String(row.order)), storeId);
+  const orders = await entryOrdersFor(rows.map((row) => String(row.order)), storeId);
   const lastDay = new Date(period.end.getTime() - 1);
   return {
     period: { key: period.period, from: karachiDayLabel(period.start), to: karachiDayLabel(lastDay), start: period.start.toISOString(), end: period.end.toISOString() },
@@ -117,7 +126,7 @@ export async function buildEarnings(storeId: string, query: EarningsQuery, now: 
     // Sprint 6 D-116: of the summary, the cash-on-delivery sales and what they paid in commission (0 while the COD percent is 0).
     cod: { orders: cod.orders, sales: cod.sales, commission: cod.commission },
     allTime: { balance, totalPaidOut: paidOut },
-    entries: { docs: rows.map((row) => toEntryRow(row, numbers)), page: query.page, limit: query.limit, totalDocs, totalPages: Math.ceil(totalDocs / query.limit) },
+    entries: { docs: rows.map((row) => toEntryRow(row, orders)), page: query.page, limit: query.limit, totalDocs, totalPages: Math.ceil(totalDocs / query.limit) },
     payouts: payouts.map(toPayoutRow),
   };
 }

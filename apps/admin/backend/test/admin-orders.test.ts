@@ -21,6 +21,7 @@ type Answer = { status: number; body: unknown } | 'down';
 let answer: Answer;
 let calls: Array<{ url: string; init: RequestInit }>;
 let role = 'admin';
+let level: string | undefined;
 let restoreDb: () => void = () => {};
 let listGET: (request: Request) => Promise<Response>;
 type Ctx = { params: Promise<{ id: string }> };
@@ -39,6 +40,7 @@ beforeEach(() => {
   answer = { status: 200, body: { docs: [], page: 1, limit: 20, totalDocs: 0, totalPages: 0 } };
   calls = [];
   role = 'admin';
+  level = undefined;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(input), init: init ?? {} });
     if (answer === 'down') throw new TypeError('fetch failed');
@@ -46,7 +48,7 @@ beforeEach(() => {
   }) as typeof fetch;
   const saved = { connect: (mongoose as any).connect, findById: UserModel.findById };
   (mongoose as any).connect = async () => mongoose;
-  UserModel.findById = () => ({ select: () => ({ lean: async () => ({ role, accountStatus: 'active', tokenVersion: 0 }) }) });
+  UserModel.findById = () => ({ select: () => ({ lean: async () => ({ role, accountStatus: 'active', tokenVersion: 0, ...(level === undefined ? {} : { adminLevel: level }) }) }) });
   restoreDb = () => {
     (mongoose as any).connect = saved.connect;
     UserModel.findById = saved.findById;
@@ -161,6 +163,23 @@ test('every DETAIL read is audited BEFORE the call; if the audit cannot be writt
     assert.equal((await detail(ORDER)).status, 503);
     assert.equal(calls.length, 0, 'no audit entry, no detail');
   } finally {
+    orderSteps.audit = saved;
+  }
+});
+
+test('the commission percent of an order reaches only the levels that may read commission (Sprint 17, decision 26)', async () => {
+  const saved = orderSteps.audit;
+  orderSteps.audit = (async () => undefined) as any;
+  try {
+    for (const [is, shown] of [['owner', true], ['customer_support', false]] as const) {
+      level = is;
+      answer = { status: 200, body: { order: { id: ORDER, commission: { percent: 5, source: 'platform' } } } };
+      const res = await detail(ORDER);
+      assert.equal(res.status, 200, is);
+      assert.deepEqual(await res.json(), { order: shown ? { id: ORDER, commission: { percent: 5, source: 'platform' } } : { id: ORDER } }, is);
+    }
+  } finally {
+    level = undefined;
     orderSteps.audit = saved;
   }
 });

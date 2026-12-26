@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getOrder, listOrders } from "@/lib/api/client";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
-import { ORDER_STATUS_LABELS, ORDER_STATUS_VALUES, itemCountText, orderStateToQuery, orderTitle, parseOrderListState, paymentMethodText, rangeProblem, totalsLines, type OrderListState } from "@/lib/orders";
+import { ORDER_STATUS_LABELS, ORDER_STATUS_VALUES, itemCountText, orderCommissionText, orderStateToQuery, orderTitle, parseOrderListState, paymentMethodText, rangeProblem, totalsLines, type OrderListState } from "@/lib/orders";
 import { formatRs } from "@/lib/subscription-payments";
 
 /**
@@ -172,6 +172,11 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               </div>
             ))}
           </dl>
+          {orderCommissionText(data.commission) !== null ? (
+            <p className="text-xs text-muted-foreground" data-slot="order-commission">
+              Commission: {orderCommissionText(data.commission)}
+            </p>
+          ) : null}
           <div>
             <p className="font-medium">History</p>
             <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">

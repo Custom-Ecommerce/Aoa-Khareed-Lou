@@ -160,6 +160,8 @@ export interface EarningsEntryRow {
   amount: number;
   baseAmount: number;
   rate: number;
+  /** Sprint 17 (decision 26): the percent was fixed when the order was placed. False for an older order. */
+  rateFixedAtOrder: boolean;
   settled: boolean;
   createdAt: string;
 }

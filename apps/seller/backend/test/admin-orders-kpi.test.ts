@@ -189,6 +189,25 @@ test('the detail of a taxed order carries its tax line and the rows add up to th
   }
 });
 
+test('the detail carries the commission percent fixed at order time, and nothing for an older order or a counter sale (Sprint 17, decision 26)', async () => {
+  const base = orders.find((o) => o._id === ORDER_1) as unknown as Record<string, unknown>;
+  const saved = { ...base };
+  const read = async () => (await (await detailPOST(signed('/api/internal/orders/detail', { orderId: ORDER_1 }))).json()).order;
+  try {
+    assert.equal('commission' in (await read()), false);
+    Object.assign(base, { commissionPercentAtOrder: 5, commissionPercentSource: 'platform' });
+    const order = await read();
+    assert.deepEqual(order.commission, { percent: 5, source: 'platform' });
+    assert.equal(adminOrderDetailSchema.safeParse(order).success, true);
+    assert.ok(selects.some((sel) => sel.split(/\s+/).includes('commissionPercentAtOrder')));
+    base.channel = 'pos';
+    assert.equal('commission' in (await read()), false);
+  } finally {
+    for (const key of Object.keys(base)) delete base[key];
+    Object.assign(base, saved);
+  }
+});
+
 test('the KPI route answers whole rupees from the NEW ledger with aggregations; COD orders at rate 0 still count; no old ledger is read', async () => {
   const res = await kpiPOST(signed('/api/internal/kpi', {}));
   assert.equal(res.status, 200);
