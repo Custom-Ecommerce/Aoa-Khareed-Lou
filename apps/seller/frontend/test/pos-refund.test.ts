@@ -71,7 +71,9 @@ test("a sent refund is kept with its key for a reload, never with the PIN; anyth
   assert.notEqual(newRefundAttempt(body).key, first.key);
   assert.match(first.key, /^[A-Za-z0-9_-]{8,128}$/, "the proxy forwards it");
   const text = serializeRefundAttempt({ key: first.key, body: { ...first.body, approval } as RefundAttempt["body"] });
-  assert.doesNotMatch(text, /4829|approval/);
+  // The random key is left out of the search: it can hold the four digits by chance (BUG-S17-003).
+  assert.ok(text.includes(first.key));
+  assert.doesNotMatch(text.replace(first.key, ""), /4829|approval/);
   assert.deepEqual(parseRefundAttempt(text), first);
   assert.deepEqual(refundBody(refundable, formOfAttempt(first)), body, "the dialog shows the same refund again");
   for (const bad of [null, "", "{", "[]", '{"v":1}', '{"v":1,"key":"abcdefgh","body":{"items":[]}}', '{"v":2,"key":"abcdefgh","body":{}}']) assert.equal(parseRefundAttempt(bad), null);

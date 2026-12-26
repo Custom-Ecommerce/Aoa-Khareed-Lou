@@ -84,6 +84,7 @@ const ROUTES: Readonly<Record<string, AdminCapability | 'any-admin' | 'public' |
   'admin/stores/[id]/status POST': 'stores.status',
   'admin/subscription-payments GET': 'payments.read',
   'admin/subscription-payments/[id]/confirm POST': 'payments.decide',
+  'admin/subscription-payments/[id]/proof GET': 'payments.decide',
   'admin/subscription-payments/[id]/reject POST': 'payments.decide',
   'admin/subscription-payments/[id]/void POST': 'payments.void',
   'admin/subscription-plans GET': 'plans.read',
