@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { announceSignedOut } from "@markaz/web-query";
+import { announceSignedOut, COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,10 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (cookiesBlocked()) {
+      setError(COOKIES_BLOCKED_MESSAGE);
+      return;
+    }
     setPending(true);
     setError(null);
     try {

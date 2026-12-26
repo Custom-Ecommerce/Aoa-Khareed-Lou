@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, User, Loader2 } from "lucide-react";
-import { announceSignedIn } from "@markaz/web-query";
+import { announceSignedIn, COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -76,6 +76,10 @@ export default function SignupPage() {
     const problem = signupFormProblem({ name, email, password });
     if (problem !== null) {
       setErrorMessage(problem);
+      return;
+    }
+    if (cookiesBlocked()) {
+      setErrorMessage(COOKIES_BLOCKED_MESSAGE);
       return;
     }
     setIsLoading(true);

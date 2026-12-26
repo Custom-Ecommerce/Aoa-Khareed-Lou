@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Loader2 } from "lucide-react";
-import { announceSignedIn } from "@markaz/web-query";
+import { announceSignedIn, COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { FormAlert } from "@/components/auth/AccountCard";
@@ -37,6 +37,10 @@ function LoginForm() {
     const problem = loginFormProblem({ email, password });
     if (problem !== null) {
       setErrorMessage(problem);
+      return;
+    }
+    if (cookiesBlocked()) {
+      setErrorMessage(COOKIES_BLOCKED_MESSAGE);
       return;
     }
     setIsLoading(true);
