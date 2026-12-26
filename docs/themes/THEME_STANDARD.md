@@ -20,6 +20,9 @@ own look; where it differs, this document says so. The checks named in each sect
   - checkout: `useCheckoutFlow({ shippingCity, navigate })`. The theme keeps only its form boxes and focus handling, checks the form with
     `validateCheckout` and calls `place(values, paymentMethod)`.
   - confirmation: `useConfirmedOrder(orderId)` (read with the tab's token, card-payment poll) and `useOrderLookup` for "ask".
+  - asking for a return: `useReturnForm({ orderId, phone })` under the steps of a DELIVERED order on the tracking page, with
+    `key={tracking.orderId}` and `phone={lookup.trackedPhone}` (the phone that found the order, not the box). It holds the choices, the rules, the words
+    and the two calls; the theme only draws it. Checked for every theme by `packages/storefront-data/test/support/return-form-theme.ts`.
   - words and rows: `paymentSummary`, `whatHappensNext`, `orderTotalRows`, `checkoutFailureMessage`.
   - the tab's last order: `rememberLastOrder` / `readLastOrder` (key `markaz:last-order:v1`).
 
