@@ -577,11 +577,17 @@ Added in Sprint 6. Each change needs a reason, is audited, advances the settings
 
 | Setting | Range | Default | Meaning |
 | --- | --- | --- | --- |
-| `codCommissionPercent` | 0 to 100 | 0 | Commission on cash-on-delivery orders (D-116). The default rate and a store's own rate apply to gateway (card) orders only. An entry already written is never rewritten when this changes. |
+| `codCommissionPercent` | 0 to 100 | 0 | Commission on cash-on-delivery orders (D-116). The default rate and a store's own rate apply to gateway (card) orders only. The percent is fixed on an order when it is placed (see below the table), so a change applies to orders placed after it. |
 | `paymentInstructions` | text, at most 1000 characters | none | How a seller pays a subscription by hand (bank, JazzCash, Easypaisa). Plain text, escaped wherever it is shown. |
 | `graceDays` | 0 to 30 | 7 | Days a lapsed subscription keeps its plan limits before it falls back to Free. |
 | `trialDays` | 0 to 60 | 0 | Days of a free trial on a paid plan. |
 | `supportEmail`, `supportPhone` | email, phone (at most 30 characters) | none | Where sellers can reach the platform about a subscription payment. |
+
+**Commission percent fixed at order time (Sprint 17, decision 26).** `placeOrder` stores the percent in force on the order (`commissionPercentAtOrder`) and
+where it came from (`commissionPercentSource`: `store` or `platform`). Every ledger entry of the order uses it: at collection, in the retry job, for returns
+and reversals. An order without the field (every order from before) uses the percent in force when its money is collected, so there is **no data migration
+and no new index**. A counter sale has no percent. If the settings cannot be read at checkout the order is placed without the field and an error is logged.
+Deploy the seller backend, the admin backend and the console together: an older console refuses an order detail that carries the new `commission` field.
 
 The seller's store limit is resolved in this order: the seller's own override (admin, with a reason) first, then the plan limit
 (EP-14, once built), then the platform setting `maxStoresPerSeller`, then `SELLER_MAX_STORES`, then 3.

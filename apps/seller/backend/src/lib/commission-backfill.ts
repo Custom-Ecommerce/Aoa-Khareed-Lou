@@ -36,7 +36,7 @@ export async function ordersMissingEntries(limit: number = BACKFILL_BATCH): Prom
   ])) as unknown as LedgerOrder[];
 }
 
-/** Writes what is missing, with the rate that applies now. Idempotent: a second run finds nothing left to write. */
+/** Writes what is missing, at the percent fixed on the order (Sprint 17, decision 26), else the rate that applies now. Idempotent: a second run finds nothing left to write. */
 export async function backfillCommission(): Promise<{ scanned: number; written: number; failed: number }> {
   const orders = await ordersMissingEntries();
   let written = 0;

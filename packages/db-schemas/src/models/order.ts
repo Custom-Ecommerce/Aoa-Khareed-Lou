@@ -32,6 +32,10 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_PAYMENT_STATUSES = ['unpaid', 'collected', 'paid'] as const;
 export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];
 
+/** Sprint 17 (decision 26): where the commission percent of an order came from: the store's own percent or the platform's. A plan has no commission percent. */
+export const ORDER_COMMISSION_SOURCES = ['store', 'platform'] as const;
+export type OrderCommissionSource = (typeof ORDER_COMMISSION_SOURCES)[number];
+
 /** What a history entry records (EP-02 OB-5a). Same values as ORDER_HISTORY_KINDS in @markaz/contracts. */
 export const ORDER_HISTORY_KINDS = ['status', 'tracking', 'payment', 'stock'] as const;
 export type OrderHistoryKind = (typeof ORDER_HISTORY_KINDS)[number];
@@ -202,6 +206,13 @@ export interface IOrder extends Document {
   taxMode?: 'exclusive' | 'inclusive' | null;
   taxRatePercent?: number;
   taxLabel?: string | null;
+  /**
+   * Sprint 17 (decision 26): the commission percent in force when the order was placed, written once at placement. The ledger uses it when the money is
+   * collected, so a later change of a percent never changes this order. Missing on a counter sale and on every order from before: those use the percent
+   * in force at collection.
+   */
+  commissionPercentAtOrder?: number;
+  commissionPercentSource?: OrderCommissionSource;
   /** The code used, and what it took off the subtotal (D-080). One code per order. */
   discountCode?: string | null;
   discountAmount?: number;
@@ -369,6 +380,9 @@ const OrderSchema = new Schema<IOrder>(
     taxMode: { type: String, enum: ['exclusive', 'inclusive'] },
     taxRatePercent: { type: Number, min: 0, max: 100 },
     taxLabel: { type: String, maxlength: 40 },
+    // Sprint 17 (decision 26). No defaults: a missing percent means the order predates it. Immutable: no update may change it.
+    commissionPercentAtOrder: { type: Number, min: 0, max: 100, immutable: true },
+    commissionPercentSource: { type: String, enum: [...ORDER_COMMISSION_SOURCES], immutable: true },
     discountCode: { type: String, default: null },
     discountAmount: { type: Number, min: 0, default: 0 },
     discountSnapshot: {
