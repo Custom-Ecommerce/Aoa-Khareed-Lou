@@ -19,7 +19,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
     return (
       <div role="status" className="mt-6 flex items-start gap-3 bg-surface p-4">
         <Check aria-hidden className="mt-1 size-5 shrink-0" />
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-2">
           <h3 ref={revealWhenShown} tabIndex={-1} className="text-h3">
             Return requested
           </h3>

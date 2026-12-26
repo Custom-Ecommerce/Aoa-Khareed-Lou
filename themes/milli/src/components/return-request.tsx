@@ -21,7 +21,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
         <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
           <Check className="size-5" strokeWidth={3} />
         </span>
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-2">
           <h3 ref={revealWhenShown} tabIndex={-1} className="font-sans text-h4">
             Return requested
           </h3>
