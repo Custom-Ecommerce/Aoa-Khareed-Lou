@@ -39,3 +39,10 @@ test("BUG-S16-100: the touch area of a switch is at least 44 px high", () => {
   const extra = Number(/after:-inset-y-([\d.]+)/.exec(css)?.[1]) * 4 * 2;
   assert.ok(height + extra >= 44, `${height + extra} px`);
 });
+
+test("BUG-S16-102: the desktop side menu is a navigation landmark, and the store switcher is called what it shows", () => {
+  assert.match(source("components/ui/sidebar.tsx"), /data-slot="sidebar-container"\n\s*role="navigation"\n\s*aria-label="Main menu"/);
+  const switcher = source("components/dashboard/StoreSwitcher.tsx");
+  assert.match(switcher, /aria-label=\{`Switch store, now in \$\{activeStore\.name\} \$\{storeLine\}`\}/);
+  assert.match(switcher, /\{storeLine\}\n/);
+});

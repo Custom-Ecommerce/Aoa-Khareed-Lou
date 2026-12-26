@@ -52,13 +52,17 @@ export function StoreSwitcher() {
     router.push("/stores");
   }
 
+  // BUG-S16-102: the name of the button holds the whole text it shows, so "click ..." in voice control finds it.
+  const role = memberRoleLabel(activeStore.role);
+  const storeLine = `${role ? `${role} · ` : ""}${activeStore.slug}`;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <SidebarMenuButton
             size="lg"
-            aria-label={`Switch store, now in ${activeStore.name}`}
+            aria-label={`Switch store, now in ${activeStore.name} ${storeLine}`}
             className="border border-sidebar-border group-data-[collapsible=icon]:border-0 data-[popup-open]:bg-sidebar-accent"
           />
         }
@@ -72,8 +76,7 @@ export function StoreSwitcher() {
         <div className="flex min-w-0 flex-1 flex-col text-left group-data-[collapsible=icon]:hidden">
           <span className="truncate text-sm font-medium">{activeStore.name}</span>
           <span className="truncate font-mono text-xs text-muted-foreground">
-            {memberRoleLabel(activeStore.role) ? `${memberRoleLabel(activeStore.role)} · ` : ""}
-            {activeStore.slug}
+            {storeLine}
           </span>
         </div>
         <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />
