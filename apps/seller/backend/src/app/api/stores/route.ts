@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { hasVisibleText } from '@markaz/contracts';
+import { hasVisibleText } from '@/lib/contracts';
 import { STORE_SLUG_MAX_LENGTH, STORE_SLUG_MIN_LENGTH, isReservedLabel } from '@markaz/platform-kit/reservation';
 import { authenticate } from '@/lib/auth';
 import { seedStoreDemoData } from '@/lib/demo-data';
