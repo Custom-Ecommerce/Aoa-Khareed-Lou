@@ -24,7 +24,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 
 ## Storefront (`apps/storefront/app`, port 3000)
 
-### Pages (34)
+### Pages (35)
 
 | Path |
 | --- |
@@ -45,6 +45,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/store-not-found` |
 | `/store-unavailable` |
 | `/tenant/[tenantKey]` |
+| `/tenant/[tenantKey]/[...missing]` |
 | `/tenant/[tenantKey]/blog` |
 | `/tenant/[tenantKey]/blog/[slug]` |
 | `/tenant/[tenantKey]/cart` |
