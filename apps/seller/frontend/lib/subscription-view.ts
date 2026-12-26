@@ -21,6 +21,9 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const REFERENCE_MAX = 100;
 export const PROOF_URL_MAX = 300;
+/** Sprint 17 (decision 15): the screenshot. The same limits as the server, which judges the file by its bytes. */
+export const PROOF_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const PROOF_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface PaymentData {
   id: string;
@@ -30,6 +33,7 @@ export interface PaymentData {
   method: PaymentMethod | null;
   reference: string | null;
   proofUrl: string | null;
+  hasProofImage: boolean;
   periodEnd: string | null;
   reason: string | null;
   createdAt: string;
@@ -88,6 +92,7 @@ function readPayment(value: unknown): PaymentData | null {
     method: PAYMENT_METHODS.includes(value.method as PaymentMethod) ? (value.method as PaymentMethod) : null,
     reference: text(value.reference),
     proofUrl: text(value.proofUrl),
+    hasProofImage: value.hasProofImage === true,
     periodEnd: text(value.periodEnd),
     reason: text(value.reason),
     createdAt: value.createdAt,
@@ -277,10 +282,18 @@ export interface ClaimForm {
   proofUrl: string;
 }
 
-export type ClaimProblems = Partial<Record<"method" | "reference" | "proofUrl", string>>;
+export type ClaimProblems = Partial<Record<"method" | "reference" | "proof" | "proofUrl", string>>;
+
+/** What is wrong with a chosen picture before it is sent, or null. */
+export function proofFileProblem(file: { type: string; size: number }): string | null {
+  if (!(PROOF_IMAGE_TYPES as readonly string[]).includes(file.type)) return "Use a JPG, PNG or WebP picture.";
+  if (file.size === 0) return "This file is empty. Choose another one.";
+  if (file.size > PROOF_IMAGE_MAX_BYTES) return "A picture can be at most 5 MB.";
+  return null;
+}
 
 /** The same checks the server makes (contracts/subscription-payments), so a form can say what is wrong before it is sent. */
-export function claimProblems(form: ClaimForm): ClaimProblems {
+export function claimProblems(form: ClaimForm, file: { type: string; size: number } | null = null): ClaimProblems {
   const problems: ClaimProblems = {};
   if (form.method === "") problems.method = "Choose how you paid.";
   const reference = form.reference.trim();
@@ -288,6 +301,9 @@ export function claimProblems(form: ClaimForm): ClaimProblems {
   else if (reference.length > REFERENCE_MAX) problems.reference = "The reference can be at most " + REFERENCE_MAX + " characters.";
   else if (/[<>]/.test(reference)) problems.reference = "Use plain text: < and > are not allowed.";
   const proof = form.proofUrl.trim();
+  const fileProblem = file === null ? null : proofFileProblem(file);
+  if (fileProblem !== null) problems.proof = fileProblem;
+  else if (file === null && proof === "") problems.proof = "Upload a screenshot or paste a link to the receipt.";
   if (proof !== "") {
     if (proof.length > PROOF_URL_MAX) problems.proofUrl = "The link can be at most " + PROOF_URL_MAX + " characters.";
     else if (!/^https:\/\/[^\s<>"']+$/i.test(proof)) problems.proofUrl = "The proof must be an https link.";
@@ -299,6 +315,16 @@ export function claimProblems(form: ClaimForm): ClaimProblems {
 export function claimBody(paymentId: string, form: ClaimForm): { paymentId: string; method: PaymentMethod; reference: string; proofUrl?: string } {
   const proof = form.proofUrl.trim();
   return { paymentId, method: form.method as PaymentMethod, reference: form.reference.trim(), ...(proof === "" ? {} : { proofUrl: proof }) };
+}
+
+/** What is sent: the JSON body when there is only a link, a form with the one picture (field "proof") when there is a picture. */
+export function claimPayload(paymentId: string, form: ClaimForm, file: File | null): ReturnType<typeof claimBody> | FormData {
+  const body = claimBody(paymentId, form);
+  if (file === null) return body;
+  const data = new FormData();
+  for (const [name, value] of Object.entries(body)) data.set(name, value);
+  data.set("proof", file);
+  return data;
 }
 
 /** The admin's payment instructions as lines of plain text (blank lines dropped). The page renders each as a text node: React escapes it. */

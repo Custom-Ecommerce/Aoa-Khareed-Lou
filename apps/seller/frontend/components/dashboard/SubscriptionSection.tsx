@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAfterWrite } from "@markaz/web-query/react";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
+import { PaymentProofField } from "@/components/dashboard/PaymentProofField";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   PAYMENT_METHOD_OPTIONS,
-  claimBody,
+  claimPayload,
   claimProblems,
   currentPlanKey,
   formatDate,
@@ -43,7 +44,7 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 /** One POST. Answered or failed, the server may have applied it, so what the cache holds of this store is dropped (`wrote`). */
 async function send(path: string, body: unknown, wrote: () => void): Promise<{ ok: true } | { ok: false; problem: ReturnType<typeof readProblem> }> {
   try {
-    const res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).finally(wrote);
+    const res = await fetch(path, { method: "POST", ...(body instanceof FormData ? { body } : { headers: JSON_HEADERS, body: JSON.stringify(body) }) }).finally(wrote);
     if (res.ok) return { ok: true };
     return { ok: false, problem: readProblem(await res.json().catch(() => null), "Something went wrong. Please try again.") };
   } catch {
@@ -72,6 +73,7 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
   const [busy, setBusy] = useState<string | null>(null);
   const [exceeds, setExceeds] = useState<string[]>([]);
   const [form, setForm] = useState<ClaimForm>({ method: "", reference: "", proofUrl: "" });
+  const [screenshot, setScreenshot] = useState<File | null>(null);
   const [problems, setProblems] = useState<ClaimProblems>({});
 
   const load = async () => {
@@ -98,16 +100,20 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
       return true;
     }
     setExceeds(result.problem.exceeds);
+    // Sprint 17 (decision 15): what the server refused about the picture is said at the picture.
+    if (result.problem.field === "proof") setProblems({ proof: result.problem.message });
     toast.error(result.problem.message);
     return false;
   }
 
   async function submitClaim(paymentId: string) {
-    const found = claimProblems(form);
+    const found = claimProblems(form, screenshot);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    const done = await act("claim", "/api/dashboard/subscription/payments/claim", claimBody(paymentId, form), "Thank you. We will check your payment soon.");
-    if (done) setForm({ method: "", reference: "", proofUrl: "" });
+    const done = await act("claim", "/api/dashboard/subscription/payments/claim", claimPayload(paymentId, form, screenshot), "Thank you. We will check your payment soon.");
+    if (!done) return;
+    setForm({ method: "", reference: "", proofUrl: "" });
+    setScreenshot(null);
   }
 
   if (loading) {
@@ -250,8 +256,18 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
                   ) : null}
                 </div>
 
+                <PaymentProofField
+                  file={screenshot}
+                  problem={problems.proof}
+                  disabled={busy !== null}
+                  onChange={(file, problem) => {
+                    setScreenshot(file);
+                    setProblems((found) => ({ ...found, proof: problem }));
+                  }}
+                />
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="payment-proof">Link to the receipt (optional)</Label>
+                  <Label htmlFor="payment-proof">Or paste a link to the receipt</Label>
                   <Input
                     id="payment-proof"
                     type="url"
@@ -282,6 +298,16 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
                   You said you paid by {methodLabel(open.method)}
                   {open.reference ? ", reference " + open.reference : ""}. Your plan starts as soon as we confirm it.
                 </p>
+                {open.hasProofImage ? (
+                  <a
+                    href={"/api/dashboard/subscription/payments/" + encodeURIComponent(open.id) + "/proof"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex min-h-11 items-center text-primary-ink underline-offset-4 hover:underline"
+                  >
+                    See your screenshot
+                  </a>
+                ) : null}
               </div>
             )}
           </div>

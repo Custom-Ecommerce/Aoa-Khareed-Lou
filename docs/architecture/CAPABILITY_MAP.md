@@ -191,6 +191,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/internal/retention/run` | POST | `system` |
 | `/api/internal/subscription-payments` | GET | `system` |
 | `/api/internal/subscription-payments/confirm` | POST | `system` |
+| `/api/internal/subscription-payments/proof` | GET | `system` |
 | `/api/internal/subscription-payments/reject` | POST | `system` |
 | `/api/internal/subscription-payments/void` | POST | `system` |
 | `/api/internal/subscriptions/expire` | GET | `system` |
@@ -367,6 +368,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/subscription/downgrade` | POST | `account` |
 | `/api/subscription/instructions` | GET | `account` |
 | `/api/subscription/payments` | POST | `account` |
+| `/api/subscription/payments/[id]/proof` | GET | `account` |
 | `/api/subscription/payments/claim` | POST | `account` |
 | `/api/team/accept` | POST | `account` |
 | `/api/team/invite` | GET | `public` |
@@ -457,6 +459,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/admin/stores/[id]/status` | `stores.status` |
 | `/api/admin/subscription-payments` | `payments.read` |
 | `/api/admin/subscription-payments/[id]/confirm` | `payments.decide` |
+| `/api/admin/subscription-payments/[id]/proof` | `payments.decide` |
 | `/api/admin/subscription-payments/[id]/reject` | `payments.decide` |
 | `/api/admin/subscription-payments/[id]/void` | `payments.void` |
 | `/api/admin/subscription-plans` | `plans.read`, `plans.write` |

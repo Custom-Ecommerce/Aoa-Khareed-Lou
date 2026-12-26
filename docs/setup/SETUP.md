@@ -89,7 +89,7 @@ Each app reads its own environment. Every variable the code reads is listed, wit
 | `UNSUBSCRIBE_SIGNING_SECRET` | yes | Without it no broadcast can be sent. |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` or `SMTP_*` | yes | E-mail. |
 | `APP_BASE_URL_SELLER` | yes | Links in e-mails. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (`CLOUDINARY_FOLDER` optional) | yes | Media uploads. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (`CLOUDINARY_FOLDER` optional) | yes | Media uploads, and the payment screenshots of plan upgrades. The screenshots are private files (Cloudinary type `authenticated`) in `<folder>/payment-proofs`: their address opens nothing without a signature, and only the backend reads them. Do not delete that folder: the pictures stay with the payment records. |
 | `ADMIN_BACKEND_API_URL` | yes | The go-live notice and the billing bridge to the admin backend. |
 | `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | yes in production | **Same values as the storefront.** |
 | `SITE_CONTENT_PREVIEW_SECRET` | for site-content preview | **Same value as the admin backend.** |
