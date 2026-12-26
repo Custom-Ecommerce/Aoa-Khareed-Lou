@@ -1,12 +1,12 @@
 # Route map
 
-Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`).
+Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`) and compared with them again on 2026-12-26 (Sprint 16).
 Route groups such as `(dashboard)` do not appear in a URL and are left out; `[id]` is a path parameter, `[[...path]]` an optional catch-all.
 Who may call each route: [CAPABILITY_MAP.md](CAPABILITY_MAP.md). The architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | App | Folder | Port | Pages | API routes |
 | --- | --- | --- | ---: | ---: |
-| Storefront | `apps/storefront/app` | 3000 | 34 | 20 |
+| Storefront | `apps/storefront/app` | 3000 | 35 | 20 |
 | Seller portal | `apps/seller/frontend/app` | 3002 | 51 | 120 |
 | Seller backend | `apps/seller/backend/src/app` | 4001 | 0 | 223 |
 | Admin backend | `apps/admin/backend/src/app` | 4010 | 1 | 84 |
