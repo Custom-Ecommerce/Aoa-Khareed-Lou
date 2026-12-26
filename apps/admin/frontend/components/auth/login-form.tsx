@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { announceSignedOut, COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
+import { announceSignedOut } from "@markaz/web-query";
+import { COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
