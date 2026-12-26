@@ -69,3 +69,9 @@ export function chosenReturnItems(eligibility: StorefrontReturnEligibility | nul
     .map((line) => ({ productId: line.productId, variantId: line.variantId, quantity: allowed(quantities[returnLineKeyOf(line)], line) }))
     .filter((item) => item.quantity > 0);
 }
+
+/** BUG-S17-005: the store's 400 starts with the field's name in the data ("note: note cannot ..."). The shopper reads the sentence only. */
+export function plainRefusal(message: string): string {
+  const sentence = message.replace(/^[a-z][\w.]*: /i, "");
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}

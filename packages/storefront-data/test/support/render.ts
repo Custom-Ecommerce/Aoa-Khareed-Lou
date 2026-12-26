@@ -17,7 +17,7 @@ interface Renderer {
 }
 const renderer = createRequire(new URL("../../../web-query/package.json", import.meta.url))("react-test-renderer") as {
   act(run: () => Promise<void> | void): Promise<void>;
-  create(element: React.ReactElement): Renderer;
+  create(element: React.ReactElement, options: { createNodeMock(element: React.ReactElement): unknown }): Renderer;
 };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -34,8 +34,11 @@ export function textOf(node: TestNode | string): string {
 
 export async function mount(element: React.ReactElement) {
   let view!: Renderer;
+  /** What a component did to a real element through its ref: "focus h3", "show h3". */
+  const moves: string[] = [];
+  const createNodeMock = ({ type }: React.ReactElement) => ({ focus: () => moves.push("focus " + String(type)), scrollIntoView: () => moves.push("show " + String(type)) });
   await act(async () => {
-    view = renderer.create(element);
+    view = renderer.create(element, { createNodeMock });
   });
   const tags = (tag: string): TestNode[] => view.root.findAll((node) => node.type === tag);
   const one = (nodes: TestNode[], what: string): TestNode => {
@@ -43,6 +46,7 @@ export async function mount(element: React.ReactElement) {
     return nodes[0]!;
   };
   return {
+    moves,
     tags,
     text: () => textOf(view.root),
     buttons: (name: string) => tags("button").filter((node) => textOf(node) === name),

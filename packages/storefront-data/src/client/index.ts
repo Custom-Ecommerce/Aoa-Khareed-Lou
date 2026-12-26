@@ -32,7 +32,7 @@ export type { UseOrderTrackingResult } from "./use-order-tracking";
 export { useReturnRequest } from "./use-return-request";
 export type { ReturnRequestStatus, UseReturnRequestResult } from "./use-return-request";
 // Sprint 17 (D-144, decision 22): the whole return form, one copy; a theme only draws it.
-export { useReturnForm } from "./use-return-form";
+export { focusWhenShown, revealWhenShown, useReturnForm } from "./use-return-form";
 export type { UseReturnFormResult } from "./use-return-form";
 export { RETURN_NOTE_MAX, RETURN_REASONS } from "../domain/return-form";
 export type { ReturnFormLine } from "../domain/return-form";

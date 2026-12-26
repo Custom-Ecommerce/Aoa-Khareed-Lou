@@ -161,6 +161,28 @@ export async function checkReturnForm(theme: string, Page: ComponentType<{ order
     await view.unmount();
   });
 
+  await check("BUG-S17-005: a value the store refuses is said in plain words, without the name of the field in the data", async () => {
+    const answer = async () => Promise.reject(new OrderRejectedError({ code: "invalid_request", message: "note: note cannot contain < or >", field: "note" } as never));
+    const { view, returnForm } = await ask({ answer });
+    await view.type(view.field("Mug"), "1");
+    await view.submit(returnForm()!);
+    assert.ok(view.text().includes("Note cannot contain < or >"));
+    assert.equal(view.text().includes("note: "), false);
+    await view.unmount();
+  });
+
+  // Stiletto's tracking page has no footer and keeps the answer on the screen by itself (seen in Chrome at 375 px).
+  if (theme !== "stiletto") {
+    await check("the keyboard goes to the form when it opens, and the return number is brought into view when the long form goes away", async () => {
+      const { view, returnForm } = await ask();
+      assert.deepEqual(view.moves, ["focus h3"]);
+      await view.type(view.field("Mug"), "1");
+      await view.submit(returnForm()!);
+      assert.deepEqual(view.moves, ["focus h3", "focus h3", "show h3"]);
+      await view.unmount();
+    });
+  }
+
   await check("on a phone every box and button is at least 44 px high and a long name breaks instead of pushing the quantity out", async () => {
     const tall = /(?:^|\s)(?:min-)?h-(?:1[1-9]|control|tap)(?:\s|$)/;
     const { view, returnForm } = await open();

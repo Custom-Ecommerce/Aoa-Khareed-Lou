@@ -6,6 +6,15 @@ import type { ReturnFormLine } from "../domain/return-form";
 import type { ReturnReasonCode } from "../transport/types";
 import { useReturnRequest } from "./use-return-request";
 
+/** The ref of a heading that replaces the pressed button: the keyboard and the screen reader are taken to it. */
+export const focusWhenShown = (node: HTMLElement | null): void => node?.focus({ preventScroll: true });
+
+/** The ref of the answer that replaces the long form: it is brought into view too, because the page just got much shorter. */
+export const revealWhenShown = (node: HTMLElement | null): void => {
+  focusWhenShown(node);
+  node?.scrollIntoView({ block: "center" });
+};
+
 export interface UseReturnFormResult {
   /** The shopper pressed "Request a return". Nothing is asked from the store before that. */
   opened: boolean;

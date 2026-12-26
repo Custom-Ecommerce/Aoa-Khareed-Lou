@@ -2,14 +2,11 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import type { FormEvent } from "react";
-import { RETURN_NOTE_MAX, RETURN_REASONS, useReturnForm } from "@markaz/storefront-data/client";
+import { RETURN_NOTE_MAX, RETURN_REASONS, focusWhenShown, revealWhenShown, useReturnForm } from "@markaz/storefront-data/client";
 import type { ReturnReasonCode } from "@markaz/storefront-data";
 import { cn } from "../lib/cn";
 import { Button } from "../ui/button";
 import { Field, FieldError, SelectField, fieldClass } from "../ui/field";
-
-/* The pressed button goes away, so the keyboard and the screen reader are taken to what came instead. */
-const takeFocus = (node: HTMLElement | null): void => node?.focus({ preventScroll: true });
 
 /*
  * "Request a return" under the steps of a delivered order (Sprint 17, D-144, decision 22). What may be returned, the words and the calls are in useReturnForm,
@@ -25,7 +22,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
           <Check className="r-heavy size-5" strokeWidth={3} />
         </span>
         <div className="min-w-0">
-          <h3 ref={takeFocus} tabIndex={-1} className="font-sans text-h4">
+          <h3 ref={revealWhenShown} tabIndex={-1} className="font-sans text-h4">
             Return requested
           </h3>
           <p className="text-small text-subtle">
@@ -44,7 +41,7 @@ export function ReturnRequest({ orderId, phone }: { orderId: string; phone: stri
   }
   return (
     <section aria-label="Request a return" className="mt-6 flex flex-col gap-4 border-t border-border pt-5">
-      <h3 ref={takeFocus} tabIndex={-1} className="font-sans text-h4">
+      <h3 ref={focusWhenShown} tabIndex={-1} className="font-sans text-h4">
         Request a return
       </h3>
       {form.checking ? (

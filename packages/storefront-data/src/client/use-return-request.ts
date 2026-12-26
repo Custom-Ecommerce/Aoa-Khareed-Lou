@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { plainRefusal } from "../domain/return-form";
 import { OrderRejectedError, ReturnRefusedError } from "../transport/errors";
 import type { ReturnReasonCode, StorefrontReturnCreated, StorefrontReturnEligibility } from "../transport/types";
 import { useOrderTransport } from "./context";
@@ -37,7 +38,7 @@ export function useReturnRequest(): UseReturnRequestResult {
   const toMessage = (error: unknown): string => {
     if (error instanceof ReturnRefusedError) return error.message;
     if (error instanceof OrderRejectedError && error.rejection.code === "rate_limited") return "Too many attempts. Please wait a moment and try again.";
-    if (error instanceof OrderRejectedError && error.rejection.code === "invalid_request") return error.rejection.message;
+    if (error instanceof OrderRejectedError && error.rejection.code === "invalid_request") return plainRefusal(error.rejection.message);
     return "We could not reach the store. Please try again.";
   };
 
