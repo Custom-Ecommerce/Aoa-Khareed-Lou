@@ -24,6 +24,11 @@ export function ContactHandledInfo({ message }: { message: ContactRow }) {
   );
 }
 
+/** Someone else changed the message first. In the list the card can leave the tab with its text, so the list says it in a toast. */
+export function conflictNotice(onMessage: boolean): { toast: string | null; inline: string | null } {
+  return onMessage ? { toast: null, inline: "Someone changed this message. It was loaded again." } : { toast: "Someone changed this message. The list was loaded again.", inline: null };
+}
+
 /**
  * "Mark as handled" or "Re-open" for one message, in the list and on the message itself (there with the optional note). The write carries the message's version:
  * when someone else changed it first, nothing is overwritten and the page reads it again. Only a level with the inbox capability sees the button.
@@ -49,8 +54,11 @@ export function ContactStatusActions({ message, withNote = false, onChanged, onC
       onChanged(result.value);
       return;
     }
-    setProblem(result.failure.revisionConflict ? "Someone changed this message. It was loaded again." : result.failure.message);
-    if (result.failure.revisionConflict) onConflict();
+    if (!result.failure.revisionConflict) return setProblem(result.failure.message);
+    const notice = conflictNotice(withNote);
+    setProblem(notice.inline);
+    if (notice.toast !== null) toast.error(notice.toast);
+    onConflict();
   }
 
   return (

@@ -4,7 +4,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { CapabilitiesProvider } from "../components/dashboard/capabilities";
-import { ContactHandledInfo, ContactStatusActions } from "../components/support/contact-handling";
+import { ContactHandledInfo, ContactStatusActions, conflictNotice } from "../components/support/contact-handling";
 import { CONTACT_STATUSES, changeContactStatus, contactTabs, fetchContactMessages, parseSupportState, readSupportFailure, type ContactRow } from "../lib/support";
 import { toneOf } from "../lib/status";
 
@@ -106,4 +106,9 @@ test("the console's own route forwards only the known keys, refuses a bad id or 
   for (const bad of [{ status: "handled" }, { revision: 2, status: "closed" }, { revision: 2, status: "handled", note: 5 }, { revision: 2, status: "handled", note: "x".repeat(1001) }]) assert.equal((await post(ID, bad)).status, 400);
   assert.equal((await post(ID, { revision: 2, status: "handled" }, "")).status, 401);
   assert.equal(calls.length, 1);
+});
+
+test("a message someone else changed first: the list says so in a toast, because the card itself can leave the tab; the open message says it in place", () => {
+  assert.deepEqual(conflictNotice(false), { toast: "Someone changed this message. The list was loaded again.", inline: null });
+  assert.deepEqual(conflictNotice(true), { toast: null, inline: "Someone changed this message. It was loaded again." });
 });
