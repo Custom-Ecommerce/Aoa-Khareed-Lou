@@ -495,6 +495,19 @@ test('refund: two parallel refunds leave a correct sum: one wins, the other read
   assert.equal(stored(ret._id).refunds.length, 1);
 });
 
+test('BUG-S16-090: a refund sent again after its answer was lost, or from a page that is out of date, is refused and not recorded twice', async () => {
+  const ret = await received();
+  const send = (alreadyRefunded: number) => call(refundPOST, 'POST', String(ret._id), { body: { amount: 500, method: 'cash', alreadyRefunded } });
+  assert.equal((await send(0)).status, 200);
+  const again = await send(0);
+  assert.equal(again.status, 409);
+  assert.equal((await json(again)).code, 'RETURN_STATUS_CHANGED');
+  assert.equal(stored(ret._id).refundAmount, 500, 'one refund, not two');
+  assert.equal((stored(ret._id).refunds as unknown[]).length, 1);
+  assert.equal((await send(500)).status, 200, 'a second refund on purpose, from a page that shows the first one');
+  assert.equal(stored(ret._id).refundAmount, 1000);
+});
+
 test('refund: the cap is the paid value of what was RECEIVED, with its discount share, and delivery is never in it', async () => {
   world.order();
   // One shirt asked for and received: gross 1000, discount share round(250 x 1000 / 2500) = 100, so 900.

@@ -100,7 +100,9 @@ export default function DashboardReturnsPage() {
       await load();
       return data;
     } catch {
-      setNotice({ tone: "error", text: "Could not reach the server. Please try again." });
+      // The server may have saved it although no answer came back, so the seller must see the return as it is now.
+      setNotice({ tone: "error", text: "Could not reach the server. It may have been saved, so check the return below before you do it again." });
+      void load();
       return null;
     }
   }
@@ -486,7 +488,7 @@ function ReturnDialogs({
                 onClick={() => {
                   const issue = refundProblem({ amount, left, reference });
                   setProblem(issue);
-                  if (issue === null) void run(() => onRefund(ret, { amount: Number(amount.replace(/[,\s]/g, "")), method, ...(reference.trim() === "" ? {} : { reference: reference.trim() }) }));
+                  if (issue === null) void run(() => onRefund(ret, { amount: Number(amount.replace(/[,\s]/g, "")), method, alreadyRefunded: ret.refundAmount, ...(reference.trim() === "" ? {} : { reference: reference.trim() }) }));
                 }}
               >
                 {busy ? "Saving…" : "Record refund"}

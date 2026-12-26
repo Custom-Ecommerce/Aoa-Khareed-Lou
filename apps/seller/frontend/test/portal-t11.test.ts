@@ -48,3 +48,11 @@ test("BUG-S16-089: a save after the session ended says so and offers to sign in 
   assert.match(hook, /res\.status === 401/);
   assert.match(hook, /window\.open\("\/login\?clear=1", "_blank", "noopener"\)/);
 });
+
+test("BUG-S16-090: a refund is sent with the total the page shows, and a lost answer reads the return again", () => {
+  const page = source("app/(dashboard)/s/[storeId]/returns/page.tsx");
+  assert.match(page, /alreadyRefunded: ret\.refundAmount/);
+  const lost = page.slice(page.indexOf("} catch {"), page.indexOf("async function approve"));
+  assert.match(lost, /void load\(\)/);
+  assert.doesNotMatch(lost, /Please try again/);
+});

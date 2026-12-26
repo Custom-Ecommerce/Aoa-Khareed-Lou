@@ -120,6 +120,8 @@ export const returnRefundRequestSchema = z
     amount: z.number({ error: 'amount must be a number' }).int('amount must be whole rupees').min(1, 'amount must be at least 1').max(10_000_000, 'amount is too large'),
     method: z.enum(REFUND_METHODS, { error: 'choose bank, jazzcash, easypaisa or cash' }),
     reference: plainLine(RETURN_REFERENCE_MAX, 'reference').optional(),
+    /** BUG-S16-090: the refunded total the seller saw. When it is no longer true (a lost answer, another tab) nothing is recorded. */
+    alreadyRefunded: z.number({ error: 'alreadyRefunded must be a number' }).int('alreadyRefunded must be whole rupees').min(0, 'alreadyRefunded cannot be negative').optional(),
   })
   .strict()
   .transform((value) => ({ ...value, reference: value.reference === undefined || value.reference === '' ? null : value.reference }));
