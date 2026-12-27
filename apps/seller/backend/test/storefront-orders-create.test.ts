@@ -1,5 +1,5 @@
 // Storefront orders: create and idempotency. Split from test/storefront-orders.test.ts (S13-B3); the shared stubs, hooks and helpers are in ./support/storefront-orders-world.ts.
-import { STORE_ID, OTHER_STORE_ID, SHIRT, MUG, OrderModel, createPOST, orders, movements, reads, dupKeyError, VARIANT_OF, variant, CUSTOMER, newKey, post, order, stock, line } from './support/storefront-orders-world';
+import { STORE_ID, OTHER_STORE_ID, SHIRT, MUG, OrderModel, createPOST, orders, products, movements, reads, dupKeyError, VARIANT_OF, variant, CUSTOMER, newKey, post, order, stock, line } from './support/storefront-orders-world';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { storefrontOrderCreatedResponseSchema } from '@/lib/contracts';
@@ -178,6 +178,19 @@ test('two simultaneous submissions with one key save one order and take stock on
   assert.equal(bodyA.data.orderId, bodyB.data.orderId);
   assert.equal(orders.length, 1);
   assert.equal(stock(SHIRT), 8, 'the losing request gave its units back');
+});
+
+test('BUG-S16-078: a double submit that takes the last units answers both with the saved order, never "out of stock"', async () => {
+  reads.staleOrderReads = 2;
+  products.get(SHIRT)!.variants[0].stockQuantity = 2;
+  const key = newKey();
+  const [a, b] = await Promise.all([order({}, { 'idempotency-key': key }), order({}, { 'idempotency-key': key })]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 201]);
+  assert.equal((await a.json()).data.orderId, (await b.json()).data.orderId);
+  assert.equal(orders.length, 1);
+  assert.equal(stock(SHIRT), 0);
+  // Another shopper is still told the truth.
+  assert.equal((await order({}, { 'idempotency-key': newKey() })).status, 409);
 });
 
 test('an order-id collision is retried with a fresh id', async () => {

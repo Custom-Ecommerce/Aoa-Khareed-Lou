@@ -158,7 +158,8 @@ test('by-key resolves only VERIFIED custom domains, and a dotted key is a domain
   storeRow = activeStore();
   const res = await byKeyGET(get('/x'), keyCtx('Shop.Example.com'));
   assert.equal(res.status, 200);
-  assert.deepEqual(calls.storeFindOne, [{ domain: 'shop.example.com', customDomainStatus: 'verified' }]);
+  // BUG-S16-076: the $type condition lets the database use the domain index.
+  assert.deepEqual(calls.storeFindOne, [{ domain: 'shop.example.com', $and: [{ domain: { $type: 'string' } }], customDomainStatus: 'verified' }]);
 });
 
 test('by-key answers 404 STORE_NOT_FOUND for an unknown store', async () => {

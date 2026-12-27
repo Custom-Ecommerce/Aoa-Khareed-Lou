@@ -9,7 +9,8 @@ import { History, Minus, Plus, Search } from "lucide-react";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
-import { useStoreHref } from "@/lib/dashboard-context";
+import { useDashboard, useStoreHref } from "@/lib/dashboard-context";
+import { roleCan } from "@/lib/role-access";
 import { refusalMessage } from "@/lib/product-actions";
 import { needingAttention, orderByUrgency, STOCK_REASONS } from "@/lib/inventory-view";
 import { formatDateTime, stockReasonLabel, stockStatusLabel } from "@/lib/format";
@@ -100,6 +101,8 @@ function StockHistory({ row, onClose }: { row: Row; onClose: () => void }) {
  * belong to the rows on screen, so both stay locked until those counts are saved or put back.
  */
 export default function InventoryPage() {
+  // A cashier reads the stock and its history; the counts, the warning level and the tracking are for a role that may change them.
+  const canWrite = roleCan(useDashboard().activeStore.role, "inventory.write");
   const storeFetch = useStoreFetch();
   const href = useStoreHref();
   const [search, setSearch] = useState("");
@@ -217,6 +220,7 @@ export default function InventoryPage() {
     const { variant } = row;
     if (!variant.trackQuantity) return <span className="text-sm text-muted-foreground">Not counted</span>;
     const shown = counts[variant.id] ?? String(justSaved[variant.id]?.quantity ?? variant.stockQuantity);
+    if (!canWrite) return <span className="text-sm tabular-nums">{shown} in stock</span>;
     const bump = (by: number) => {
       const base = Number(shown);
       const next = Math.max(0, (Number.isFinite(base) ? base : 0) + by);
@@ -297,14 +301,13 @@ export default function InventoryPage() {
     },
     { header: "Status", render: statusBadge },
     { header: "Count", render: quantityControl },
-    { header: "Warn me at", render: thresholdInput },
-    { header: "Count stock", render: trackBox },
+    ...(canWrite ? [{ header: "Warn me at", render: thresholdInput }, { header: "Count stock", render: trackBox }] : []),
     { header: <span className="sr-only">History</span>, render: historyButton, className: "text-right" },
   ];
 
     return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Inventory" description="Type the number you counted, then save. Every change is kept in the history with its reason.">
+      <PageHeader title="Inventory" description={canWrite ? "Type the number you counted, then save. Every change is kept in the history with its reason." : "What is in stock now. Every change is kept in the history with its reason."}>
         <RefreshButton />
       </PageHeader>
 
@@ -342,7 +345,7 @@ export default function InventoryPage() {
           headingLevel={2}
           title={query !== "" ? "No matching products" : "No stock to count yet"}
           description={query !== "" ? "Try another search." : "Add a product and its stock will appear here, ready to count."}
-          action={query === "" ? <Button className="h-11 md:h-9" render={<Link href={href("/products/new")} />}>Add a product</Button> : undefined}
+          action={query === "" && canWrite ? <Button className="h-11 md:h-9" render={<Link href={href("/products/new")} />}>Add a product</Button> : undefined}
         />
       ) : (
         <form
@@ -391,13 +394,15 @@ export default function InventoryPage() {
                       {statusBadge(row)}
                     </div>
                     {quantityControl(row)}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {trackBox(row)}
-                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                        Warn me at
-                        {thresholdInput(row)}
-                      </label>
-                    </div>
+                    {canWrite ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {trackBox(row)}
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          Warn me at
+                          {thresholdInput(row)}
+                        </label>
+                      </div>
+                    ) : null}
                     {historyButton(row)}
                   </li>
                 ))}
@@ -418,37 +423,39 @@ export default function InventoryPage() {
             </div>
           ) : null}
 
-          <SaveBar
-            dirty={locked}
-            saving={saving}
-            saveLabel={edited.length > 0 ? `Save ${edited.length} ${edited.length === 1 ? "change" : "changes"}` : "Save changes"}
-            disabledReason={locked && reason.trim() === "" ? "Add a reason to save." : null}
-            onDiscard={() => setCounts({})}
-          >
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <label htmlFor="stock-reason" className="text-sm font-medium">Reason</label>
-              <Input
-                id="stock-reason"
-                placeholder="Why is the count changing?"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                maxLength={200}
-                className="h-11 w-56 max-w-full md:h-9"
-              />
-              <span className="flex flex-wrap gap-1.5" aria-label="Common reasons">
-                {STOCK_REASONS.map((text) => (
-                  <button
-                    key={text}
-                    type="button"
-                    onClick={() => setReason(text)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs hover:bg-muted md:min-h-8"
-                  >
-                    {text}
-                  </button>
-                ))}
-              </span>
-            </div>
-          </SaveBar>
+          {canWrite ? (
+            <SaveBar
+              dirty={locked}
+              saving={saving}
+              saveLabel={edited.length > 0 ? `Save ${edited.length} ${edited.length === 1 ? "change" : "changes"}` : "Save changes"}
+              disabledReason={locked && reason.trim() === "" ? "Add a reason to save." : null}
+              onDiscard={() => setCounts({})}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <label htmlFor="stock-reason" className="text-sm font-medium">Reason</label>
+                <Input
+                  id="stock-reason"
+                  placeholder="Why is the count changing?"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={200}
+                  className="h-11 w-56 max-w-full md:h-9"
+                />
+                <span className="flex flex-wrap gap-1.5" aria-label="Common reasons">
+                  {STOCK_REASONS.map((text) => (
+                    <button
+                      key={text}
+                      type="button"
+                      onClick={() => setReason(text)}
+                      className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs hover:bg-muted md:min-h-8"
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </SaveBar>
+          ) : null}
         </form>
       )}
 

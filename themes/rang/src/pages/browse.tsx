@@ -4,7 +4,7 @@ import { Search as SearchIcon, SearchX, Store, TriangleAlert, X } from "lucide-r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { biggestDiscount, freeDeliveryProgress, MAX_SEARCH_LENGTH, newArrivals, onSaleProducts, storePaths, type CatalogPageProps, type CollectionPageProps, type CollectionsPageProps, type HomePageProps, type SearchPageProps } from "@markaz/storefront-data";
+import { biggestDiscount, freeDeliveryProgress, MAX_SEARCH_LENGTH, newArrivals, onSaleProducts, storePaths, type CatalogPageProps, type CollectionPageProps, type CollectionsPageProps, type HomePageProps, type SearchPageProps, pictureSources } from "@markaz/storefront-data";
 import { useRecentSearches } from "@markaz/storefront-data/client";
 import { Hero } from "../components/hero";
 import { CategoryRow, countOf, MoreCategories, OfferBlocks, Spotlight, spotlightOf } from "../components/home/blocks";
@@ -117,7 +117,7 @@ function Banner({ title, children, crumbs, image, tone }: { title: string; child
         {image ? (
           // The picture takes the banner's height; it never makes the banner taller.
           <div className="relative hidden w-1/3 max-w-96 shrink-0 sm:block">
-            <img src={image.url} alt="" width={600} height={600} className="absolute inset-0 size-full object-cover" />
+            <img {...pictureSources(image.url, "24rem")} alt="" width={600} height={600} className="absolute inset-0 size-full object-cover" />
           </div>
         ) : null}
       </header>

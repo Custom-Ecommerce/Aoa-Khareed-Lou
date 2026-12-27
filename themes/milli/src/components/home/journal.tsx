@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { storePaths, type ArticleCardVM } from "@markaz/storefront-data";
+import { storePaths, type ArticleCardVM, pictureSources } from "@markaz/storefront-data";
 import { cn } from "../../lib/cn";
 import { SectionHead } from "../states";
 
@@ -15,7 +15,7 @@ export function Journal({ articles }: { articles: ArticleCardVM[] }) {
           <li key={article.id} className="group relative flex min-w-0 flex-col gap-2">
             {article.coverUrl ? (
               <span className="block overflow-hidden bg-media">
-                <img src={article.coverUrl} alt="" loading="lazy" width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.04]" />
+                <img {...pictureSources(article.coverUrl, "(min-width: 768px) 33vw, 100vw")} alt="" loading="lazy" width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.04]" />
               </span>
             ) : null}
             <div className={cn("flex flex-col gap-2", article.coverUrl ? "pt-1" : "border-t border-foreground pt-4")}>

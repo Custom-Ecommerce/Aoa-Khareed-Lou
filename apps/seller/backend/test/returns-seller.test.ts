@@ -442,6 +442,7 @@ test('refund: between Rs. 1 and what is left of the paid value of what came back
   assert.equal(tooMuch.status, 422);
   const answer = await json(tooMuch);
   assert.equal(answer.code, 'REFUND_EXCEEDS_CAP');
+  assert.match(JSON.stringify(answer), /At most Rs\. 2,250 can still be refunded on this return\./, 'BUG-S16-013: thousands separator, as everywhere else');
   assert.equal(answer.field, 'amount');
   assert.equal(stored(ret._id).refundAmount, null, 'nothing was recorded');
   for (const amount of [0, -1, 1.5, '100']) assert.equal((await call(refundPOST, 'POST', String(ret._id), { body: { amount, method: 'cash' } })).status, 400, String(amount));
@@ -492,6 +493,19 @@ test('refund: two parallel refunds leave a correct sum: one wins, the other read
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
   assert.equal(stored(ret._id).refundAmount, 1500, 'never 3000, never above the cap');
   assert.equal(stored(ret._id).refunds.length, 1);
+});
+
+test('BUG-S16-090: a refund sent again after its answer was lost, or from a page that is out of date, is refused and not recorded twice', async () => {
+  const ret = await received();
+  const send = (alreadyRefunded: number) => call(refundPOST, 'POST', String(ret._id), { body: { amount: 500, method: 'cash', alreadyRefunded } });
+  assert.equal((await send(0)).status, 200);
+  const again = await send(0);
+  assert.equal(again.status, 409);
+  assert.equal((await json(again)).code, 'RETURN_STATUS_CHANGED');
+  assert.equal(stored(ret._id).refundAmount, 500, 'one refund, not two');
+  assert.equal((stored(ret._id).refunds as unknown[]).length, 1);
+  assert.equal((await send(500)).status, 200, 'a second refund on purpose, from a page that shows the first one');
+  assert.equal(stored(ret._id).refundAmount, 1000);
 });
 
 test('refund: the cap is the paid value of what was RECEIVED, with its discount share, and delivery is never in it', async () => {

@@ -23,8 +23,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "../../shared/components/primitives/button";
+import { colourWishNotes, readColourWishes } from "@markaz/storefront-data/client";
 import { parseNumericPrice, useCartContext } from "../../shared/context/CartContext";
 import { useStoreData } from "../../shared/context/StoreDataContext";
 import { BrandDisplay } from "../brand/BrandDisplay";
@@ -48,7 +49,7 @@ const createEmptyAddress = (): AddressDetails => ({
 });
 
 const inputBaseClasses =
-  "w-full h-11 bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid)/40 transition-colors";
+  "w-full h-11 bg-(--ink-solid)/5 border border-(--form-border) rounded-xl pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid) transition-colors";
 const labelBaseClasses =
   "text-xs text-(--text-primary)/70 tracking-wider uppercase font-medium";
 
@@ -74,7 +75,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function PaymentOption({ selected, title, description, onSelect }: { selected: boolean; title: string; description: string; onSelect: () => void }) {
   return (
-    <label className="p-4 bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl flex items-start gap-3 cursor-pointer">
+    <label className="p-4 bg-(--ink-solid)/5 border border-(--form-border) rounded-xl flex items-start gap-3 cursor-pointer">
       <input type="radio" name="paymentMethod" checked={selected} onChange={onSelect} className="sr-only" />
       <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-(--cta-strong) flex items-center justify-center shrink-0">
         {selected && <span className="w-2 h-2 rounded-full bg-(--cta-strong)" />}
@@ -150,7 +151,7 @@ function DiscountCodeBox({ storedCode, appliedCode, error, busy, onApply, onRemo
               apply();
             }
           }}
-          className="min-w-0 flex-1 h-10 rounded-lg border border-(--text-inverse)/20 bg-(--on-media-bg)/5 px-3 text-xs uppercase text-[var(--text-inverse)] placeholder:normal-case placeholder:text-(--text-inverse)/40 focus:outline-none focus:border-(--text-inverse)/50"
+          className="min-w-0 flex-1 h-10 rounded-lg border border-(--text-inverse)/50 bg-(--on-media-bg)/5 px-3 text-xs uppercase text-[var(--text-inverse)] placeholder:normal-case placeholder:text-(--text-inverse)/40 focus:outline-none focus:border-(--text-inverse)"
         />
         <button type="button" onClick={apply} disabled={busy || text.trim() === ""} className="h-10 shrink-0 rounded-lg border border-(--text-inverse)/30 px-3 text-xs font-semibold text-[var(--text-inverse)] disabled:opacity-50">
           {busy ? "Checking…" : "Apply"}
@@ -369,6 +370,11 @@ export function CheckoutSection({
   const [sameOnWhatsapp, setSameOnWhatsapp] = useState(true);
   const [whatsapp, setWhatsapp] = useState("");
   const [notes, setNotes] = useState("");
+  // BUG-S16-049: the colour wishes typed on the product pages start the order notes, once the kept cart is read. What the shopper types here is never touched.
+  const wishNotes = useMemo(() => (cartItems.length > 0 ? colourWishNotes(cartItems, readColourWishes()) : ""), [cartItems]);
+  useEffect(() => {
+    if (wishNotes !== "") setNotes((current) => (current === "" ? wishNotes : current));
+  }, [wishNotes]);
   const [chosenPayment, setChosenPayment] = useState<"cod" | "card">("cod");
   // A method is hidden when the store does not offer it, so a choice made earlier cannot outlive the option. A store with
   // cash on delivery switched off (Sprint 4) is card only: the card option is the one and only choice.
@@ -584,7 +590,7 @@ export function CheckoutSection({
                 }}
                 aria-invalid={fieldErrors.notes ? true : undefined}
                 aria-describedby={fieldErrors.notes ? "order-notes-error" : undefined}
-                className={`w-full bg-(--ink-solid)/5 border border-(--ink-solid)/10 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid)/40 transition-colors resize-none ${fieldErrors.notes ? inputErrorClasses : ""}`}
+                className={`w-full bg-(--ink-solid)/5 border border-(--form-border) rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-(--text-primary)/30 focus:outline-none focus:border-(--ink-solid) transition-colors resize-none ${fieldErrors.notes ? inputErrorClasses : ""}`}
               />
               <FieldError id="order-notes-error" message={fieldErrors.notes} />
             </div>
@@ -661,9 +667,9 @@ export function CheckoutSection({
 
                           <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
                             <div>
-                              <h4 className="text-xs font-medium text-[var(--text-inverse)] truncate">
+                              <h3 className="text-xs font-medium text-[var(--text-inverse)] truncate">
                                 {item.title}
-                              </h4>
+                              </h3>
                               <p className="text-[11px] text-(--text-inverse)/50 mt-0.5">
                                 Qty: {item.quantity} {item.variantTitle ? `| ${item.variantTitle}` : item.size ? `| Size: ${item.size}` : ""}
                               </p>
@@ -694,7 +700,7 @@ export function CheckoutSection({
               {/* Subtotal & Action Footer */}
               <div className="space-y-3 pt-3 border-t border-(--text-inverse)/10 shrink-0 mt-3">
                 {orderError && (
-                  <div className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-on-band)] text-xs">
+                  <div role="alert" className="p-3 bg-(--status-error-solid)/10 border border-(--status-error-solid)/30 rounded-xl flex items-start gap-2 text-[var(--status-error-on-band)] text-xs">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{orderError}</span>
                   </div>

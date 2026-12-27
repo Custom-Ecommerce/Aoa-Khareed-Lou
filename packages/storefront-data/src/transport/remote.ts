@@ -1,3 +1,4 @@
+import { urlPart } from "./url-part";
 import type { z } from "zod";
 import { CACHE_WINDOW_HEADER, cacheWindow, storeTags } from "@markaz/platform-kit/cache-tags";
 import { PREVIEW_CREDENTIAL_HEADER } from "@markaz/platform-kit/preview";
@@ -326,7 +327,7 @@ function makeOrderTransport(
       // The seller backend has the order number in the path and the phone in the query; the BFF takes both in a POST body.
       const result =
         returnStyle === "backend"
-          ? await exchange("GET", "/orders/" + encodeURIComponent(input.orderId) + "/return-eligibility?phone=" + encodeURIComponent(input.phone), { retry: true })
+          ? await exchange("GET", "/orders/" + urlPart(input.orderId) + "/return-eligibility?phone=" + urlPart(input.phone), { retry: true })
           : await exchange("POST", "/orders/return-eligibility", { body: { orderId: input.orderId, phone: input.phone }, retry: true });
       if (result.status === 404 && errorCode(result.body) === "ORDER_NOT_FOUND") return null;
       throwIfRefused(result);
@@ -338,7 +339,7 @@ function makeOrderTransport(
       const body = { phone: input.phone, items: input.items, reasonCode: input.reasonCode, ...(input.note ? { note: input.note } : {}) };
       const result =
         returnStyle === "backend"
-          ? await exchange("POST", "/orders/" + encodeURIComponent(input.orderId) + "/returns", { body, retry: false })
+          ? await exchange("POST", "/orders/" + urlPart(input.orderId) + "/returns", { body, retry: false })
           : await exchange("POST", "/orders/returns", { body: { orderId: input.orderId, ...body }, retry: false });
       if (result.status === 404 && errorCode(result.body) === "ORDER_NOT_FOUND") return null;
       throwIfReturnRefused(result);
@@ -351,7 +352,7 @@ function makeOrderTransport(
       // Like the return eligibility: the backend has the order number in the path and the phone in the query; the BFF takes both in a POST body.
       const result =
         returnStyle === "backend"
-          ? await exchange("GET", "/orders/" + encodeURIComponent(input.orderId) + "/review-eligibility?phone=" + encodeURIComponent(input.phone), { retry: true })
+          ? await exchange("GET", "/orders/" + urlPart(input.orderId) + "/review-eligibility?phone=" + urlPart(input.phone), { retry: true })
           : await exchange("POST", "/orders/review-eligibility", { body: { orderId: input.orderId, phone: input.phone }, retry: true });
       if (result.status === 404 && errorCode(result.body) === "ORDER_NOT_FOUND") return null;
       throwIfRefused(result);
@@ -370,7 +371,7 @@ function makeOrderTransport(
       };
       const result =
         returnStyle === "backend"
-          ? await exchange("POST", "/orders/" + encodeURIComponent(input.orderId) + "/reviews", { body, retry: false })
+          ? await exchange("POST", "/orders/" + urlPart(input.orderId) + "/reviews", { body, retry: false })
           : await exchange("POST", "/orders/reviews", { body: { orderId: input.orderId, ...body }, retry: false });
       if (result.status === 404 && errorCode(result.body) === "ORDER_NOT_FOUND") return null;
       throwIfReviewRefused(result);
@@ -382,7 +383,7 @@ function makeOrderTransport(
       requireHttp();
       const result =
         returnStyle === "backend"
-          ? await exchange("GET", "/products/" + encodeURIComponent(slug) + "/reviews?page=" + page, {
+          ? await exchange("GET", "/products/" + urlPart(slug) + "/reviews?page=" + page, {
               retry: true,
               // Read on the storefront server under the product's own tag, so revalidateStoreProduct (a review published, hidden, shown or answered) drops it.
               ...(cachedStoreId === null ? {} : { cached: { tags: [storeTags.product(cachedStoreId, slug)], revalidateSeconds: CATALOG_REVALIDATE_SECONDS } }),
@@ -607,7 +608,7 @@ export function createRemoteTransport(options: RemoteTransportOptions): Storefro
 
     async getArticle(slug: string): Promise<StorefrontArticle | null> {
       requireHttp();
-      const result = await exchange("GET", "/articles/" + encodeURIComponent(slug), catalogRead([storeTags.static(storeId)]));
+      const result = await exchange("GET", "/articles/" + urlPart(slug), catalogRead([storeTags.static(storeId)]));
       if (result.status === 404 && errorCode(result.body) === "ARTICLE_NOT_FOUND") return null;
       return unwrap(result, WireArticleEnvelope, "article").data;
     },
@@ -620,7 +621,7 @@ export function createRemoteTransport(options: RemoteTransportOptions): Storefro
 
     async getPage(slug: string): Promise<StorefrontPageLookup> {
       requireHttp();
-      const result = await exchange("GET", "/pages/" + encodeURIComponent(slug), catalogRead([storeTags.static(storeId)]));
+      const result = await exchange("GET", "/pages/" + urlPart(slug), catalogRead([storeTags.static(storeId)]));
       if (result.status === 404) {
         const code = errorCode(result.body);
         if (code === "PAGE_NOT_PUBLISHED") return { kind: "draft" };
@@ -633,7 +634,7 @@ export function createRemoteTransport(options: RemoteTransportOptions): Storefro
       requireHttp();
       // The delivery charge on a product page falls back to the store's rate, so a settings change must drop it too.
       const tags = [storeTags.product(storeId, slug), storeTags.settings(storeId), ...productListTags];
-      const result = await exchange("GET", "/products/" + encodeURIComponent(slug), catalogRead(tags));
+      const result = await exchange("GET", "/products/" + urlPart(slug), catalogRead(tags));
       if (result.status === 404 && errorCode(result.body) === "PRODUCT_NOT_FOUND") return null;
       return unwrap(result, WireProductDetailEnvelope, "product").data;
     },

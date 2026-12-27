@@ -61,6 +61,8 @@ const CommissionEntrySchema = new Schema<ICommissionEntry>(
 CommissionEntrySchema.index({ order: 1, type: 1, reversesType: 1, returnId: 1 }, { unique: true, name: 'order_type_reverses_return_unique' });
 // SB-7: the unsettled balance of a store.
 CommissionEntrySchema.index({ store: 1, settledAt: 1 });
+// Sprint 16 (BUG-S16-077): the entries of one store in a period, newest first (Earnings).
+CommissionEntrySchema.index({ store: 1, createdAt: -1, _id: -1 });
 
 const SETTLEMENT_FIELDS = new Set(['settledAt', 'payoutId']);
 

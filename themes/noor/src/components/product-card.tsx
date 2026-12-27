@@ -59,7 +59,7 @@ export function ProductCard({ product, eager = false, sizes }: { product: Produc
       <div className="relative flex min-h-tap flex-col items-center gap-1 px-1 text-center">
         <h3 className="font-sans text-small font-medium xl:text-body">
           <Link href={href} className="underline-offset-4 after:absolute after:inset-0 hover:underline">
-            <span dir="auto" className="line-clamp-2">
+            <span dir="auto" className="line-clamp-2 [overflow-wrap:anywhere]">
               {product.title}
             </span>
           </Link>

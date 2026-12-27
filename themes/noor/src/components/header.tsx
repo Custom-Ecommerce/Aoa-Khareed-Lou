@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, Heart, Menu, MessageCircle, Moon, PackageSearc
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { storePaths, useCart, whatsappHref, type NavLinkVM, type StoreVM } from "@markaz/storefront-data";
+import { storePaths, useCart, whatsappHref, type NavLinkVM, type StoreVM, pictureAt } from "@markaz/storefront-data";
 import { useColorMode, useFavourites } from "@markaz/storefront-data/client";
 import { cn } from "../lib/cn";
 import { Sheet } from "../ui/sheet";
@@ -33,9 +33,9 @@ function Count({ value }: { value: number }) {
 export function Logo({ store, onClick }: { store: StoreVM; onClick?: () => void }) {
   const { showWordmark } = useNoor();
   return (
-    <Link href="/" onClick={onClick} aria-label={store.name + ", home"} className="inline-flex min-h-11 max-w-40 items-center justify-center md:max-w-60">
+    <Link href="/" onClick={onClick} aria-label={store.name + ", home"} className="inline-flex min-h-11 min-w-11 max-w-40 items-center justify-center md:max-w-60">
       {store.logoUrl ? (
-        <img src={store.logoUrl} alt={store.name} className="max-h-8 w-auto max-w-full object-contain md:max-h-9" />
+        <img src={pictureAt(store.logoUrl, 400)} alt={store.name} className="max-h-8 w-auto max-w-full object-contain md:max-h-9" />
       ) : showWordmark ? (
         <Wordmark className="h-4 w-auto max-w-full md:h-5" />
       ) : (

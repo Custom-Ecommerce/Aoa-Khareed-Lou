@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { REQUEST_PATH_HEADER, loginHrefFor } from './lib/return-path';
 
 function parseJwt(token: string) {
   try {
@@ -15,7 +16,7 @@ const PUBLIC_ACCOUNT_PAGES = ['/forgot-password', '/reset-password', '/verify-em
 
 export function middleware(request: NextRequest) {
   if (request.nextUrl.searchParams.has('clear')) {
-    const response = NextResponse.redirect(new URL('/login', request.url));
+    const response = NextResponse.redirect(new URL(loginHrefFor(request.nextUrl.searchParams.get('next')), request.url));
     response.cookies.set('markaz-session', '', { maxAge: 0, path: '/' });
     return response;
   }
@@ -27,6 +28,8 @@ export function middleware(request: NextRequest) {
   }
 
   const token = request.cookies.get('markaz-session')?.value;
+  // BUG-S16-005: the page to come back to after signing in again.
+  const asked = path + request.nextUrl.search;
   const isAuthPage = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup');
 
   if (token) {
@@ -34,7 +37,7 @@ export function middleware(request: NextRequest) {
     if (!decoded) {
       const response = isAuthPage 
         ? NextResponse.next() 
-        : NextResponse.redirect(new URL('/login?error=unauthorized', request.url));
+        : NextResponse.redirect(new URL(loginHrefFor(asked, 'unauthorized'), request.url));
       
       response.cookies.set('markaz-session', '', { 
         maxAge: 0, 
@@ -46,14 +49,16 @@ export function middleware(request: NextRequest) {
   }
 
   if (!token && !isAuthPage) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL(loginHrefFor(asked), request.url));
   }
 
   if (token && isAuthPage) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
-  return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.set(REQUEST_PATH_HEADER, asked);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

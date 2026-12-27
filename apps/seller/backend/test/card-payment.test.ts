@@ -6,6 +6,7 @@ import { AuditLog, BlockedContact, Discount, Order, Product, StockMovement, Stor
 import { resetRateLimits } from '../src/lib/storefront/rate-limit';
 import { stripeClient, type StripeClient } from '../src/lib/storefront/card-payment';
 import { toStorefrontStoreDto } from '../src/lib/storefront/store-dto';
+import { textConditionsHold } from './support/text-condition';
 
 // D-082. Only Stripe's network calls are stubbed: the signature check is Stripe's own, over the bytes sent. No database.
 
@@ -33,6 +34,7 @@ const chain = (value: unknown): Any => {
 
 function matches(row: Any, filter: Any): boolean {
   return Object.entries(filter).every(([key, value]: [string, any]) => {
+    if (key === '$and') return textConditionsHold(row, value);
     if (value && typeof value === 'object' && '$exists' in value) return (row[key] !== undefined) === Boolean(value.$exists);
     if (value && typeof value === 'object' && '$ne' in value) return row[key] !== value.$ne;
     return String(row[key]) === String(value);

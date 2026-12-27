@@ -3,6 +3,7 @@ import { normalizePhoneE164 } from './checkout';
 import { storePosSettingsSchema, storePosUpdateSchema } from './pos';
 import { storeTaxReadSchema, storeTaxUpdateSchema } from './tax';
 import { storeThemeConfigUpdateSchema } from './theme-config';
+import { hasVisibleText } from './visible-text';
 
 /*
  * Sprint 4 EP-04 (D-094, D-088): the store settings a seller saves with ONE PATCH /api/stores/:id, the shape the
@@ -121,7 +122,7 @@ export const STORE_CITY_RATES_MAX = 100;
 
 export const storeProfileUpdateSchema = z
   .object({
-    name: plainLine(STORE_NAME_MAX, 'name').pipe(z.string().min(2, 'name must be at least 2 characters')),
+    name: plainLine(STORE_NAME_MAX, 'name').pipe(z.string().min(2, 'name must be at least 2 characters').refine(hasVisibleText, 'Enter a store name.')),
     description: clearable(plainText(STORE_DESCRIPTION_MAX, 'description')),
     contactPhone: phoneSchema,
     whatsappNumber: phoneSchema,

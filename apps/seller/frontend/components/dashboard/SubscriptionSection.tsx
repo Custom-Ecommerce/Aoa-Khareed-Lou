@@ -323,13 +323,13 @@ export function SubscriptionSection({ onSettled }: { onSettled?: () => void } = 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <Badge variant="secondary">Your plan</Badge>
                       {renew && plan.priceRs > 0 ? (
-                        <Button className="min-h-11" disabled={busy !== null || open !== null} onClick={() => void act("request:" + plan.key, "/api/dashboard/subscription/payments", { planKey: plan.key }, "Payment details are ready below.")}>
+                        <Button className="min-h-11" disabled={busy !== null || open !== null} onClick={() => void act("request:" + plan.key, "/api/dashboard/subscription/payments", { planKey: plan.key }, "Payment details are ready above the plans.")}>
                           {busy === "request:" + plan.key ? "Please wait…" : "Renew"}
                         </Button>
                       ) : null}
                     </div>
                   ) : action === "upgrade" ? (
-                    <Button className="min-h-11 w-full sm:w-auto" disabled={busy !== null || (open !== null && open.planKey !== plan.key)} onClick={() => void act("request:" + plan.key, "/api/dashboard/subscription/payments", { planKey: plan.key }, "Payment details are ready below.")}>
+                    <Button className="min-h-11 w-full sm:w-auto" disabled={busy !== null || (open !== null && open.planKey !== plan.key)} onClick={() => void act("request:" + plan.key, "/api/dashboard/subscription/payments", { planKey: plan.key }, "Payment details are ready above the plans.")}>
                       {busy === "request:" + plan.key ? "Please wait…" : "Upgrade to " + plan.name}
                     </Button>
                   ) : pending ? (

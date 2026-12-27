@@ -200,6 +200,23 @@ test('a token from a successful login is refused by the admin audience (cross-ba
   }
 });
 
+// BUG-S16-053: an admin account could sign in here, and its session read any store past the level it has in the admin console.
+test('an admin account cannot sign in on the seller side, with the same answer as a wrong password', async () => {
+  const answers: string[] = [];
+  for (const [role, password] of [['admin', PASSWORD], ['seller', 'wrong-password']] as const) {
+    const restore = installStubs({ findDoc: await storedUser({ role }) }, [], []);
+    try {
+      const response = await login(json({ email: 'ali@example.com', password }));
+      assert.equal(response.status, 401, role);
+      answers.push(await response.text());
+    } finally {
+      restore();
+    }
+  }
+  assert.equal(answers[0], answers[1]);
+  assert.ok(!answers[0]!.includes('token'));
+});
+
 test('a seller-minted token is refused by the admin audience even with the same secret', async () => {
   const token = await signSession({ sub: OID, role: 'seller' }, SECRET, SELLER_AUDIENCE);
   await assert.rejects(verifySession(token, SECRET, ADMIN_AUDIENCE));

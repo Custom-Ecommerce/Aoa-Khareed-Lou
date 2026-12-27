@@ -1,0 +1,30 @@
+You are running ONE batch of Sprint 16 (full testing), and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read docs/project/sprints/sprint-16/00_CONTEXT.txt COMPLETELY (every line).
+2. Read docs/project/sprints/sprint-16/PROGRESS.txt (it does not exist yet for T1; that is fine), BUGS.md, and every file in docs/project/sprints/sprint-16/reports/ written by earlier batches (the "Decisions for the owner" list lives there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-16-testing.
+- Every batch before this one must have a DONE line in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under docs/project/tracker/, docs/project/sprints/sprint-15/, Testing/, csv-files/, .claude/ belong to the owner. Ignore them. Never edit, stage or commit them. Always stage by explicit file names (git add <paths>), never git add -A or git add .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+- CHROME BATCH: use only the Chrome of THIS computer (WHICH CHROME in the context: list_connected_browsers, select_browser, read verify/sprint-16/BROWSER.txt). If the Chrome tools (mcp__claude-in-chrome__*) are not available (load them with ToolSearch once if deferred) or no tab can be opened: STOP with BLOCKED: Chrome, and say what the owner must do (open Chrome, install and sign in to the Claude in Chrome extension, allow it on localhost).
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Bugs found outside this batch's tests are written into BUGS.md and fixed by the BUG RULE only if they block this batch; otherwise note them in the report.
+
+THE BATCH T3 - Marketing site, sign-up and onboarding (checklist sections 2 and 3)
+Run every test of checklist section 2 (Marketing site) and section 3 (Seller account and onboarding) in your Chrome tab on production builds. Rows with batch T3 in RESULTS.csv.
+- Section 2: every page in light and dark, at 375 px and desktop; the three website themes (switch them in the admin Appearance page, then check the marketing site follows); forms (contact, newsletter) with good and bad input; cookie notice; no dead links (crawl all internal links with a small script and check every status; external links only listed); page titles and meta; no fake claims and no old product name in user-facing text (read the text).
+- Section 3: sign-up, email verification, login, wrong password and the rate limit, logout, forgot and reset password, session expiry, stores list, create store (slug rules, reserved words, duplicates), Free vs Growth store limits, onboarding wizard, go live, team invites and accept-invite, role change, member removal. EVERY email is read from verify/outbox/ (open the .html in a tab; check name, links, amounts). No real email exists or is sent.
+- For each test: do it, look at the console and network, decide the result, write it in RESULTS.csv. Apply the BUG RULE to every defect.
+
+FINISH (all of it, in this order)
+1. Stop the servers (bash scripts/dev/stop-servers.sh) and close your Chrome test tab. Then type-check all workspaces, run the tests of EVERY workspace, run all guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Fill your rows in docs/project/sprints/sprint-16/RESULTS.csv and append your bugs to BUGS.md.
+3. Write docs/project/sprints/sprint-16/reports/S16-T3_REPORT.md: counts per result (PASS / FIXED / NA / OWNER / DEFERRED-S17 / OWNER-DECISION / OPEN), bugs found and fixed (ids, severity), files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+4. Add ONE line to docs/project/sprints/sprint-16/PROGRESS.txt exactly like: T3 DONE <date> <last commit hash> tests <count> bugs <found>/<fixed>
+5. Commit locally (reports, RESULTS.csv, BUGS.md, PROGRESS.txt included). Never push.
+6. Your last line of output must be exactly: T3 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.

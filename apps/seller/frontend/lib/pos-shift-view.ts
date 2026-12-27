@@ -1,6 +1,6 @@
 import { POS_CASH_MAX, POS_REGISTER_MAX, POS_VOID_REASON_MAX, pakistanDayOf, type PosSaleView, type PosShift } from "@markaz/contracts/pos";
 import { formatRs } from "./format";
-import { parseRupees } from "./pos-cart";
+import { parseRupees, saleErrorText } from "./pos-cart";
 
 /**
  * Sprint 10 (S10-B4, EP-34.US04.T02): the shift screens of the counter. Pure: the open form (register and starting cash), the close form (counted cash),
@@ -72,6 +72,13 @@ export function shiftErrorText(status: number, code: string | null, message: str
 /** A sale can be voided on the day it was made (Pakistan time), before any refund, once. The server checks the same again. */
 export const canVoid = (sale: Pick<PosSaleView, "createdAt" | "voidedAt" | "refunded" | "status">, today: string): boolean =>
   sale.voidedAt === null && sale.status !== "cancelled" && sale.refunded === 0 && pakistanDayOf(new Date(sale.createdAt)) === today;
+
+/** The words for a void that was refused or got no answer. The sale's own words speak of Finish and of selling, which a void has not. */
+export function voidErrorText(status: number, code: string | null, message: string | null): string {
+  if (status === 0) return "The connection dropped before the answer came. Close this and open Recent sales again to see if the sale was voided.";
+  if (code === "PIN_INVALID" || code === "PIN_LOCKED" || code === "PIN_NOT_SET") return saleErrorText(status, code, message);
+  return message ?? "The sale could not be voided. Please try again.";
+}
 
 /** The void reason: 3 to POS_VOID_REASON_MAX characters, no < or >, as posVoidRequestSchema asks. */
 export function voidReasonProblem(reason: string): string | null {

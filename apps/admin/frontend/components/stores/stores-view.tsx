@@ -11,9 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { listStores } from "@/lib/api/client";
 import type { AdminStoreListItem } from "@/lib/contracts";
-import { formatPercent, formatRelative } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { useAdminFetch } from "@/lib/hooks/use-admin-fetch";
-import { DOMAIN_FILTER_LABELS, DOMAIN_FILTER_VALUES, DOMAIN_STATUS_LABELS, listStateToQuery, parseListState, type StoreListState } from "@/lib/stores";
+import { commissionText, DOMAIN_FILTER_LABELS, DOMAIN_FILTER_VALUES, DOMAIN_STATUS_LABELS, listStateToQuery, parseListState, type StoreListState } from "@/lib/stores";
 import { STORE_STATUS_VALUES, statusLabel } from "@/lib/status";
 
 const SEARCH_DELAY_MS = 300;
@@ -64,11 +64,7 @@ const COLUMNS: Array<Column<AdminStoreListItem>> = [
     key: "commission",
     header: "Commission",
     className: "hidden lg:table-cell",
-    cell: (store) => (
-      <span>
-        {formatPercent(store.commissionRate)} <span className="text-xs text-muted-foreground">{store.commissionMode}</span>
-      </span>
-    ),
+    cell: (store) => commissionText(store.commissionMode, store.commissionRate),
   },
   { key: "created", header: "Created", className: "hidden md:table-cell", cell: (store) => <span className="text-muted-foreground">{formatRelative(store.createdAt)}</span> },
 ];

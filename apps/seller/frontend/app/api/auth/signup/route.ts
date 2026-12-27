@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeReferralCode } from "@markaz/contracts/referral";
 import { clientAddressHeaders } from "@/lib/client-address";
+import { crossSiteRefusal } from "@/lib/proxy";
 import { REFERRAL_COOKIE } from "@/lib/referral-cookie";
 
 // The seller backend (port 4001) owns the signup endpoint (apps/seller/backend/src/endpoints/signup.ts).
@@ -8,6 +9,9 @@ import { REFERRAL_COOKIE } from "@/lib/referral-cookie";
 const SELLER_BACKEND_API_URL = process.env.SELLER_BACKEND_API_URL || "http://localhost:4001";
 
 export async function POST(req: NextRequest) {
+  // Another site must not sign this browser in to an account of its choice.
+  const refused = crossSiteRefusal(req);
+  if (refused) return refused;
   let body: { email?: unknown; password?: unknown; name?: unknown; ref?: unknown };
   try {
     body = await req.json();
@@ -45,7 +49,8 @@ export async function POST(req: NextRequest) {
   const data = await res.json();
 
   if (!res.ok || !data.success) {
-    return NextResponse.json({ error: data.error || data.message || "Signup failed." }, { status: res.status });
+    // BUG-S16-002: the field issues of a 422 go on to the page, which names the field (lib/signup-form.ts).
+    return NextResponse.json({ error: data.error || data.message || "Signup failed.", ...(Array.isArray(data.issues) ? { issues: data.issues } : {}) }, { status: res.status });
   }
 
   // Seller backend returns { success, user, token } — no storeSlug in the response body.

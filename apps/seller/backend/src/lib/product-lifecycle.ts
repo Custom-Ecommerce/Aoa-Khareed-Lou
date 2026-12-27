@@ -8,6 +8,7 @@ import { HttpError, jsonError } from '@/lib/http';
 import { connectSellerDb } from '@/lib/mongo';
 import { ProductRequestError, handleProductError, loadSellerProduct, productNotFound } from '@/lib/products';
 import { assertProductSlot } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { assertCan, Product } from '@/lib/services';
 
@@ -118,15 +119,16 @@ export async function restoreProduct(request: NextRequest, context: ProductRoute
     if (row.deletedBy?.role === 'admin') throw adminDeleted();
     // Sprint 6 EP-14 (D-118): a restored product counts again, so it is an add. After the 404/409/403 above, before the write. The sample
     // (demo) product never counts, so restoring it adds nothing.
-    await assertProductSlot(storeId, row.isDemo === true ? 0 : 1);
-
-    const restored = await Product.findOneAndUpdate(
-      { _id: id, store: storeId, deletedAt: { $ne: null }, 'deletedBy.role': { $ne: 'admin' } },
-      { $set: { deletedAt: null, deletedBy: null, isPublished: false } },
-      { new: true },
-    )
-      .select('_id')
-      .lean();
+    const restored = await withPlanLock('products', storeId, async () => {
+      await assertProductSlot(storeId, row.isDemo === true ? 0 : 1);
+      return Product.findOneAndUpdate(
+        { _id: id, store: storeId, deletedAt: { $ne: null }, 'deletedBy.role': { $ne: 'admin' } },
+        { $set: { deletedAt: null, deletedBy: null, isPublished: false } },
+        { new: true },
+      )
+        .select('_id')
+        .lean();
+    });
     if (!restored) throw productNotFound();
 
     revalidateStoreProduct(storeId, id);

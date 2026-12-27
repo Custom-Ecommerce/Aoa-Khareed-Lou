@@ -8,7 +8,7 @@ import { isSameOrigin } from "@/lib/proxy";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const PASS_THROUGH = [401, 422, 423, 429, 503];
+const PASS_THROUGH = [401, 413, 422, 423, 429, 503];
 
 function isProduction(): boolean {
   return process.env.NODE_ENV === "production";

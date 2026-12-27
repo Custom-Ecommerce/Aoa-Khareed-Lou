@@ -27,7 +27,8 @@
     "./socket-address": "./src/socket-address.ts",
     "./csv": "./src/csv.ts",
     "./fetch-cache-cleanup": "./src/fetch-cache-cleanup.ts",
-    "./http-body": "./src/http-body.ts"
+    "./http-body": "./src/http-body.ts",
+    "./same-origin": "./src/same-origin.ts"
   },
   "scripts": {
     "lint": "tsc --noEmit",

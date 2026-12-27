@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { freeDeliveryProgress, storePaths, type CategoryVM, type ProductCardVM, type StoreVM } from "@markaz/storefront-data";
+import { freeDeliveryProgress, storePaths, type CategoryVM, type ProductCardVM, type StoreVM, pictureSources } from "@markaz/storefront-data";
 import { cn } from "../../lib/cn";
 import { Picture } from "../picture";
 import { SectionHead } from "../states";
@@ -59,7 +59,7 @@ export function OfferBlocks({ discount, store }: { discount: ProductCardVM | nul
             </div>
             {discount.image ? (
               <Link href={storePaths.product(discount.slug)} aria-label={discount.title} className="relative w-2/5 shrink-0">
-                <img src={discount.image.url} alt={discount.image.alt || discount.title} loading="lazy" width={600} height={800} className="absolute inset-0 size-full object-cover" />
+                <img {...pictureSources(discount.image.url, "(min-width: 1024px) 25vw, 50vw")} alt={discount.image.alt || discount.title} loading="lazy" width={600} height={800} className="absolute inset-0 size-full object-cover" />
               </Link>
             ) : null}
           </div>

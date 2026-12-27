@@ -27,6 +27,8 @@ export function CategoryCarousel({ title, items }: CategoryCarouselProps) {
 
         <div className="relative w-full">
           <button
+            type="button"
+            aria-label="Previous collections"
             onClick={() => scroll("left")}
             className="hidden md:flex absolute left-0 md:left-2 top-[40%] -translate-y-1/2 z-20 w-[44px] h-[44px] rounded-full bg-[var(--category-arrow-bg)]/90 hover:bg-[var(--category-arrow-bg-hover)] text-[var(--text-inverse)] items-center justify-center transition-colors cursor-pointer"
           >
@@ -50,6 +52,8 @@ export function CategoryCarousel({ title, items }: CategoryCarouselProps) {
           </div>
 
           <button
+            type="button"
+            aria-label="Next collections"
             onClick={() => scroll("right")}
             className="hidden md:flex absolute right-0 md:right-2 top-[40%] -translate-y-1/2 z-20 w-[44px] h-[44px] rounded-full bg-[var(--category-arrow-bg)]/90 hover:bg-[var(--category-arrow-bg-hover)] text-[var(--text-inverse)] items-center justify-center transition-colors cursor-pointer"
           >

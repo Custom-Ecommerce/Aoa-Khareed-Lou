@@ -7,6 +7,9 @@ export function refusalMessage(body: unknown, fallback = "Could not save this pr
   return first?.message ?? error ?? fallback;
 }
 
+/** An import row (or the file of failed rows) without the plan limit's code, which is for programs: "PLAN_LIMIT_REACHED: your Free plan ..." reads "Your Free plan ...". */
+export const importMessage = (text: string): string => text.replaceAll("PLAN_LIMIT_REACHED: your ", "Your ");
+
 export type ProductAction = "publish" | "unpublish" | "restore";
 
 type StoreFetch = (input: string, init?: RequestInit) => Promise<Response>;

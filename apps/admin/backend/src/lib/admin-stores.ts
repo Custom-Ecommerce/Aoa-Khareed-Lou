@@ -69,7 +69,8 @@ export function parseStoreListQuery(params: URLSearchParams): ParsedListQuery {
 }
 
 export function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // BUG-S16-073: Mongo refuses a pattern that holds a null byte, so it is written as \x00.
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\u0000', '\\x00');
 }
 
 /** The Mongo filter for a list query. The search text is escaped, so it is matched literally, never as a pattern. */

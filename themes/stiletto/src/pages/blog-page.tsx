@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { BlogPageProps } from "@markaz/storefront-data";
-import { storePaths } from "@markaz/storefront-data";
+import { storePaths, pictureSources } from "@markaz/storefront-data";
 import { StilettoFooter, StilettoHeader } from "./shell";
 
 /** Sprint 7 (S7-B3): the store's blog. New UI built from the theme's own header, footer and type styles; the articles are the store's published ones. */
@@ -31,7 +31,7 @@ export function BlogPage({ articles, page, totalPages }: BlogPageProps) {
                     {article.coverUrl ? (
                       <span className="block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[var(--separator-border)] bg-(--ink-solid)/5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={article.coverUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <img {...pictureSources(article.coverUrl, "(min-width: 768px) 50vw, 100vw")} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                       </span>
                     ) : null}
                     <span className="flex flex-col gap-2">

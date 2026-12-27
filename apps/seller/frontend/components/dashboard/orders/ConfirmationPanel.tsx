@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useDashboard } from "@/lib/dashboard-context";
+import { roleCan } from "@/lib/role-access";
 import {
   CONFIRMATION_NOTE_MAX,
   LOG_RESULT_LABEL,
@@ -57,7 +58,7 @@ export function ConfirmationPanel({ storeId, order, onChanged }: { storeId: stri
 
   const waiting = status === "unconfirmed" && order.status !== "cancelled";
   // D-109: an unreachable decision is not final: the seller can call again and decide (confirmed and cancelled are final).
-  const canDecide = (status === "unconfirmed" || status === "unreachable") && order.status !== "cancelled";
+  const canDecide = roleCan(activeStore.role, "orders.write") && (status === "unconfirmed" || status === "unreachable") && order.status !== "cancelled";
   const problem = confirmationNoteProblem(note);
   const tel = telHref(order.phone);
   const wa = whatsappLink(

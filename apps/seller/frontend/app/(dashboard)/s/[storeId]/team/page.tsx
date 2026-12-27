@@ -36,6 +36,7 @@ import {
   cashierSeatText,
   inviteProblems,
   memberTitle,
+  noSeatText,
   refusalFrom,
   removeConfirmText,
   seatText,
@@ -163,7 +164,7 @@ export default function TeamPage() {
       </div>
       {data && !hasFreeSeat(data.seats) ? (
         <FormAlert tone="info">
-          All seats of your plan are in use.{" "}
+          {noSeatText(data.seats)}{" "}
           <Link href={billingHref} className="font-medium underline">
             See plans
           </Link>

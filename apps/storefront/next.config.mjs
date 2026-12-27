@@ -10,8 +10,23 @@ const EXTRA_IMAGE_HOSTS = (process.env.SITE_CONTENT_IMAGE_HOSTS ?? "")
   .map((host) => host.trim().toLowerCase())
   .filter((host) => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host) && host !== "res.cloudinary.com");
 
+// BUG-S16-071. No other site may frame a store or the marketing site (a hidden checkout under someone else's page). Strict-Transport-Security has no
+// includeSubDomains: a store can live on the seller's own domain, and the platform must not decide about the other hosts under it.
+const securityHeaders = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  // BUG-S16-081: the title, description and canonical link always go into the head. By default Next streams them into the body for browsers and Googlebot when
+  // the data is not there yet, and a search engine does not read a canonical link in the body.
+  htmlLimitedBots: /.*/,
   webpack(config, { webpack }) {
     config.plugins.push(
       new webpack.NormalModuleReplacementPlugin(/^\.\/styles\/[a-z0-9-]+\.css$/, (resource) => {
@@ -28,6 +43,7 @@ const nextConfig = {
   // Phase 5: the platform's font files live in a versioned folder (a changed file gets a new one), so a browser may keep them for a year.
   async headers() {
     return [
+      { source: "/:path*", headers: securityHeaders },
       { source: "/mz-fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // Phase 7 part D: the product film and its pictures keep their names when they are replaced, so a day, not a year.
       { source: "/website/film/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },

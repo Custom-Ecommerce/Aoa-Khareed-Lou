@@ -11,8 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { jsonInit, posPath, readAnswer } from "@/lib/pos-api";
-import { saleErrorText } from "@/lib/pos-cart";
-import { canVoid, voidReasonProblem } from "@/lib/pos-shift-view";
+import { canVoid, voidErrorText, voidReasonProblem } from "@/lib/pos-shift-view";
 import { storeHref } from "@/lib/store-routes";
 import { ApprovalDialog } from "./ApprovalDialog";
 
@@ -74,7 +73,7 @@ export function RecentSalesSheet({
       void load();
       return;
     }
-    setVoidError(saleErrorText(answer.status, answer.code, answer.message));
+    setVoidError(voidErrorText(answer.status, answer.code, answer.message));
   }
 
   const today = pakistanDayOf(new Date());
@@ -151,7 +150,7 @@ export function RecentSalesSheet({
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="void-reason">Reason</Label>
-          <Input id="void-reason" className="h-12 text-base" maxLength={POS_VOID_REASON_MAX} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="For example: wrong item rung up" />
+          <Input id="void-reason" autoComplete="off" className="h-12 text-base" maxLength={POS_VOID_REASON_MAX} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="For example: wrong item rung up" />
         </div>
       </ApprovalDialog>
     </>

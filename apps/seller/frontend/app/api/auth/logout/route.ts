@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { crossSiteRefusal } from "@/lib/proxy";
 
 /**
  * POST|GET /api/auth/logout — clears the `markaz-session` session cookie and sends the browser to
@@ -6,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
  * attributes it was set with (path, optional `COOKIE_DOMAIN`), otherwise browsers keep it.
  */
 function logout(req: NextRequest): NextResponse {
+  const refused = crossSiteRefusal(req);
+  if (refused) return refused;
   const response = NextResponse.redirect(new URL("/login", req.url), 303);
   response.cookies.set("markaz-session", "", {
     httpOnly: true,

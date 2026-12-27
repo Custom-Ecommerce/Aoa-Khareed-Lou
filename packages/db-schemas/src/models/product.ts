@@ -277,6 +277,10 @@ ProductSchema.index({ store: 1, isPublished: 1, minPrice: 1, _id: 1 });
 ProductSchema.index({ store: 1, isPublished: 1, avgRating: -1, reviewCount: -1, _id: -1 });
 // The trash view of one store. Only trashed products are in this index, so it stays small.
 ProductSchema.index({ store: 1, deletedAt: 1 }, { partialFilterExpression: { deletedAt: { $type: 'date' } } });
+// Sprint 16 (BUG-S16-077): the seller's own list (drafts too, not the trash), the console's list of all stores, and the clean-up of the trash.
+ProductSchema.index({ store: 1, deletedAt: 1, createdAt: -1, _id: -1 });
+ProductSchema.index({ createdAt: -1, _id: -1 });
+ProductSchema.index({ deletedAt: 1 }, { partialFilterExpression: { deletedAt: { $type: 'date' } } });
 // Finds who holds a SKU (the write path's friendly check reads it). Not unique, on purpose: a document with one variant
 // SKU set and another null matches the partial filter, and its null key would then clash with any other such document.
 ProductSchema.index({ store: 1, 'variants.sku': 1 }, { partialFilterExpression: { 'variants.sku': { $type: 'string' } } });

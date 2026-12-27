@@ -4,6 +4,7 @@ import type { RiskAssessment } from '@markaz/contracts';
 import { isDuplicateKeyError } from '@/lib/http';
 import { discountRefusalMessage, toWholeRupees } from '@/lib/contracts';
 import { confirmationFieldsOf } from '@/lib/fraud';
+import { isText } from '@/lib/is-text';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { Order, Product } from '@/lib/services';
 import { CARD_SESSION_LIFETIME_MS } from '@/lib/storefront/card-config';
@@ -82,8 +83,25 @@ function duplicateOn(err: unknown, field: string): boolean {
 }
 
 async function findByKey(storeId: string, idempotencyKey: string): Promise<OrderRow | null> {
-  const row = await Order.findOne({ store: storeId, idempotencyKey }).lean();
+  const row = await Order.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean();
   return (row as unknown as OrderRow | null) ?? null;
+}
+
+/** How long a refused request waits for its twin (the same key) to save: the twin holds the stock already, its order comes a moment later. */
+const SAME_KEY_WAITS_MS = [0, 100, 300];
+
+/**
+ * The order that another request with this key saved meanwhile, when this one was refused for stock: the units it missed may be in that very order.
+ * Without this a double submit that took the last units told the shopper "out of stock" although the order was saved (BUG-S16-078).
+ */
+async function savedByTwin(err: unknown, storeId: string, idempotencyKey: string): Promise<OrderRow | null> {
+  if (!(err instanceof StorefrontHttpError) || err.code !== 'OUT_OF_STOCK') return null;
+  for (const wait of SAME_KEY_WAITS_MS) {
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    const saved = await findByKey(storeId, idempotencyKey);
+    if (saved) return saved;
+  }
+  return null;
 }
 
 /** A retry with the same key and the same content gets the first order. The same key with different content is a client bug. */
@@ -192,7 +210,15 @@ export async function placeOrder(
   const existing = await findByKey(storeId, request.idempotencyKey);
   if (existing) return replay(existing, request.fingerprint);
 
-  const { lines, totals, applied, taxRatePercent } = await priceOrder(storeId, commerce, request);
+  let priced: Awaited<ReturnType<typeof priceOrder>>;
+  try {
+    priced = await priceOrder(storeId, commerce, request);
+  } catch (err) {
+    const saved = await savedByTwin(err, storeId, request.idempotencyKey);
+    if (saved) return replay(saved, request.fingerprint);
+    throw err;
+  }
+  const { lines, totals, applied, taxRatePercent } = priced;
   // S12-B6 (D4): the shopper was shown a total. If the server's is not that one, nothing is created: this is before the risk check, the discount use and the stock.
   if (request.expectedTotal != null && request.expectedTotal !== totals.total) throw priceChanged(request.expectedTotal, totals.total);
   // Sprint 5 EP-11: the risk rules, on the priced total. Nothing is reserved yet, so this can take as long as it needs.
@@ -224,6 +250,8 @@ export async function placeOrder(
   } catch (err) {
     await releaseAll(storeId, reserved, orderObjectId);
     await giveBackDiscount();
+    const saved = await savedByTwin(err, storeId, request.idempotencyKey);
+    if (saved) return replay(saved, request.fingerprint);
     throw err;
   }
 

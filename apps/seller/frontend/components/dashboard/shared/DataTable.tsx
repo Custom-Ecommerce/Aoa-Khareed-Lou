@@ -145,7 +145,7 @@ export function DataTable<T>({
 
       {/* ── Table ──────────────────────────────────────────────────────── */}
       <div className="overflow-x-auto">
-        <Table containerClassName={stickyHeader ? "max-h-[min(72dvh,46rem)] overflow-y-auto" : undefined} aria-label={caption}>
+        <Table containerClassName={stickyHeader ? "max-h-[min(72dvh,46rem)] overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50" : undefined} containerProps={stickyHeader ? { tabIndex: 0, role: "region", "aria-label": caption } : undefined} aria-label={caption}>
           <TableHeader>
             {/* Sticky header within its own scroll container (stickyHeader) */}
             <TableRow className="bg-muted/40 hover:bg-muted/40">

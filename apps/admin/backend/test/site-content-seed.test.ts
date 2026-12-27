@@ -7,10 +7,11 @@ import { SITE_SECTION_KEYS, parseSiteContent, publishIssues } from '@markaz/cont
 
 // Sprint 15 phase 3: the seed script's logic with an in-memory database: dry run first, never overwrites edited content, and seeding twice changes nothing.
 
-const { runSeed, planSeed, whyNotSeeded } = ((runNs as { default?: unknown }).default ?? runNs) as {
+const { runSeed, planSeed, whyNotSeeded, madeLines } = ((runNs as { default?: unknown }).default ?? runNs) as {
   runSeed: (input: { apply: boolean; deps: any }) => Promise<{ plan: { create: string[]; fill: string[]; skip: Array<{ key: string; reason: string }> }; written: string[]; skipped: Array<{ key: string; reason: string }>; failed: Array<{ key: string; reason: string }>; refused: boolean }>;
   planSeed: (existing: Record<string, unknown>, sections: Record<string, unknown>) => { create: string[]; fill: string[]; skip: Array<{ key: string; reason: string }> };
   whyNotSeeded: (existing: unknown) => string | null;
+  madeLines: (result: unknown, apply: boolean) => string[];
 };
 
 const THEMES = ['stiletto', 'milli', 'rang', 'noor'];
@@ -194,4 +195,10 @@ test('planSeed and whyNotSeeded: the rule in one place', () => {
   assert.deepEqual(plan.create, ['about']);
   assert.deepEqual(plan.fill, ['hero']);
   assert.deepEqual(plan.skip.map((entry) => entry.key), ['faq']);
+});
+
+test('BUG-S16-101: a section that was planned but not written is not reported as created', () => {
+  const result = { plan: { create: ['faq', 'hero'], fill: ['about'], skip: [] }, written: ['hero'], skipped: [], failed: [], refused: false };
+  assert.deepEqual(madeLines(result, true), ['created hero']);
+  assert.deepEqual(madeLines(result, false), ['would create faq', 'would create hero', 'would complete about (an empty section)']);
 });

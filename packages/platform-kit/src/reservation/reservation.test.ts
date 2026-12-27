@@ -80,6 +80,14 @@ describe("reserved dispositions", () => {
     }
   });
 
+  it("BUG-S16-003: the platform's own name is reserved like the old names, so no store can take it as its address", () => {
+    // The built-in name is AoaKhareedLou (packages/contracts/src/brand.ts); a slug is its lower-case form.
+    for (const label of ["aoakhareedlou", "markaz", "markazify"]) {
+      assert.deepEqual(getReservedDisposition(label), { kind: "not-found" }, label);
+      assert.equal(checkStoreSlug(label).ok, false, label);
+    }
+  });
+
   it("returns undefined for an unreserved label", () => {
     assert.equal(getReservedDisposition("alihassan"), undefined);
   });

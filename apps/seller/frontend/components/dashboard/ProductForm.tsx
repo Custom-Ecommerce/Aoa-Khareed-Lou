@@ -5,6 +5,8 @@ import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
 import { discountPercent } from "@/lib/product-pricing";
+import { changedVariant, defaultVariantFields, highlightLines, optionalNumber, productFields, productUpdate, type ProductFormFields } from "@/lib/product-update";
+import { isDirty } from "@/lib/store-settings-form";
 import { duplicateProduct, refusalMessage, runProductAction } from "@/lib/product-actions";
 import { OUT_OF_STOCK_HINT, buildMatrix, rowProblem, usableOptions, variantPayload, willShowOutOfStock } from "@/lib/variant-matrix";
 import type { MatrixRow, OptionDraft, RowValues } from "@/lib/variant-matrix";
@@ -27,6 +29,8 @@ import { VariantBuilder } from "@/components/dashboard/VariantBuilder";
 import { ProductSeo } from "@/components/dashboard/ProductSeo";
 import { ProductVideos } from "@/components/dashboard/ProductVideos";
 import type { VideoEntry } from "@/components/dashboard/ProductVideos";
+import { uploadProblem } from "@/lib/media";
+import { slugDraft, slugify } from "@/lib/slug";
 import { thumbUrl } from "@/lib/thumb-url";
 
 const MAX_IMAGES = 10;
@@ -40,37 +44,7 @@ const LIVE_ON_OPTIONS: ReadonlyArray<{ value: ProductChannels; label: string; hi
 const isProductChannels = (value: string | null): value is ProductChannels => LIVE_ON_OPTIONS.some((option) => option.value === value);
 const MAX_HIGHLIGHTS = 10;
 
-function slugify(input: string): string {
-  return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-interface ImageEntry {
-  id: string;
-  url: string;
-}
-
-interface FormState {
-  title: string;
-  slug: string;
-  description: string;
-  highlights: string;
-  categoryIds: string[];
-  price: string;
-  compareAtPrice: string;
-  sku: string;
-  barcode: string;
-  trackQuantity: boolean;
-  stockQuantity: string;
-  deliveryCharge: string;
-  isFeatured: boolean;
-  hideWhenOutOfStock: boolean;
-  channels: ProductChannels;
-  images: ImageEntry[];
-  videos: VideoEntry[];
-  seoTitle: string;
-  seoDescription: string;
-  seoImage: string | null;
-}
+type FormState = Omit<ProductFormFields, "videos"> & { videos: VideoEntry[] };
 
 function initialState(product?: SellerProductDetail): FormState {
   const variant = product?.variants[0];
@@ -98,38 +72,6 @@ function initialState(product?: SellerProductDetail): FormState {
   };
 }
 
-const optionalNumber = (value: string): number | null => (value.trim() === "" ? null : Number(value));
-const optionalText = (value: string): string | null => (value.trim() === "" ? null : value.trim());
-
-/** The Default variant's fields as the form holds them, in the shape the API takes. */
-function defaultVariantFields(form: FormState) {
-  return {
-    price: Number(form.price),
-    compareAtPrice: optionalNumber(form.compareAtPrice),
-    sku: optionalText(form.sku),
-    barcode: optionalText(form.barcode),
-    trackQuantity: form.trackQuantity,
-  };
-}
-
-/**
- * The update for the Default variant, or null when the seller changed none of it. Stock is never part of it (D-034). An
- * image taken out of the gallery is also taken off the variant, because the server refuses a link to anything else.
- */
-function changedVariant(product: SellerProductDetail, form: FormState) {
-  const variant = product.variants[0];
-  const fields = defaultVariantFields(form);
-  const lostImage = variant.imageId !== null && !form.images.some((image) => image.id === variant.imageId);
-  const unchanged =
-    !lostImage &&
-    fields.price === variant.price &&
-    fields.compareAtPrice === variant.compareAtPrice &&
-    fields.sku === variant.sku &&
-    fields.barcode === variant.barcode &&
-    fields.trackQuantity === variant.trackQuantity;
-  return unchanged ? null : { id: variant.id, ...fields, ...(lostImage ? { imageId: null } : {}) };
-}
-
 function savedDrafts(product?: SellerProductDetail): OptionDraft[] {
   return (product?.options ?? []).map((option, index) => ({ key: `saved-${index}`, name: option.name, values: [...option.values], source: index }));
 }
@@ -148,6 +90,8 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [savedOnce, setSavedOnce] = useState(false);
   const snapshot = useRef<string | null>(null);
+  /** The product as it was when the form was filled: an edit sends only what differs from it. */
+  const openedWith = useRef(product);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -176,6 +120,11 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
     setUploading(true);
     try {
       for (const file of files.slice(0, remaining)) {
+        const problem = file.type.startsWith("video/") ? "Use a JPG, PNG, WebP or GIF image." : uploadProblem(file);
+        if (problem) {
+          toast.error(`${file.name}: ${problem}`);
+          continue;
+        }
         const body = new FormData();
         body.set("file", file);
         body.set("alt", form.title || "Product image");
@@ -188,6 +137,8 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
         const doc = data.doc ?? data;
         setForm((f) => ({ ...f, images: [...f.images, { id: doc.id, url: doc.url ?? "" }] }));
       }
+    } catch {
+      toast.error("Could not reach the server. Please try again.");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -267,7 +218,7 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
     setRowEdits((edits) => ({ ...edits, ...Object.fromEntries(keys.map((key) => [key, { ...edits[key], ...change }])) }));
   }
 
-  const highlights = form.highlights.split("\n").map((line) => line.trim()).filter(Boolean);
+  const highlights = highlightLines(form.highlights);
   const price = Number(form.price);
   const compareAt = optionalNumber(form.compareAtPrice);
   const percentOff = discountPercent(Math.round(price), compareAt === null ? null : Math.round(compareAt));
@@ -312,6 +263,7 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
           : (priceError ?? compareAtError ?? highlightsError ?? variantProblem);
 
   function discard() {
+    openedWith.current = product;
     setForm(initialState(product));
     setDrafts(savedDrafts(product));
     setRowEdits({});
@@ -337,22 +289,7 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
       return;
     }
 
-    const shared = {
-      title: form.title.trim(),
-      description: form.description.trim() === "" ? null : form.description.trim(),
-      highlights,
-      categories: form.categoryIds,
-      media: form.images.map((img) => img.id),
-      videos: form.videos.map((video) => video.id),
-      seoTitle: optionalText(form.seoTitle),
-      seoDescription: optionalText(form.seoDescription),
-      seoImage: form.seoImage,
-      deliveryCharge: optionalNumber(form.deliveryCharge),
-      isFeatured: form.isFeatured,
-      hideWhenOutOfStock: form.hideWhenOutOfStock,
-      channels: form.channels,
-    };
-
+    const shared = productFields(form);
     const gallery = new Set(form.images.map((img) => img.id));
     // Options and the whole list go together (D-036): a saved variant left out of the list is removed.
     const variantData = {
@@ -360,25 +297,35 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
       variants: matrix.rows.map((row) => variantPayload(row, rowValues(row), gallery)),
     };
 
+    const before = openedWith.current;
+    const opened = initialState(before);
+    const changes = productUpdate(opened, form);
+    const optionsChanged = isDirty([savedDrafts(before), {}], [drafts, rowEdits]) || Boolean(before?.variants.some((variant) => variant.imageId !== null && !gallery.has(variant.imageId)));
+
     let data: Record<string, unknown>;
     if (product && hasOptions) {
-      data = { ...shared, slug: form.slug, ...variantData };
+      data = { ...changes, ...(optionsChanged ? variantData : {}) };
     } else if (product && product.options.length > 0) {
       // The last option was taken away: one variant stays, as the Default variant.
-      const kept = changedVariant(product, form) ?? { id: product.variants[0].id };
-      data = { ...shared, slug: form.slug, options: [], variants: [{ ...kept, optionValues: [] }] };
+      const kept = changedVariant(product.variants[0], opened, form) ?? { id: product.variants[0].id };
+      data = { ...changes, options: [], variants: [{ ...kept, optionValues: [] }] };
     } else if (product) {
-      const variant = changedVariant(product, form);
-      data = { ...shared, slug: form.slug, ...(variant ? { variants: [variant] } : {}) };
+      const variant = changedVariant(product.variants[0], opened, form);
+      data = { ...changes, ...(variant ? { variants: [variant] } : {}) };
     } else if (hasOptions) {
-      data = { ...shared, ...(form.slug ? { slug: form.slug } : {}), ...variantData };
+      data = { ...shared, ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}), ...variantData };
     } else {
       data = {
         ...shared,
-        ...(form.slug ? { slug: form.slug } : {}),
+        ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
         ...defaultVariantFields(form),
         stockQuantity: Number(form.stockQuantity) || 0,
       };
+    }
+
+    if (Object.keys(data).length === 0) {
+      toast.success("Nothing changed, so there is nothing to save.");
+      return;
     }
 
     setSaving(true);
@@ -456,8 +403,9 @@ export function ProductForm({ product }: { product?: SellerProductDetail }) {
                 spellCheck={false}
                 onChange={(e) => {
                   setSlugEdited(true);
-                  setForm((f) => ({ ...f, slug: slugify(e.target.value) }));
+                  setForm((f) => ({ ...f, slug: slugDraft(e.target.value) }));
                 }}
+                onBlur={() => setForm((f) => ({ ...f, slug: slugify(f.slug) }))}
               />
             )}
           </FormField>

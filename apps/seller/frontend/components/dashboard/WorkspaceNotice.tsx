@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ReloadButton } from "@/components/dashboard/shared/ReloadButton";
 import { Surface } from "@/components/shared/Surface";
 import { isDashboardAuthError } from "@/lib/error-codes";
 
@@ -21,10 +22,13 @@ export function WorkspaceNotice({
   title,
   description,
   actions,
+  footer,
 }: {
   title: string;
   description: string;
   actions?: NoticeAction[];
+  /** A control that is not a link, under the text. */
+  footer?: ReactNode;
 }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-6">
@@ -50,6 +54,7 @@ export function WorkspaceNotice({
             ))}
           </div>
         )}
+        {footer ? <div className="mt-2">{footer}</div> : null}
       </Surface>
     </main>
   );
@@ -95,7 +100,7 @@ export function authFailureView(err: unknown): ReactNode {
         <WorkspaceNotice
           title="Can't reach the server"
           description="The dashboard couldn't reach the backend. Check your connection and try again in a moment."
-          actions={[{ label: "Try again", href: "/", hard: true }]}
+          footer={<ReloadButton>Try again</ReloadButton>}
         />
       );
   }

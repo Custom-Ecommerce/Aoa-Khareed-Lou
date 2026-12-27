@@ -30,6 +30,7 @@ function FeedbackFormContent() {
   // Sprint 5 EP-21.US01.T04: the review is real now. The credential is the order number plus the phone (kept in React state only).
   const [orderNumber, setOrderNumber] = useState<string>(orderId);
   const [phone, setPhone] = useState<string>("");
+  const [unknownProduct, setUnknownProduct] = useState(false);
   const review = useReviewRequest();
   const isSubmitting = review.status === "submitting";
   const submitted = review.status === "done";
@@ -53,15 +54,13 @@ function FeedbackFormContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!comment || !author || !productHandle) {
-      if (!productHandle) {
-        alert("Product handle missing in URL parameters.");
-      }
-      return;
-    }
+    if (!comment || !author) return;
     // The product's id comes from the store's own catalogue: a review names a product of the order, never a handle.
     const product = catalogProducts.find((p) => p.handle === productHandle);
-    if (!product) return;
+    if (!product) {
+      setUnknownProduct(true);
+      return;
+    }
     await review.submit({ orderId: orderNumber.trim(), phone: phone.trim(), productId: product.id, rating, body: comment, displayName: author });
   };
 
@@ -187,14 +186,16 @@ function FeedbackFormContent() {
                     <label className="block text-[11px] uppercase tracking-wider font-bold text-[var(--featured-text)] mb-1.5">
                       Your Rating:
                     </label>
-                    <div className="flex gap-2 text-2xl">
+                    <div className="flex gap-1 text-2xl">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
+                          aria-label={`${star} out of 5`}
+                          aria-pressed={star === rating}
                           onClick={() => setRating(star)}
-                          className={`transition-transform active:scale-125 focus:outline-none ${
-                            star <= rating ? "text-amber-400" : "text-(--st-gray-300)"
+                          className={`size-11 leading-none transition-transform active:scale-125 focus:outline-none focus-visible:outline-2 ${
+                            star <= rating ? "text-amber-400" : "text-(--form-border)"
                           }`}
                         >
                           ★
@@ -216,7 +217,7 @@ function FeedbackFormContent() {
                         value={orderNumber}
                         onChange={(e) => setOrderNumber(e.target.value)}
                         placeholder="e.g. ORD-ABCD2345"
-                        className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                        className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                       />
                     </div>
                     <div>
@@ -232,7 +233,7 @@ function FeedbackFormContent() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. 0300 1234567"
-                        className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                        className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -248,7 +249,7 @@ function FeedbackFormContent() {
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
                       placeholder="e.g. Fatima K."
-                      className="w-full h-11 px-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+                      className="w-full h-11 px-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
                     />
                   </div>
 
@@ -263,10 +264,15 @@ function FeedbackFormContent() {
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="How was it?"
-                      className="w-full p-3.5 text-xs rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all leading-relaxed"
+                      className="w-full p-3.5 text-xs rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all leading-relaxed"
                     />
                   </div>
 
+                  {unknownProduct ? (
+                    <p role="alert" className="text-xs text-(--st-rose-700)">
+                      We do not know which product this review is for. Please open the product in the store, or use the link in your message, and try again.
+                    </p>
+                  ) : null}
                   {review.status === "not_found" ? (
                     <p role="alert" className="text-xs text-(--st-rose-700)">
                       We could not find this order. Please check the order number and phone.

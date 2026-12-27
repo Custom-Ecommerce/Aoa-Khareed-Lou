@@ -10,6 +10,7 @@ import { useMemoryAuthLimits } from '../src/lib/account-support';
 import { setMembershipLoader } from '../src/lib/data-plane';
 import { ensureReferralCode, generateReferralCode, isSelfReferral, mailboxOf, maskName } from '../src/lib/referrals';
 import { setSessionUserLoader } from '../src/lib/session-user';
+import { textConditionsHold } from './support/text-condition';
 
 // Sprint 8 (S8-B5, D-118): the referral code, its capture at signup with the anti-fraud rules, and the referrer's read. Models are in memory; no database.
 
@@ -47,6 +48,7 @@ before(async () => {
 
 const matches = (row: Row, filter: Row): boolean =>
   Object.entries(filter).every(([key, wanted]) => {
+    if (key === '$and') return textConditionsHold(row, wanted);
     if (wanted === null) return row[key] === null || row[key] === undefined;
     if (typeof wanted === 'object' && wanted.$in) return wanted.$in.map(String).includes(String(row[key]));
     return String(row[key]) === String(wanted);

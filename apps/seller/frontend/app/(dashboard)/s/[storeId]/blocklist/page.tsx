@@ -15,7 +15,8 @@ import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useActiveStoreId } from "@/lib/dashboard-context";
+import { useActiveStoreId, useDashboard } from "@/lib/dashboard-context";
+import { canUse } from "@/lib/role-access";
 import { customerPath, displayPhone } from "@/lib/customer-view";
 import { BLOCK_REASON_MAX, BLOCKLIST_MAX, blockProblem } from "@/lib/fraud-view";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
@@ -38,6 +39,7 @@ const dateOf = (iso: string): string => formatDate(iso);
  * 375 px first: one column, full-width buttons, no sideways scroll.
  */
 export default function BlocklistPage() {
+  const { activeStore } = useDashboard();
   const storeId = useActiveStoreId();
   const storeFetch = useStoreFetch();
   const url = `/api/proxy/stores/${encodeURIComponent(storeId)}/blocklist`;
@@ -107,7 +109,7 @@ export default function BlocklistPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <BackLink href={storeHref(storeId, "/store?tab=fraud")}>Fraud settings</BackLink>
+      {canUse(activeStore.role, "fraud") ? <BackLink href={storeHref(storeId, "/store?tab=fraud")}>Fraud settings</BackLink> : null}
       <PageHeader title="Blocklist" description="A blocked phone or email cannot place an order in your store. The shopper is only told to contact the store." />
 
       <SectionCard title="Block a phone or email">

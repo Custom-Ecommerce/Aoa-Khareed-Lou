@@ -13,6 +13,10 @@ const DISTINCT_MIN = 0.08;
 
 const STATUS = ['destructive', 'success', 'warning', 'info'];
 
+/** Dark mode fills a form field with this much of --input over the surface below it, and a select with FIELD_HOVER while the mouse is on it (dark:bg-input/<n>). */
+export const FIELD_FILL = 15;
+export const FIELD_HOVER = 20;
+
 /** [foreground token, background token, minimum ratio, label] */
 export const MIN_PAIRS = [
   ['foreground', 'background', TEXT],
@@ -31,6 +35,8 @@ export const MIN_PAIRS = [
   ['muted-foreground', 'background', TEXT],
   ['muted-foreground', 'card', TEXT],
   ['muted-foreground', 'muted', TEXT],
+  // BUG-S16-095: a placeholder in a dark form field, over a card, the page and a dialog.
+  ...['card', 'background', 'popover'].map((k) => ['muted-foreground', 'field-on-' + k, TEXT]),
   ...STATUS.flatMap((k) => [
     [k + '-foreground', k, TEXT],
     [k, 'background', TEXT],
@@ -83,6 +89,7 @@ export function runChecks({ root } = {}) {
         tokens['tint-' + k] = `color-mix(in oklab, var(--${k}) 20%, var(--card))`;
         tokens['tint-page-' + k] = `color-mix(in oklab, var(--${k}) 20%, var(--background))`;
       }
+      for (const k of ['card', 'background', 'popover']) tokens['field-on-' + k] = mode === 'dark' ? `color-mix(in oklab, var(--input) ${FIELD_HOVER}%, var(--${k}))` : `var(--${k})`;
       const look = (name) => tokens[name];
       const tag = `${id} ${mode}`;
 

@@ -5,6 +5,7 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { NAV_GROUPS, visibleNavGroups } from "../components/dashboard/nav-config";
 import { CONTACT_STATUSES, TICKET_STATUSES, changeTicketStatus, fetchContactMessages, fetchTicket, fetchTickets, parseSupportState, readSupportFailure, replyProblem, replyToTicket, supportStateToQuery } from "../lib/support";
+import * as support from "../lib/support";
 
 // Sprint 7 (S7-B4): the admin support inbox: pure helpers, the client calls, the same-origin routes and the capability-gated navigation. The backend is stubbed.
 
@@ -150,4 +151,29 @@ test("a long unbroken subject, name or email wraps inside a dialog instead of ma
   const dialog = fs.readFileSync(path.join(process.cwd(), "components", "ui", "dialog.tsx"), "utf8");
   assert.match(dialog, /<h2 id=\{titleId\} className="[^"]*\[overflow-wrap:anywhere\]/);
   assert.match(dialog, /<p id=\{descriptionId\} className="[^"]*\[overflow-wrap:anywhere\]/);
+});
+
+test("BUG-S16-055: only a ticket that is not closed waits for a reply", () => {
+  assert.equal(support.waitsForReply({ status: "open", lastFrom: "seller" }), true);
+  assert.equal(support.waitsForReply({ status: "closed", lastFrom: "seller" }), false);
+  assert.equal(support.waitsForReply({ status: "answered", lastFrom: "admin" }), false);
+});
+
+test("BUG-S16-061: the code of a refused write reaches the page, so a ticket someone else changed is loaded again", async () => {
+  for (const code of ["TICKET_REVISION_CONFLICT", "TICKET_CLOSED"]) {
+    stub(409, { error: "Changed", code });
+    const answer = await actionPOST(post("/api/tickets/" + ID + "/reply", { revision: 0, text: "Hello" }), { params: Promise.resolve({ id: ID, action: "reply" }) });
+    assert.equal(answer.status, 409);
+    assert.deepEqual(await answer.json(), { error: "Changed", code });
+  }
+});
+
+test("BUG-S16-063: a write answers without the seller's name, and the open ticket keeps the one it showed", () => {
+  const keep = (support as unknown as { keepSeller: (next: unknown, shown: unknown) => { sellerName: string | null; sellerEmail: string | null; status: string } }).keepSeller;
+  const shown = { sellerName: "Seller B", sellerEmail: "b@example.test", status: "open" };
+  assert.deepEqual(keep({ sellerName: null, sellerEmail: null, status: "answered" }, shown), { ...shown, status: "answered" });
+  assert.equal(keep({ sellerName: "New name", sellerEmail: null, status: "open" }, shown).sellerName, "New name");
+  assert.equal(keep({ sellerName: null, sellerEmail: null, status: "open" }, null).sellerName, null);
+  const view = fs.readFileSync(path.join(process.cwd(), "components", "support", "support-view.tsx"), "utf8");
+  assert.match(view, /setTicket\(keepSeller\(result\.value, current\)\)/);
 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { hasTraffic, totalsText, trafficBars } from "../lib/traffic";
+import { TRAFFIC_NOTE, hasTraffic, totalsText, trafficBars } from "../lib/traffic";
 
 // Sprint 8 (S8-B7, D-118): the overview's visits and orders card.
 
@@ -28,4 +28,9 @@ test("the card is on the overview, read only, and fits a 375 px screen", () => {
   assert.match(card, /min-w-0/);
   assert.doesNotMatch(card, /method:|<table|min-w-\[|w-\[\d{3,}px\]/);
   assert.match(read("app/api/overview/traffic/route.ts"), /proxyToBackend\(request, "\/api\/admin\/overview\/traffic"\)/);
+});
+
+test("BUG-S16-054: the card says its days are Pakistan days, as they have been counted since Sprint 13", () => {
+  assert.match(TRAFFIC_NOTE, /Pakistan time/);
+  assert.doesNotMatch(TRAFFIC_NOTE, /UTC/);
 });

@@ -3,7 +3,7 @@
 import { Check, Clock, Mail, MapPin, MessageCircle, Newspaper, Phone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { CONTACT_LIMITS, emptyContactForm, renderContentTree, storePaths, type ArticleCardVM, type ArticlePageProps, type BlogPageProps, type ContentClasses, type ContentPageProps, whatsappHref } from "@markaz/storefront-data";
+import { CONTACT_LIMITS, emptyContactForm, renderContentTree, storePaths, type ArticleCardVM, type ArticlePageProps, type BlogPageProps, type ContentClasses, type ContentPageProps, whatsappHref, pictureSources } from "@markaz/storefront-data";
 import { useContactForm } from "@markaz/storefront-data/client";
 import { Breadcrumbs, ContinueShopping, Notice, PageHead } from "../components/states";
 import { useMilli } from "../components/store-context";
@@ -123,7 +123,7 @@ export function ContentPage({ title, body, content, slug, imageUrl }: ContentPag
   const isContact = slug === "contact";
   const text = content && content.length > 0 ? renderContentTree(content, PROSE) : body ? <p className="break-words whitespace-pre-line">{body}</p> : null;
   // S11-B9d2: the seller's own About picture, on the About page made from their settings.
-  const picture = imageUrl ? <img src={imageUrl} alt="" width={1200} height={800} className="mb-8 aspect-[3/2] w-full rounded-panel object-cover" /> : null;
+  const picture = imageUrl ? <img {...pictureSources(imageUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1200} height={800} className="mb-8 aspect-[3/2] w-full rounded-panel object-cover" /> : null;
   return (
     <>
     <div className={cn("mx-auto w-full px-4", isContact ? "max-w-5xl" : "max-w-prose", slug !== "about" && "m-tail")}>
@@ -159,7 +159,7 @@ function ArticleEntry({ article, lead }: { article: ArticleCardVM; lead: boolean
     <article className={cn("group relative min-w-0", lead ? "lg:col-span-2" : "", lead && article.coverUrl ? "flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-10" : "flex flex-col gap-3")}>
       {article.coverUrl ? (
         <div className={cn("overflow-hidden bg-media", lead && "lg:basis-3/5")}>
-          <img src={article.coverUrl} alt="" loading={lead ? "eager" : "lazy"} width={1200} height={750} className="aspect-[8/5] size-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.03]" />
+          <img {...pictureSources(article.coverUrl, "(min-width: 768px) 50vw, 100vw")} alt="" loading={lead ? "eager" : "lazy"} width={1200} height={750} className="aspect-[8/5] size-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.03]" />
         </div>
       ) : null}
       <div className={cn("flex min-w-0 flex-col items-start gap-2", !article.coverUrl && "border-t border-foreground pt-5", lead && article.coverUrl && "lg:basis-2/5")}>
@@ -246,7 +246,7 @@ export function ArticlePage({ article }: ArticlePageProps) {
           {article.title}
         </h1>
       </header>
-      {article.coverUrl ? <img src={article.coverUrl} alt="" width={1600} height={900} className="mb-8 max-h-[32rem] w-full object-cover" /> : null}
+      {article.coverUrl ? <img {...pictureSources(article.coverUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1600} height={900} className="mb-8 max-h-[32rem] w-full object-cover" /> : null}
       <div className="mx-auto w-full max-w-prose px-4">
         <div dir="auto" className={cn(READING, "border-t border-border pt-8")}>
           {renderContentTree(article.content, PROSE)}

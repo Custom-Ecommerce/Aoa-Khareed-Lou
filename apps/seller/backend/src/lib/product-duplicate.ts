@@ -4,6 +4,7 @@ import { takenDown } from '@/lib/product-lifecycle';
 import { isDuplicateKeyError } from '@/lib/http';
 import { ProductVariantError, prepareProductVariants } from '@/lib/product-variants';
 import { assertProductSlot } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { ProductRequestError, productNotFound, type VariantRow } from '@/lib/products';
 import { Product } from '@/lib/services';
 
@@ -77,7 +78,7 @@ async function freeSkus(storeId: string, variants: readonly VariantRow[]): Promi
 
   const options = new Map(skus.map((sku) => [sku, candidates(sku, '-COPY', SKU_MAX)]));
   const wanted = [...options.values()].flat();
-  const holders = (await Product.find({ store: storeId, 'variants.sku': { $in: wanted } }).select('variants.sku').lean()) as unknown as Array<{
+  const holders = (await Product.find({ store: storeId, 'variants.sku': { $in: wanted, $type: 'string' } }).select('variants.sku').lean()) as unknown as Array<{
     variants: Array<{ sku?: string | null }>;
   }>;
   const taken = new Set(holders.flatMap((holder) => holder.variants.flatMap((variant) => (variant.sku ? [variant.sku] : []))));
@@ -105,8 +106,13 @@ export async function duplicateProduct(storeId: string, productId: string): Prom
   if (source.moderation) throw takenDown(source.moderation.reason);
   if (source.isDemo === true) throw new ProductRequestError(422, 'PRODUCT_DEMO_NOT_DUPLICABLE', 'This is the sample product. Edit it first, then duplicate it.');
   // Sprint 6 EP-14 (D-118): the copy is a new product. After the store and record checks above (404, 403, 422), before the write.
-  await assertProductSlot(storeId);
+  return withPlanLock('products', storeId, async () => {
+    await assertProductSlot(storeId);
+    return writeCopy(storeId, source);
+  });
+}
 
+async function writeCopy(storeId: string, source: SourceProduct): Promise<string> {
   // The free slug and SKUs are read, then written. A writer that takes one in between loses the race (see lostRace);
   // reading again, after a short random pause, finds the next -copy / -COPY candidate. If every attempt loses, the seller
   // gets 409 PRODUCT_DUPLICATE_BUSY: the SKU belongs to no other product they could change, so SKU_TAKEN would mislead.

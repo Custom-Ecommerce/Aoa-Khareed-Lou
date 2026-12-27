@@ -15,7 +15,8 @@ import { ContentPreview } from "@/components/dashboard/ContentPreview";
 import { MediaPickerDialog } from "@/components/dashboard/media/MediaPickerDialog";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useStoreHref } from "@/lib/dashboard-context";
-import { insertImageMarkdown, articleSlugify } from "@/lib/articles";
+import { insertImageMarkdown } from "@/lib/articles";
+import { slugDraft, slugify } from "@/lib/slug";
 import {
   PAGE_LIMITS,
   effectivePageSlug,
@@ -164,9 +165,10 @@ export function PageForm({ page }: { page?: PageDetail }) {
             id="slug"
             value={effectivePageSlug(values)}
             onChange={(e) => {
-              setValues((current) => ({ ...current, slugEdited: true, slug: articleSlugify(e.target.value) }));
+              setValues((current) => ({ ...current, slugEdited: true, slug: slugDraft(e.target.value, PAGE_LIMITS.slug) }));
               setServerErrors(({ slug: _slug, ...rest }) => (void _slug, rest));
             }}
+            onBlur={() => setValues((current) => ({ ...current, slug: slugify(current.slug) }))}
             className="min-h-11 font-mono"
             aria-invalid={Boolean(errors.slug)}
           />

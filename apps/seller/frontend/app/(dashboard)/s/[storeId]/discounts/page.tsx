@@ -2,7 +2,9 @@
 
 import type { ListEnvelope as PayloadFindResponse } from "@markaz/api-compat";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { groupPatch } from "@/lib/store-settings-form";
 import { useState } from "react";
+import { dayEnd, dayStart, discountErrorText, discountStatus, toDayInput } from "@/lib/discount-form";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { RefreshButton } from "@/components/dashboard/shared/RefreshButton";
@@ -63,28 +65,35 @@ function usedLabel(d: DiscountDoc): string {
   return typeof d.maxUses === "number" ? `${d.usedCount} / ${d.maxUses}` : `${d.usedCount} used`;
 }
 
-/** The yyyy-mm-dd a date input needs, in the seller's own timezone. */
-function toDayInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 function datesLabel(d: DiscountDoc): string {
   if (!d.startDate && !d.endDate) return "Any time";
   return `${d.startDate ? toDayInput(d.startDate) : "Now"} to ${d.endDate ? toDayInput(d.endDate) : "no end"}`;
 }
 
-/** A code runs from the start of its first day to the end of its last, in the seller's own timezone. */
-const dayStart = (day: string): string | null => (day ? new Date(`${day}T00:00:00`).toISOString() : null);
-const dayEnd = (day: string): string | null => (day ? new Date(`${day}T23:59:59.999`).toISOString() : null);
-
 const optionalNumber = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
-function errorText(body: unknown, fallback: string): string {
-  const data = body as { issues?: Array<{ message?: string }>; errors?: Array<{ message?: string }>; error?: unknown } | null;
-  return data?.issues?.[0]?.message ?? data?.errors?.[0]?.message ?? (typeof data?.error === "string" ? data.error : fallback);
+/** A code as the form shows it. */
+function formOf(discount: DiscountDoc) {
+  return {
+    code: discount.code,
+    type: discount.type,
+    value: String(discount.value),
+    minOrderAmount: discount.minOrderAmount == null ? "" : String(discount.minOrderAmount),
+    maxUses: discount.maxUses == null ? "" : String(discount.maxUses),
+    startDate: toDayInput(discount.startDate),
+    endDate: toDayInput(discount.endDate),
+  };
+}
+
+/** What the form sends, in the shape the API takes. */
+function fieldsOf(form: { value: string; minOrderAmount: string; maxUses: string; startDate: string; endDate: string }) {
+  return {
+    value: Number(form.value),
+    minOrderAmount: optionalNumber(form.minOrderAmount),
+    maxUses: optionalNumber(form.maxUses),
+    startDate: dayStart(form.startDate),
+    endDate: dayEnd(form.endDate),
+  };
 }
 
 export default function DashboardDiscountsPage() {
@@ -120,15 +129,7 @@ export default function DashboardDiscountsPage() {
 
   function openEdit(discount: DiscountDoc) {
     setEditing(discount);
-    setForm({
-      code: discount.code,
-      type: discount.type,
-      value: String(discount.value),
-      minOrderAmount: discount.minOrderAmount == null ? "" : String(discount.minOrderAmount),
-      maxUses: discount.maxUses == null ? "" : String(discount.maxUses),
-      startDate: toDayInput(discount.startDate),
-      endDate: toDayInput(discount.endDate),
-    });
+    setForm(formOf(discount));
     setFormError(null);
     setShowForm(true);
   }
@@ -137,22 +138,23 @@ export default function DashboardDiscountsPage() {
     e.preventDefault();
     setSaving(true);
     setFormError(null);
-    const shared = {
-      value: Number(form.value),
-      minOrderAmount: optionalNumber(form.minOrderAmount),
-      maxUses: optionalNumber(form.maxUses),
-      startDate: dayStart(form.startDate),
-      endDate: dayEnd(form.endDate),
-    };
+    const shared = fieldsOf(form);
+    // Only what changed is sent: a save never undoes what another tab saved in between (BUG-S16-088).
+    const payload = editing ? groupPatch(fieldsOf(formOf(editing)), shared) : { ...shared, code: form.code.trim().toUpperCase(), type: form.type };
+    if (payload === null) {
+      setSaving(false);
+      setShowForm(false);
+      return;
+    }
     try {
       const res = await storeFetch(editing ? `/api/dashboard/discounts/${editing.id}` : "/api/dashboard/discounts", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? shared : { ...shared, code: form.code.trim().toUpperCase(), type: form.type }),
+        body: JSON.stringify(payload),
       });
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        setFormError(errorText(data, "Could not save this code."));
+        setFormError(discountErrorText(data, "Could not save this code."));
         return;
       }
       setShowForm(false);
@@ -173,7 +175,7 @@ export default function DashboardDiscountsPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setActionError(errorText(await res.json().catch(() => null), "Could not update this code."));
+        setActionError(discountErrorText(await res.json().catch(() => null), "Could not update this code."));
         return;
       }
       reload();
@@ -207,10 +209,10 @@ export default function DashboardDiscountsPage() {
     {
       header: "Active",
       className: "hidden sm:table-cell",
-      render: (d: DiscountDoc) => <StatusBadge status={d.isActive ? "active" : "unset"} />,
+      render: (d: DiscountDoc) => <StatusBadge status={discountStatus(d, Date.now())} />,
     },
     {
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       render: (d: DiscountDoc) => (
         <div className="flex items-center justify-end gap-1">
           {!isRetired(d) && (
@@ -235,7 +237,7 @@ export default function DashboardDiscountsPage() {
     codeColumn,
     usedColumn,
     {
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       render: (d: DiscountDoc) => (
         <div className="flex justify-end">
           <Button variant="outline" className="h-11 md:h-9" onClick={() => patch(d, { archived: false })} aria-label={`Restore ${d.code}`}>
@@ -297,7 +299,7 @@ export default function DashboardDiscountsPage() {
                 <FormField id="type" label="Type" hint={form.type === "percentage" ? "Takes a share off the order." : "Takes a fixed number of rupees off the order."}>
                   {(aria) => (
                     <Select value={form.type} onValueChange={(v) => { if (v) setForm((f) => ({ ...f, type: v })); }}>
-                      <SelectTrigger {...aria} className="h-11 w-full md:h-9">
+                      <SelectTrigger {...aria} className="min-h-11 w-full md:min-h-9">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

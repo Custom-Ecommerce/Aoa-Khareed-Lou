@@ -442,6 +442,10 @@ chooses the scheduler.
 Email in development: leave `EMAIL_PROVIDER` empty or set it to `log`. Every message is still written to the
 `notificationoutbox` collection with status `skipped`, so you can read it there. Nothing is sent.
 
+**Tests only: `EMAIL_TRANSPORT=outbox`** (seller backend, admin backend; Sprint 16). It wins over `EMAIL_PROVIDER` and every mail key: each email becomes an
+`.html` and a `.json` file in `EMAIL_OUTBOX_DIR` (default `verify/outbox`, not in git) and nothing is sent. Any other value makes every email fail. **Leave both unset
+in production.** They are not in the `.env.example` files on purpose. `node scripts/test/throwaway.mjs <app> <build|start>` sets them ([`scripts/test`](../../scripts/test/README.md)).
+
 The admin backend has the same flush route (`/api/internal/notifications/flush`, same `OUTBOX_CRON_SECRET`) for
 the emails it queues (operator password reset). Schedule both.
 

@@ -7,11 +7,13 @@ import { whatsappLink } from "@markaz/notifications/whatsapp";
 import { FormAlert } from "@/components/auth/AccountCard";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
+import { TableSkeleton } from "@/components/dashboard/shared/TableSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveStoreId } from "@/lib/dashboard-context";
+import { formatDateTime } from "@/lib/format";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 
@@ -225,13 +227,14 @@ export default function DashboardBroadcastPage() {
 
       <SectionCard title="Past broadcasts" description="Counts are read from the emails of each broadcast and update as they are sent.">
         {historyError ? <FormAlert tone="error">{historyError}</FormAlert> : null}
-        {history.length === 0 && !historyError ? <p className="text-sm text-muted-foreground">No broadcast yet.</p> : null}
+        {firstHistory.loading ? <TableSkeleton rows={2} withToolbar={false} label="Loading past broadcasts" /> : null}
+        {history.length === 0 && !historyError && !firstHistory.loading ? <p className="text-sm text-muted-foreground">No broadcast yet.</p> : null}
         <ul className="flex flex-col divide-y">
           {history.map((row) => (
             <li key={row.id} className="flex flex-col gap-1 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">{row.subject}</p>
-                <p className="text-xs text-muted-foreground">{new Date(row.createdAt).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</p>
               </div>
               <p className="text-sm text-muted-foreground">
                 {row.recipientCount} recipient{row.recipientCount === 1 ? "" : "s"}: {row.counts.sent} sent, {row.counts.queued} queued, {row.counts.failed} failed, {row.counts.skipped} skipped
@@ -248,7 +251,8 @@ export default function DashboardBroadcastPage() {
 
       <SectionCard title="WhatsApp, one by one" description="You send each WhatsApp message yourself. Each button opens a chat on your phone or computer with the message above typed in; you press send there.">
         {customersError ? <FormAlert tone="error">{customersError}</FormAlert> : null}
-        {customers.length === 0 && !customersBusy && !customersError ? <p className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">No customer with a phone number yet. Customers appear after their first order.</p> : null}
+        {firstCustomers.loading ? <TableSkeleton rows={3} withToolbar={false} label="Loading customers" /> : null}
+        {customers.length === 0 && !customersBusy && !customersError && !firstCustomers.loading ? <p className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">No customer with a phone number yet. Customers appear after their first order.</p> : null}
         <ul className="flex flex-col divide-y">
           {customers.map((customer) => {
             const link = message.trim() === "" ? null : whatsappLink(customer.whatsapp ?? customer.phone, message);

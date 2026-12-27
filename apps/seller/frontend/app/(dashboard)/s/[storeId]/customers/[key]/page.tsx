@@ -25,6 +25,7 @@ import { useActiveStoreId } from "@/lib/dashboard-context";
 import { NOTE_MAX, displayName, displayPhone, noteProblem, parseTags, type AddressEntryView } from "@/lib/customer-view";
 import { formatDate, formatRs } from "@/lib/format";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { groupPatch } from "@/lib/store-settings-form";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { BLOCK_REASON_MAX } from "@/lib/fraud-view";
 import { storeHref } from "@/lib/store-routes";
@@ -115,6 +116,8 @@ function CustomerDetailView({ storeId, customerKey: key, url }: { storeId: strin
   const dirty = note.trim() !== detail.note || tags.join("\n") !== detail.tags.join("\n");
   const wa = whatsappLink(detail.whatsapp ?? detail.phone, "");
 
+  const savedNote = { note: detail.note, tags: detail.tags };
+
   async function saveNote() {
     if (problem !== null) {
       setNotice({ tone: "error", text: problem });
@@ -126,7 +129,8 @@ function CustomerDetailView({ storeId, customerKey: key, url }: { storeId: strin
       const res = await storeFetch(`${url}/note`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ note: note.trim(), tags }),
+        // Only what changed: a new tag never puts back an older note (BUG-S16-088).
+        body: JSON.stringify(groupPatch(savedNote, { note: note.trim(), tags }) ?? { note: note.trim() }),
       });
       if (!res.ok) {
         setNotice({ tone: "error", text: await problemOf(res, "The note could not be saved.") });

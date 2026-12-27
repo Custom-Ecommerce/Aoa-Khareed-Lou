@@ -6,6 +6,7 @@ import { ContactDetails } from "../components/content/ContactDetails";
 import { ContactForm } from "../components/content/ContactForm";
 import { ContentBody } from "../components/content/ContentBody";
 import { StilettoFooter, StilettoHeader } from "./shell";
+import { pictureSources } from "@markaz/storefront-data";
 
 /**
  * A static page of the store (about, contact, shipping, returns, privacy, or one the seller wrote). Sprint 7 (S7-B3): the store's own page arrives as the
@@ -21,7 +22,7 @@ export function ContentPage({ title, body, content, slug, imageUrl }: ContentPag
         <CollectionHeader title={title} />
         <div className="py-12 md:py-16 px-4 md:px-12 max-w-3xl mx-auto w-full" data-source="live" data-source-note="The store's own page, About or contacts.">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {imageUrl ? <img src={imageUrl} alt="" width={1200} height={800} className="mb-8 aspect-[3/2] w-full rounded-lg object-cover" /> : null}
+          {imageUrl ? <img {...pictureSources(imageUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1200} height={800} className="mb-8 aspect-[3/2] w-full rounded-lg object-cover" /> : null}
           {content ? <ContentBody tree={content} /> : body ? <p dir="auto" className="whitespace-pre-line font-sans text-[15px] md:text-[16px] leading-relaxed text-[var(--featured-text)] break-words">{body}</p> : null}
           {slug === "contact" ? (<div className="mt-10 flex flex-col gap-8"><ContactDetails /><ContactForm /></div>) : null}
         </div>

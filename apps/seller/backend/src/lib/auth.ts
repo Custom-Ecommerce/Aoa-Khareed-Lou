@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE_NAME, SESSION_MIN_SECRET_LENGTH, sessionTokenVersion, verifySession } from '@/lib/services';
 import type { Actor } from '@markaz/auth';
+import { isSameOriginRequest, isWriteMethod } from '@markaz/platform-kit/same-origin';
 import { HttpError } from '@/lib/http';
 import { requireSellerAppVersion, sellerMobileDeps } from '@/lib/mobile-auth';
 import { MOBILE_SELLER_AUDIENCE, liveMobileDevice, verifyMobileAccessToken } from '@/lib/services';
@@ -76,7 +77,10 @@ function extractToken(request: NextRequest): string | null {
   const scheme = header === null ? null : /^(?:bearer|jwt)\s+(\S+)\s*$/i.exec(header);
   if (scheme !== null && scheme[1]) return scheme[1];
   const cookie = request.cookies.get(SESSION_COOKIE_NAME);
-  return cookie !== undefined && cookie.value !== '' ? cookie.value : null;
+  if (cookie === undefined || cookie.value === '') return null;
+  // BUG-S16-070: the browser attaches the cookie by itself, also to a request another site's page makes, so a write needs our own origin with it.
+  if (isWriteMethod(request.method) && !isSameOriginRequest(request)) throw new HttpError(403, 'Cross-site request refused');
+  return cookie.value;
 }
 
 /**

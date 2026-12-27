@@ -51,7 +51,7 @@ export function MegaMenu({ isOpen, category }: MegaMenuProps) {
               {/* Right Side (8 Cols): Large Image Promo */}
               <div className="col-span-12 md:col-span-8 relative group cursor-pointer overflow-hidden aspect-[21/9] md:aspect-[16/7] rounded-2xl">
                 <Image
-                  alt={category.title}
+                  alt=""
                   fill
                   sizes="(min-width: 768px) 66vw, 100vw"
                   className="object-cover grayscale-[15%] group-hover:scale-105 transition-transform duration-1000"

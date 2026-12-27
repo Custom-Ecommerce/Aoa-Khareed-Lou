@@ -254,7 +254,7 @@ export function CheckoutPage() {
               </span>
             </span>
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="line-clamp-2 text-small">
+              <p dir="auto" className="line-clamp-2 text-small [overflow-wrap:anywhere]">
                 {line.title}
               </p>
               <p className="text-caption text-muted-foreground">
@@ -334,10 +334,10 @@ export function CheckoutPage() {
             </fieldset>
           </Step>
 
-          {flow.orderError ? (
+          {flow.orderError ?? flow.codeRefusal ? (
             <div role="alert" className="flex items-start gap-3 border border-destructive p-4">
               <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
-              <p className="text-small text-destructive">{flow.orderError}</p>
+              <p className="text-small text-destructive">{flow.orderError ?? flow.codeRefusal}</p>
             </div>
           ) : null}
           {flow.blockReason ? (

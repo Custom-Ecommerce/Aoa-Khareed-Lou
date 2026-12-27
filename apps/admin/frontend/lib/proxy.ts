@@ -79,7 +79,11 @@ export async function proxyToBackend(request: NextRequest, path: string, init: P
   }
   const error = typeof payload?.error === "string" ? payload.error : "The admin backend could not complete the request";
   const status = PASS_THROUGH.includes(upstream.status) || (upstream.status === 500 && RECORDED_FAILURE.test(error)) ? upstream.status : 502;
-  return fail(status, error, Array.isArray(payload?.issues) ? { issues: payload.issues } : {});
+  return fail(status, error, {
+    ...(Array.isArray(payload?.issues) ? { issues: payload.issues } : {}),
+    // The machine code of a refusal (a ticket changed by someone else, a closed one): the page decides by it, never by the words.
+    ...(typeof payload?.code === "string" ? { code: payload.code } : {}),
+  });
 }
 
 /** What a picture upload can be answered with besides the usual statuses: too large, not a picture type, the image store refused it. */

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Textarea } from "@/components/ui/textarea";
 import { STORE_SEO_DESCRIPTION_MAX, STORE_SEO_TITLE_MAX, counter, groupPatch, textOf } from "@/lib/store-settings-form";
+import { storeUrl } from "@/lib/store-url";
 import { Field, ImageUpload, SaveBar, TextField, useTabSave, type TabProps, type UploadedImage } from "./shared";
 
 /** SEO and social: title and description with counters, a share image, social links, and a search and a share preview. */
@@ -47,7 +48,7 @@ export function SeoTab({ settings, save, onDirty }: TabProps) {
   const err = (path: string) => form.fieldErrors[path];
   const shownTitle = seo.title.trim() || settings.profile.name;
   const shownDescription = seo.description.trim() || (settings.profile.description ?? "");
-  const address = "https://" + settings.slug + ".markazify.com";
+  const address = storeUrl(settings.slug);
   const shareImage = image?.url ?? settings.branding.banner?.url ?? null;
 
   return (
@@ -82,7 +83,7 @@ export function SeoTab({ settings, save, onDirty }: TabProps) {
                 <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-muted/40 text-sm text-muted-foreground">No image yet</div>
               )}
               <div className="p-3">
-                <p className="truncate text-xs uppercase text-muted-foreground">{settings.slug}.markazify.com</p>
+                <p className="truncate text-xs uppercase text-muted-foreground">{address.replace(/^https?:\/\//, "")}</p>
                 <p className="truncate font-medium">{shownTitle}</p>
                 <p className="line-clamp-2 text-sm text-muted-foreground">{shownDescription}</p>
               </div>

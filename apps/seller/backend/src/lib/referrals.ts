@@ -3,6 +3,7 @@ import type { ReferralOverview, ReferralRow } from '@markaz/contracts';
 import { authLimiter, sellerPortalLink } from '@/lib/account-support';
 import { normalizePhoneE164, normalizeReferralCode, REFERRAL_CODE_ALPHABET, REFERRAL_CODE_LENGTH } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
+import { isText } from '@/lib/is-text';
 import { readReferralSettings } from '@/lib/platform-settings';
 import { notifyReferralSignedUp } from '@/lib/referral-emails';
 import { RateLimitedError, Referral, User } from '@/lib/services';
@@ -80,7 +81,7 @@ export async function captureReferral(account: NewSeller, rawCode: unknown, now:
     if (code === null) return;
     const settings = await readReferralSettings();
     if (settings.rewardMonths === 0 || settings.monthlyCap === 0) return;
-    const referrer = (await User.findOne({ referralCode: code, role: 'seller' } as never)
+    const referrer = (await User.findOne({ referralCode: code, role: 'seller', ...isText('referralCode') } as never)
       .select('email pendingEmail phone accountStatus')
       .lean()) as unknown as Row | null;
     if (!referrer || String(referrer._id) === account.id) return;

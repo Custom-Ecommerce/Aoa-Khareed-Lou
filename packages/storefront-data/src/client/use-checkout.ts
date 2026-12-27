@@ -10,6 +10,7 @@ import type { CartLineVM } from "../view-models/cart";
 import { toCheckoutFailure } from "./checkout-failure";
 import type { CheckoutFailure } from "./checkout-failure";
 import { useOrderTransport } from "./context";
+import { forgetOrderAttempt, orderAttempt } from "./order-attempt";
 import { useCart } from "./use-cart";
 import { placeOrderWithCheck } from "./place-order";
 
@@ -48,12 +49,6 @@ export interface UseCheckoutResult {
 interface Attempt {
   signature: string;
   key: string;
-}
-
-function newIdempotencyKey(): string {
-  const cryptoApi = globalThis.crypto;
-  if (cryptoApi && typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
-  return "idem-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
 /**
@@ -132,13 +127,13 @@ export function useCheckout(transportOverride?: OrderTransport): UseCheckoutResu
       return;
     }
 
-    // Retries of the same order reuse one key. Any change to the order gets a fresh key.
+    // Retries of the same order reuse one key, also after a reload of the page (BUG-S16-084). Any change to the order gets a fresh key.
     const submission = validation.data;
     const payloadLines = lines.map((line) => ({ productId: line.productId, variantId: line.variantId, qty: line.qty }));
     const paymentMethod = options?.paymentMethod;
     const signature = JSON.stringify({ customer: submission, lines: payloadLines, discountCode, paymentMethod });
     if (!attempt.current || attempt.current.signature !== signature) {
-      attempt.current = { signature, key: newIdempotencyKey() };
+      attempt.current = { signature, key: orderAttempt(signature) };
     }
     const idempotencyKey = attempt.current.key;
 
@@ -153,6 +148,7 @@ export function useCheckout(transportOverride?: OrderTransport): UseCheckoutResu
         () => setIsChecking(true),
       );
       attempt.current = null;
+      forgetOrderAttempt();
       clear();
       setCheckoutUrl(placed.checkoutUrl ?? null);
       setAccessToken(placed.accessToken ?? null);
@@ -161,7 +157,10 @@ export function useCheckout(transportOverride?: OrderTransport): UseCheckoutResu
     } catch (error) {
       const failed = toCheckoutFailure(error, lines);
       // That order was cancelled, so the same key would only find it again. Trying again must be a new order.
-      if (failed.kind === "payment_not_started") attempt.current = null;
+      if (failed.kind === "payment_not_started") {
+        attempt.current = null;
+        forgetOrderAttempt();
+      }
       setFailure(failed);
       setStatus("error");
     } finally {

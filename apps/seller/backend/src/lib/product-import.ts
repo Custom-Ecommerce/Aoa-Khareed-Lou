@@ -2,7 +2,8 @@ import type { ProductCreateRequest, ProductCsvColumn, ProductImportReport, Produ
 import { PRODUCT_CSV_COLUMNS, PRODUCT_IMPORT_MAX_ROWS, productChannelsOf, productCreateRequestSchema, productUpdateRequestSchema } from '@/lib/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { CsvFormatError, DAMAGED_TEXT_MESSAGE, looksDamaged, parseCsv, restoreCell, serializeCsv } from '@/lib/product-csv';
-import { productSlotsFor } from '@/lib/plan';
+import { assertProductSlot, productSlotsFor } from '@/lib/plan';
+import { withPlanLock } from '@/lib/plan-lock';
 import { publishProblem } from '@/lib/product-lifecycle';
 import { ProductVariantError, withSkuGuard } from '@/lib/product-variants';
 import {
@@ -219,7 +220,11 @@ async function createFromRows(handle: string, rows: readonly CsvRow[], context: 
   }
   if (context.dryRun) return;
 
-  const created = await withSkuGuard(() => Product.create({ ...document, isPublished: publish }));
+  // The slots were counted when the file started; the count is taken again here, so a product added meanwhile is not passed over.
+  const created = await withPlanLock('products', context.storeId, async () => {
+    await assertProductSlot(context.storeId);
+    return withSkuGuard(() => Product.create({ ...document, isPublished: publish }));
+  });
   revalidateStoreProduct(context.storeId, String(created._id));
 }
 
@@ -462,6 +467,15 @@ export async function runProductImport(storeId: string, text: string, dryRun: bo
         report.push({ row: row.row, handle, status: 'error', message: own ? problem.message : 'Not imported: row ' + problem.row + ' of this product failed.', warnings: [] });
       }
     }
+  }
+
+  // A misspelt column would otherwise lose its values in silence. "Error" is ours: the file of failed rows carries it.
+  const known = new Set(['error', ...PRODUCT_CSV_COLUMNS.map((column) => column.toLowerCase())]);
+  const unknown = header.map((name) => name.trim()).filter((name) => name !== '' && !known.has(name.toLowerCase()));
+  const firstEntry = report.reduce<ProductImportRow | null>((first, entry) => (first === null || entry.row < first.row ? entry : first), null);
+  if (unknown.length > 0 && firstEntry !== null) {
+    const names = unknown.slice(0, 10).map((name) => name.slice(0, 40)).join(', ') + (unknown.length > 10 ? ' and ' + (unknown.length - 10) + ' more' : '');
+    firstEntry.warnings = ['Not used, the import does not know these columns: ' + names + '. Compare the names with the template.', ...firstEntry.warnings];
   }
 
   const byRow = new Map(report.map((entry) => [entry.row, entry]));

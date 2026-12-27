@@ -76,7 +76,8 @@ async function skusTakenElsewhere(storeId: string, skus: string[], productId: st
   if (skus.length === 0) return [];
   const rows = (await Product.find({
     store: storeId,
-    'variants.sku': { $in: skus },
+    // $type: without it Mongo does not use the SKU index, which is partial on that condition (BUG-S16-076).
+    'variants.sku': { $in: skus, $type: 'string' },
     ...(productId ? { _id: { $ne: productId } } : {}),
   })
     .select('variants.sku')

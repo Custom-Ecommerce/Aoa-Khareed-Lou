@@ -121,6 +121,7 @@ export function CartDrawer(_props: CartDrawerProps) {
         <Button
           variant="ghost"
           size="icon"
+          aria-label={`Open cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
           data-source="dynamic" data-source-note="Cart lines and subtotal come from the customer's cart; suggestions from the store's products." data-section="cart-drawer" className="relative hover:opacity-60 transition-opacity text-inherit"
         >
           <ShoppingCart className="size-6 md:size-8" strokeWidth={1.25} />
@@ -144,7 +145,7 @@ export function CartDrawer(_props: CartDrawerProps) {
           <h2 className="font-sans text-[14px] uppercase tracking-[0.15em] font-semibold text-[var(--nav-mobile-text)]">
             YOUR CART ({cartCount})
           </h2>
-          <SheetClose className="relative tap-44 opacity-70 hover:opacity-100 transition-opacity">
+          <SheetClose aria-label="Close cart" className="relative tap-44 opacity-70 hover:opacity-100 transition-opacity">
             <X className="w-[22px] h-[22px]" strokeWidth={1.25} />
           </SheetClose>
         </div>
@@ -187,9 +188,7 @@ export function CartDrawer(_props: CartDrawerProps) {
                           <h3 className="font-sans text-[13px] uppercase tracking-[0.05em] font-medium text-[var(--nav-mobile-text)] truncate pr-2">
                             {item.title}
                           </h3>
-                          <p className="text-[11px] text-[var(--nav-mobile-text)]/60 mt-0.5">
-                            {item.variantTitle ?? `Size: ${item.size || "N/A"} | Color: ${item.color || "N/A"}`}
-                          </p>
+                          {item.variantTitle ? <p className="text-[11px] text-[var(--nav-mobile-text)]/60 mt-0.5">{item.variantTitle}</p> : null}
 
                           <p className="font-sans text-[22px] font-bold text-[var(--nav-mobile-text)] mt-1">
                             {formatCurrency(itemTotalPrice)}
@@ -211,6 +210,7 @@ export function CartDrawer(_props: CartDrawerProps) {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.lineId, item.quantity - 1)}
+                                aria-label={`One less: ${item.title}`}
                                 className="relative tap-44 px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
                               >
                                 <Minus className="w-3.5 h-3.5" />
@@ -219,6 +219,7 @@ export function CartDrawer(_props: CartDrawerProps) {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.lineId, item.quantity + 1)}
+                                aria-label={`One more: ${item.title}`}
                                 className="relative tap-44 px-2 text-[var(--nav-mobile-text)]/70 hover:text-[var(--nav-mobile-text)]"
                               >
                                 <Plus className="w-3.5 h-3.5" />
@@ -230,7 +231,7 @@ export function CartDrawer(_props: CartDrawerProps) {
                             type="button"
                             onClick={() => removeFromCart(item.lineId)}
                             className="relative tap-44 text-[var(--status-error-on-band)] hover:text-[var(--status-error-on-band-hover)] p-1.5 transition-colors"
-                            aria-label="Remove item"
+                            aria-label={`Remove ${item.title}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

@@ -292,3 +292,26 @@ test('the policy: sellers manage named category fields only; they may create med
   assert.doesNotThrow(() => assertCan('seller', 'create', 'media', ['alt']));
   assert.throws(() => assertCan('seller', 'create', 'media', ['url']));
 });
+
+test('BUG-S16-014: a picture that cannot be used is refused in words a seller can act on', async () => {
+  seed();
+  const restore = installStubs();
+  const originalFetch = globalThis.fetch;
+  let cloud = 400;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: 'Invalid image file' } }), { status: cloud })) as any;
+  const refusal = async (file: Blob) => {
+    const response = await mediaPOST(multipart(file, 'Shirt'));
+    return response.status + ' ' + JSON.stringify(await response.json());
+  };
+  try {
+    assert.match(await refusal(new Blob([], { type: 'image/png' })), /^422 .*This file is empty\./);
+    assert.match(await refusal(image('application/pdf')), /^415 .*Use a JPG, PNG, WebP or GIF image\./);
+    assert.match(await refusal(new Blob([new Uint8Array(10 * 1024 * 1024 + 1)], { type: 'image/png' })), /^413 .*An image can be at most 10 MB\./);
+    assert.match(await refusal(image('image/png')), /^422 .*This file could not be read as a picture\./, 'the storage says the file is broken');
+    cloud = 500;
+    assert.match(await refusal(image('image/png')), /^502 .*Please try again/, 'the storage is down: not the file');
+  } finally {
+    globalThis.fetch = originalFetch;
+    restore();
+  }
+});

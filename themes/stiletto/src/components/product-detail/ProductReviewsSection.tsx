@@ -3,19 +3,13 @@
 import Link from "next/link";
 import { Star, MessageSquarePlus, CheckCircle2, Calendar } from "lucide-react";
 import { useProductReviews } from "@markaz/storefront-data/client";
-import type { StorefrontProductReviews } from "@markaz/storefront-data";
+import { formatPublishedDate, type StorefrontProductReviews } from "@markaz/storefront-data";
 import { paths } from "../../adapters/paths";
 
 interface ProductReviewsSectionProps {
   productHandle: string;
   /** The product's approved reviews, read on the server for a live store. Without them (the demo) the section reads them itself. */
   initialReviews?: StorefrontProductReviews | null;
-}
-
-/** "12 Mar 2026". The review's date as the shopper reads it. */
-function shownDate(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 /**
@@ -101,7 +95,7 @@ export function ProductReviewsSection({ productHandle, initialReviews }: Product
 
                   <div className="flex items-center gap-1 text-[10px] text-[var(--featured-card-muted)] font-sans">
                     <Calendar className="w-3 h-3 text-[var(--icon-muted)]" />
-                    <span>{shownDate(rev.createdAt)}</span>
+                    <span>{formatPublishedDate(rev.createdAt)}</span>
                   </div>
                 </div>
 

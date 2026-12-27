@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { hasVisibleText } from './visible-text';
 
 /** Article types and statuses, as apps/admin/src/collections/StoreArticles.ts defines them. Reading knows all of them; writing (Sprint 7) knows less. */
 export const ARTICLE_TYPES = ['blog', 'lookbook', 'size_guide', 'care_instructions'] as const;
@@ -69,7 +70,7 @@ const tagsSchema = z
   .max(ARTICLE_TAGS_MAX, 'An article can have at most 10 tags.')
   .refine((tags) => new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length, 'Each tag can be used once.');
 
-const titleSchema = z.string().trim().min(3, 'The title needs at least 3 characters.').max(ARTICLE_TITLE_MAX, 'The title can be at most 120 characters.');
+const titleSchema = z.string().trim().min(3, 'The title needs at least 3 characters.').max(ARTICLE_TITLE_MAX, 'The title can be at most 120 characters.').refine(hasVisibleText, 'Enter a title.');
 const slugSchema = z
   .string()
   .trim()

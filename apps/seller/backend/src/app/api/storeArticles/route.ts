@@ -1,3 +1,4 @@
+import { escapeRegex } from '@/lib/storefront/product-query';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ARTICLE_INVALID, ARTICLE_SLUG_TAKEN, ARTICLE_STATUSES, ARTICLE_TYPES, articleCreateSchema } from '@/lib/contracts';
@@ -14,8 +15,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const SEARCH_MAX = 80;
-const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 async function requireDatabase(): Promise<void> {
   await connectSellerDb().catch(() => {
     throw new HttpError(503, 'Seller database unavailable');

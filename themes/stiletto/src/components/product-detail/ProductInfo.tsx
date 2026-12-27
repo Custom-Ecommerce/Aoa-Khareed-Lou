@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { initialSelection, toVariantSelectionVM, toggleOption } from "@markaz/storefront-data";
 import type { ProductDetailVM, SelectableValue, VariantBlock } from "@markaz/storefront-data";
+import { COLOUR_WISH_MAX, rememberColourWish } from "@markaz/storefront-data/client";
 import { useCartContext } from "../../shared/context/CartContext";
 import { FavouriteButton } from "../../shared/components/product/FavouriteButton";
 import { PreviewLabel } from "../../shared/components/product/PreviewLabel";
@@ -52,12 +53,12 @@ export function ProductInfo({ product, detail, onVariantImage }: ProductInfoProp
     if (!variant || block !== null) return;
     const image = detail.gallery.find((entry) => entry.id !== null && entry.id === variant.imageId)?.url ?? product.images?.[0] ?? "";
 
+    rememberColourWish(variant.id, customColorNote);
     addToCart({
       lineId: variant.id,
       handle: product.handle,
       title: product.title,
       variantTitle: detail.options.length > 0 ? variant.title : undefined,
-      color: customColorNote || undefined,
       price: String(variant.price.amount),
       quantity,
       image,
@@ -76,7 +77,7 @@ export function ProductInfo({ product, detail, onVariantImage }: ProductInfoProp
         )}
         <PreviewLabel label={product.previewLabel} className="mb-2" />
         <div className="flex items-start justify-between gap-3">
-          <h1 className="font-heading text-[26px] sm:text-[34px] md:text-[40px] uppercase tracking-[0.05em] text-[var(--featured-text)] leading-tight">
+          <h1 className="min-w-0 break-words font-heading text-[26px] sm:text-[34px] md:text-[40px] uppercase tracking-[0.05em] text-[var(--featured-text)] leading-tight">
             {product.title}
           </h1>
           <FavouriteButton productId={product.id} title={product.title} previewLabel={product.previewLabel} className="shrink-0" />
@@ -141,15 +142,17 @@ export function ProductInfo({ product, detail, onVariantImage }: ProductInfoProp
       ))}
 
       <div className="flex flex-col gap-1.5 pt-2">
-        <label className="text-[11px] uppercase tracking-[0.08em] font-medium text-[var(--featured-card-muted)]">
+        <label htmlFor="colour-wish" className="text-[11px] uppercase tracking-[0.08em] font-medium text-[var(--featured-card-muted)]">
           Special Color Preferences (Optional):
         </label>
         <input
+          id="colour-wish"
           type="text"
+          maxLength={COLOUR_WISH_MAX}
           value={customColorNote}
           onChange={(e) => setCustomColorNote(e.target.value)}
           placeholder="e.g. Prefer 2 Black + 1 Pink if available"
-          className="w-full h-11 md:h-[42px] px-3 font-sans text-[12px] rounded border border-[var(--separator-border)] bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
+          className="w-full h-11 md:h-[42px] px-3 font-sans text-[12px] rounded border border-(--form-border) bg-transparent text-[var(--featured-text)] focus:border-[var(--featured-text)] focus:outline-none transition-all"
         />
       </div>
 

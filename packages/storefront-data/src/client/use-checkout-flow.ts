@@ -59,6 +59,8 @@ export interface UseCheckoutFlowResult {
   /** The code the server has accepted. */
   appliedCode: string | null;
   codeError: string | null;
+  /** BUG-S16-039: the server refused the ORDER because of the code. A theme whose code box can be closed says it above the button too. */
+  codeRefusal: string | null;
   isCheckingCode: boolean;
   applyCode: (code: string | null) => void;
   removeCode: () => void;
@@ -187,6 +189,7 @@ export function useCheckoutFlow({ shippingCity = "", navigate }: UseCheckoutFlow
     storedCode: discountCode,
     appliedCode: priced?.discountCode ?? null,
     codeError,
+    codeRefusal: discountCode === null ? null : refusedAtOrder,
     isCheckingCode: quoteStatus === "loading" && discountCode !== null,
     applyCode,
     removeCode,

@@ -8,6 +8,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const HISTORY_LIMIT = 10;
+/** What counts as a status change. A seller's other actions on the store (team, blocklist, settings) are in the audit log, not here. */
+const STATUS_ACTIONS = ['store.suspend', 'store.activate', 'store.change_rolled_back', 'store.go_live_requested', 'store.go_live'];
 
 export interface StoreRouteContext {
   params: Promise<{ id: string }>;
@@ -28,7 +30,7 @@ export async function GET(request: Request, context: StoreRouteContext): Promise
     const store = (await Store.findById(id).lean()) as unknown as Doc | null;
     if (!store) throw new AdminHttpError(404, 'Store not found');
 
-    const rows = (await AuditLog.find({ entity: 'store', entityId: id })
+    const rows = (await AuditLog.find({ entity: 'store', entityId: id, action: { $in: STATUS_ACTIONS } })
       .sort({ createdAt: -1 })
       .limit(HISTORY_LIMIT)
       .lean()) as unknown as Doc[];

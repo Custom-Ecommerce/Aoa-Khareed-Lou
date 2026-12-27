@@ -1,4 +1,5 @@
 import type { EmailProvider } from '../types';
+import { createFileOutboxProvider, defaultOutboxDir } from './file-outbox';
 import { createLogProvider, createUnconfiguredProvider } from './log';
 import { createResendProvider } from './resend';
 import { createSmtpProvider } from './smtp';
@@ -17,6 +18,12 @@ const value = (env: Env, name: string): string => (env[name] ?? '').trim();
  * marked skipped and silently lost. The reason names the missing variable, never its value.
  */
 export function providerFromEnv(env: Env = process.env): EmailProvider {
+  // Sprint 16 (decision 4): EMAIL_TRANSPORT=outbox is checked first and wins over EMAIL_PROVIDER and every key, so with it
+  // set no real provider can be made. Any other non-empty value is refused (unconfigured), never a silent real send.
+  const transport = value(env, 'EMAIL_TRANSPORT').toLowerCase();
+  if (transport === 'outbox') return createFileOutboxProvider({ dir: value(env, 'EMAIL_OUTBOX_DIR') || defaultOutboxDir() });
+  if (transport !== '') return createUnconfiguredProvider('EMAIL_TRANSPORT must be outbox or empty');
+
   const name = value(env, 'EMAIL_PROVIDER').toLowerCase();
   const from = value(env, 'EMAIL_FROM');
 

@@ -3,7 +3,7 @@
 import type { HeroProps } from "../../types";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { HERO_PHONE_MEDIA } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { Button } from "../../shared/components/primitives/button";
 import { heroContentTransition } from "../../shared/lib/animations";
 
@@ -29,9 +29,9 @@ export function Hero({
       <div className={plain ? "hidden" : "absolute inset-0 z-0 bg-[var(--hero-video-bg)]"}>
         {imageSrc ? (
           <picture>
-            {imageSrcMobile ? <source media={HERO_PHONE_MEDIA} srcSet={imageSrcMobile} /> : null}
+            {imageSrcMobile ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(imageSrcMobile) ?? imageSrcMobile} sizes="100vw" /> : null}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageSrc} alt="" className="w-full h-full object-cover opacity-90" />
+            <img {...pictureSources(imageSrc, HERO_SIZES)} alt="" fetchPriority="high" className="w-full h-full object-cover opacity-90" />
           </picture>
         ) : videoSrc ? (
           <video
@@ -46,7 +46,7 @@ export function Hero({
             <source src={videoSrc} type="video/mp4" />
           </video>
         ) : null}
-        <div className="absolute inset-0 bg-(--surface-inverse)/20" />
+        <div className="absolute inset-0 bg-(--surface-inverse)/55" />
       </div>
 
       <div className="relative z-10 px-6 md:px-16 pt-[120px] pb-8 md:pb-12 max-w-container-max mx-auto w-full h-full flex flex-col md:flex-row">

@@ -45,9 +45,11 @@ export function Layout({ store, nav, footer, chrome, mode, lang, dir, children }
           Skip to content
         </a>
         {announcement ? (
-          <p dir="auto" className="flex min-h-9 items-center justify-center bg-announcement px-4 py-2 text-center text-caption font-semibold text-balance text-announcement-foreground">
-            {announcement}
-          </p>
+          <div role="region" aria-label="Store messages">
+            <p dir="auto" className="flex min-h-9 items-center justify-center bg-announcement px-4 py-2 text-center text-caption font-semibold text-balance text-announcement-foreground">
+              {announcement}
+            </p>
+          </div>
         ) : null}
         <Header store={store} links={nav.links} onSearch={() => setSearchOpen(true)} />
         {/* A new page's content fades in once; nothing else on the page moves by itself. */}

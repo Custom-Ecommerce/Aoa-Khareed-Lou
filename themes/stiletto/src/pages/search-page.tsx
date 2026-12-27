@@ -18,7 +18,10 @@ export function SearchPage({ query, results }: SearchPageProps) {
           itemCount={mapped.length}
         />
 
-        <SingleCollectionProductGrid products={mapped} />
+        <SingleCollectionProductGrid
+          products={mapped}
+          emptyText={query ? `Nothing found for "${query}". Check the spelling or try a shorter word.` : "Type a product name in the search box to find it."}
+        />
       </main>
 
       <StilettoFooter />

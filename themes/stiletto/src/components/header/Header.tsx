@@ -3,8 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, User } from "lucide-react";
-import { Button } from "../../shared/components/primitives/button";
+import { ChevronDown, Heart } from "lucide-react";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { MegaMenu } from "./MegaMenu";
 import { MobileMenuSheet } from "./MobileMenuSheet";
@@ -111,16 +110,14 @@ export function Header({
           )}
 
           {/* Right Action Drawers */}
-          <div className="flex items-center gap-1 md:gap-3">
+          {/* Above the centred phone logo: its link used to cover half of the search button (BUG-S16-111). */}
+          <div className="relative z-10 flex items-center gap-1 md:gap-3">
             <SearchDrawer data={searchDrawerData} />
             {/* The home page's menu links share this row: below 1180 px there is no room for one more icon without covering them. */}
             <ModeToggle className={isHomePage ? "hidden min-[1180px]:flex" : "hidden md:flex"} />
             <Link href={paths.favourites} aria-label="Favourites" className="flex size-11 md:size-9 items-center justify-center hover:opacity-60 transition-opacity text-inherit">
               <Heart className="size-6 md:size-8" strokeWidth={1.25} />
             </Link>
-            <Button variant="ghost" size="icon" className="hover:opacity-60 transition-opacity text-inherit hidden md:flex">
-              <User className="size-6 md:size-8" strokeWidth={1.25} />
-            </Button>
             <CartDrawer data={cartDrawerData} />
           </div>
         </div>

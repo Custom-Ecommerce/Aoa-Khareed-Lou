@@ -277,3 +277,23 @@ test('S8-B1 a tax of 0, or an amount with no mode, adds no line; a label with ma
   const customer = outbox.find((r) => r.template === 'order_placed_customer')!;
   assert.equal(customer.bodyHtml.includes('<i>'), false);
 });
+
+test('BUG-S16-066: the lines of the order emails add up to the total: discount and delivery are listed', async () => {
+  // The real order of the test: 2,451 + 1,498 - 395 + 200 + 622 = 4,376.
+  const items = [
+    { productId: 'p1', variantId: 'v1', productTitle: 'Ajrak Shawl', variantTitle: null, unitPrice: 2451, quantity: 1 },
+    { productId: 'p2', variantId: 'v2', productTitle: 'Multani Khussa', variantTitle: null, unitPrice: 749, quantity: 2 },
+  ];
+  await sendOrderPlaced(STORE, order({ items, subtotal: 3949, discountCode: 'T8TEN', discountAmount: 395, deliveryCharges: 200, taxAmount: 622, taxMode: 'exclusive', taxRatePercent: 17.5, taxLabel: 'GST', total: 4376 }));
+  for (const template of ['order_placed_customer', 'order_placed_seller']) {
+    const english = String(outbox.find((r) => r.template === template)!.bodyText).split('\n---\n')[0]!;
+    assert.ok(english.includes('\nDiscount (T8TEN): -Rs. 395\nDelivery: Rs. 200\n'), template);
+    const amounts = [...english.matchAll(/^(?!Total)(.*[ :-] ?)(-?)Rs\. ([\d,]+)$/gm)].map((m) => (m[2] === '-' || /-$/.test(m[1]!) && /^Discount/.test(m[1]!) ? -1 : 1) * Number(m[3]!.replace(/,/g, '')));
+    assert.equal(amounts.reduce((a, b) => a + b, 0), 4376, template + ': ' + amounts.join(' '));
+  }
+});
+
+test('BUG-S16-066: free delivery and no discount add no line', async () => {
+  await sendOrderPlaced(STORE, order({ deliveryCharges: 0, total: 7000 }));
+  assert.ok(!/Delivery:|Discount/.test(outbox.find((r) => r.template === 'order_placed_customer')!.bodyText));
+});

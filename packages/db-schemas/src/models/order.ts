@@ -421,6 +421,9 @@ OrderSchema.index({ store: 1, createdAt: -1, _id: -1 }, { name: 'store_createdAt
 OrderSchema.index({ store: 1, status: 1, createdAt: -1, _id: -1 }, { name: 'store_status_createdAt_id' });
 // A status tab: one store, one status, newest first. The per-status counts also read this index.
 OrderSchema.index({ store: 1, status: 1, createdAt: -1 });
+// Sprint 16 (BUG-S16-077): the console's orders of all stores, newest first, with or without a status, and its counts of today, 7 and 30 days.
+OrderSchema.index({ createdAt: -1, _id: -1 });
+OrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
 // Search inside one store. Phone is stored in E.164, so an exact or anchored-prefix match is an index range. A name
 // search is a case-insensitive regex: it scans this index's keys for the one store only, never other stores' orders.
 OrderSchema.index({ store: 1, phone: 1 });

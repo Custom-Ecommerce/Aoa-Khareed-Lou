@@ -6,6 +6,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Surface } from "@/components/shared/Surface";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { checklistProgressText } from "@/lib/checklist-text";
 import { cn } from "@/lib/utils";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { canFixReadiness, canUse, roleCan } from "@/lib/role-access";
@@ -42,7 +43,7 @@ const CHIP_TONE: Record<Chip["tone"], string> = {
  * links to the tab or page that fixes it, and "Go live" asks the server (which refuses a store that is not ready). The card
  * is not shown once the store is live.
  */
-export function OnboardingChecklist({ initial = null }: { initial?: StoreReadiness | null }) {
+export function OnboardingChecklist({ initial = null, onGoLive }: { initial?: StoreReadiness | null; onGoLive?: () => unknown }) {
   const storeId = useActiveStoreId();
   const href = useStoreHref();
   const storeFetch = useStoreFetch();
@@ -95,6 +96,8 @@ export function OnboardingChecklist({ initial = null }: { initial?: StoreReadine
       if (data?.waitingForApproval) setWaiting(true);
       setNotice({ error: false, text: data?.message ?? "Done." });
       await load();
+      // BUG-S16-065: the page around the card has its own copy of the store's state; it is read again too.
+      await onGoLive?.();
     } catch {
       setNotice({ error: true, text: "Could not reach the server. Check your connection and try again." });
     } finally {
@@ -118,7 +121,7 @@ export function OnboardingChecklist({ initial = null }: { initial?: StoreReadine
         <div className="min-w-0">
           <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">Get your store ready</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {done} of {required.length} done. Finish the steps, then go live.
+            {checklistProgressText(done, required.length)}
           </p>
         </div>
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", CHIP_TONE[chip.tone])}>{chip.label}</span>

@@ -8,6 +8,7 @@ import { NextRequest } from 'next/server';
 import { BlockedContact, Order, Product, StockMovement, Store } from '@/lib/services';
 import { storefrontOrderCreatedResponseSchema, storefrontOrderLookupResponseSchema } from '@/lib/contracts';
 import { resetRateLimits } from '../../src/lib/storefront/rate-limit';
+import { textConditionsHold } from './text-condition';
 
 export const STORE_ID = '65a000000000000000000011';
 export const OTHER_STORE_ID = '65a000000000000000000012';
@@ -156,7 +157,7 @@ beforeEach(() => {
           reads.staleOrderReads -= 1;
           return null;
         }
-        const hit = orders.find((o) => Object.entries(filter).every(([k, v]) => String(o[k]) === String(v)));
+        const hit = orders.find((o) => Object.entries(filter).every(([k, v]) => (k === '$and' ? textConditionsHold(o, v) : String(o[k]) === String(v))));
         return hit ? structuredClone(hit) : null;
       },
     };

@@ -1,0 +1,87 @@
+SPRINT 16 - FULL END-TO-END TESTING OF VERSION 1 (EP-41)  -  CONTEXT FILE
+Read this file completely before every batch of this sprint.
+
+PRODUCT
+AoaKhareedLou: "Shopify for Pakistan". The seller is our customer; shoppers are the seller's customers.
+Version 1 is the web platform only. Mobile apps (packages/mobile-kit, apps/mobile), iOS and payment gateways are version 2 and are NOT tested or changed here.
+V1 shoppers pay Cash on Delivery only. Card checkout is off. MOBILE_API_ENABLED stays unset.
+
+REPO
+pnpm 9 + turbo monorepo, Next.js 15.5, React 19, Tailwind v4, Mongoose 8, zod 4, Node 22.
+Ports: seller backend 4001, admin backend 4010, admin frontend 4020, seller portal 3002, storefront 3000, theme lab 3100.
+Seller portal = apps/seller/frontend, admin console = apps/admin/frontend, storefront = apps/storefront (also serves the marketing site).
+Docs: docs/architecture/ROUTE_MAP.md (113 pages, 509 API routes), docs/architecture/CAPABILITY_MAP.md (admin levels, seller roles, route capabilities), docs/setup/SETUP.md.
+
+GOAL
+Prove that version 1 works end to end, on every page, for every role, with bad input and under stress, BEFORE launch. Find every bug and FIX IT AT ONCE in the same sprint.
+The test list is the owner's checklist: Testing/version-01/testing-checklist.html. Its test list is the DATA block inside the <script> tag (lines starting "# " are sections, "## " groups, "- " tests; ids are section number + running number, for example 4.17). 284 tests in 15 sections. Read it with a script or by reading the file. Never edit it (it is the owner's file).
+
+OWNER DECISIONS (final, do not reopen) - 2026-12-23 (D-142)
+1. All testing is ONE sprint (Sprint 16, epic EP-41). Launch is Sprint 17. The unfinished Sprint 15 work moved here (final audit = T13; the owner's own click-through and approvals stay with the owner).
+2. NO Playwright and no browser test framework. You test in a REAL Chrome tab through Claude in Chrome (tools named mcp__claude-in-chrome__*; if they are deferred, load them with ToolSearch in ONE call). Use small scripts only for things a browser cannot do well: API role matrix, security probes, load, Lighthouse. Use npx for one-off tools (lighthouse, autocannon): do NOT add dependencies to any package.json.
+3. Every bug is SOLVED AT THE SAME TIME as it is found (see "BUG RULE").
+4. NO EMAIL PROVIDER KEY EXISTS and none must be added. Emails are SIMULATED: they must go to a local outbox (files) that you can open and read as HTML. NEVER send a real email to a real address. Use only addresses ending in @example.test. If the code would call a real provider, make it impossible in this environment (T1 builds the simulated outbox). Deliverability (SPF, DKIM, inbox vs spam) is Sprint 17.
+5. Next 15.5.31 upgrade (CO-236) is done first (T2) so every later test runs on the final version.
+6. No stops for approval between batches. Each batch runs in its OWN fresh session (prompts 21_T1.txt .. 33_T13.txt, started by run-sprint-16.mjs) and ends with a DONE line in PROGRESS.txt. The owner reads the reports at the end. Defaults when nobody can answer:
+   - If a "bug" is really a product decision (two reasonable behaviours, rules unclear), do not change the behaviour. Write it under "Decisions for the owner" with both options and a recommendation, mark the test OWNER-DECISION.
+   - If a fix would be large (more than about 300 changed lines or touches a public API shape), still fix it if it is a P0/P1 bug; otherwise write it as "not fixed, reason" with an estimate and put it in the report.
+   - If something cannot be tested here (real phone, Firefox, Safari, real inbox, real hosting, real CDN), mark it OWNER or DEFERRED-S17 with the reason; do not guess a pass.
+
+HOW TO TEST IN CHROME (all browser batches)
+- WHICH CHROME (very important): the owner has TWO laptops. Both have Chrome with the Claude in Chrome extension signed in to the same account, and a different Claude session may be working on the other laptop at the same time. Use ONLY the Chrome of the computer where THIS session runs. The runner puts this computer's name at the top of your prompt ("RUNNER NOTE"). Before any browser step: call list_connected_browsers, pick the browser that belongs to THIS computer (match the computer name or device name it shows), call select_browser with it. Save the choice (browser id or name, and the computer name) in verify/sprint-16/BROWSER.txt (git-ignored, so it stays per laptop). In every later batch: read that file first, call list_connected_browsers again and select the same browser. If no browser matches this computer, or two match and you cannot tell which is this one, or the browser is busy with another session: STOP with "BLOCKED: Chrome (which laptop?)" and list the browsers you saw. NEVER operate a browser of the other laptop, never use, navigate or close its tabs.
+- Start with tabs_context_mcp (createIfEmpty true). Work only in tabs YOU create (tabs_create_mcp). Never use or close the owner's own tabs. One test tab at a time (8 GB PC); close it at the end of the batch.
+- Phone width: resize_window to 375 x 812; desktop: 1366 x 800. Light and dark: set the platform/theme control, or the browser's color scheme if the tools allow; report which one you used.
+- Read pages with read_page / get_page_text / find; click and type with the computer tool; check console with read_console_messages and failed requests with read_network_requests (a console error or a 4xx/5xx you did not expect is a finding).
+- Do not trigger alert/confirm dialogs unless the test needs it; if a dialog opens, handle it and note it.
+- Screenshots: only for FAILURES and for before/after proof of a fix. Save under docs/project/sprints/sprint-16/reports/proof/<batch>/ with the test id in the name. At most about 30 files per batch.
+- If Chrome tools are missing, a tab cannot open, or the extension asks for site permission you cannot grant: STOP with "BLOCKED: Chrome" and say exactly what the owner must do.
+- Test data: throwaway database only. Test accounts and data come from the T1 seed (credentials are in verify/sprint-16/ACCOUNTS.json, which is git-ignored; never copy credentials into a tracked file).
+
+BUG RULE (the heart of this sprint)
+For every defect found:
+ 1. Give it an id BUG-S16-001, 002 ... and add a row to docs/project/sprints/sprint-16/BUGS.md (id, batch, test id, where, what happens, severity, status, commit, regression test).
+    Severity: P0 = data loss, wrong money, security hole, cross-tenant leak, crash of a main flow. P1 = a feature does not work. P2 = wrong or unclear but workable. P3 = cosmetic.
+ 2. Write a test that FAILS because of the bug (unit or integration test in the workspace's own runner, at the lowest sensible level). If the bug is purely visual or cannot be unit tested, add a guard or component test where possible, otherwise write why not, and keep a before / after screenshot.
+ 3. Fix the source. Then the test passes. Never weaken, skip or delete an existing test.
+ 4. Re-test the same steps in Chrome and note "retest pass".
+ 5. Commit separately: "fix(<area>): <what> (BUG-S16-001)". One bug per commit unless they share one cause.
+ 6. Fixes must not change anything else. No new features, no design changes. Money stays whole rupees; Pakistan time (Asia/Karachi, UTC+5) for days.
+Results per test: PASS | FIXED (bug found, fixed, retested) | NA (with reason) | OWNER (only the owner can do it) | DEFERRED-S17 | OWNER-DECISION | OPEN (not fixed, with reason).
+
+RESULT FILES
+- docs/project/sprints/sprint-16/BUGS.md : the bug table (all batches append; never rewrite others' rows).
+- docs/project/sprints/sprint-16/RESULTS.csv : one row per test id: id,section,test,result,batch,bug ids,note. T1 creates it with every id and result TODO; each batch fills ITS rows (edit only your rows).
+- docs/project/sprints/sprint-16/reports/S16-Tn_REPORT.md : per batch.
+- docs/project/sprints/sprint-16/PROGRESS.txt : one line per finished batch.
+
+STANDING CONSTRAINTS (always)
+- Claude Code makes LOCAL commits only. Never push, never force, never reset, never rebase, never clean, never stash, never delete a branch.
+- Never touch .env files, never print secrets. Never touch ara-* Docker containers (owner's other projects). The throwaway database is the mongo-verify container.
+- DOCKER: never start Docker Desktop yourself (it also starts the owner's ara-* containers). If Docker or mongo-verify is not running, STOP with BLOCKED and ask the owner to start it.
+- Servers: ALWAYS through  node scripts/dev/dev-throwaway.mjs <seller-backend|seller-portal|storefront|admin-backend|admin-frontend> [start|build]
+  (storefront: build, then start). Never plain pnpm dev/build inside apps. One server set at a time. Builds one at a time. Stop everything with  bash scripts/dev/stop-servers.sh  at the end of the batch.
+  This PC has 8 GB RAM: NODE_OPTIONS=--max-old-space-size=1536 (storefront 2048). Test against PRODUCTION builds (build, then start), not dev mode, for anything about speed.
+- Owner's own files are not yours to edit, stage or commit: docs/project/tracker/, docs/project/sprints/sprint-15/, Testing/, .claude/, csv files. scripts/dev/ is git-ignored (owner's launcher; read and run only).
+- Run the tests of EVERY workspace after the LAST source edit of the batch. Known flaky tests: auth totp-version, seller-backend marketing-payments rate limit, storefront-events flood (CO-214). Re-run once; report it.
+- Stage by explicit file names only (never git add -A / git add .).
+- Keep .gitattributes (LF line endings). MOBILE_API_ENABLED stays default off.
+- Guards that must stay green: check:claims, check:tokens, check:contrast, check:page-wrappers, check:env, check:motion, check:brand, check:boundaries, route-exports, file-size.
+- Do not write the old product name in any file of this folder (check:brand scans docs/project/sprints/sprint-16/). Say "the platform" or AoaKhareedLou.
+- Reports go to docs/project/sprints/sprint-16/reports/.
+
+BRANCH
+T1 creates sprint-16-testing from the current main. Before anything: git log --oneline -5 and git status --short.
+main must contain the repo reorganize merge (PR #12, commit 35a2ee7 or later). If not, STOP with BLOCKED.
+
+BATCHES
+T1 Preflight and test setup   T2 Next 15.5.31 upgrade (CO-236)   T3 Marketing site, sign-up, onboarding (sections 2, 3)
+T4 Seller portal part 1 (section 4: dashboard to reviews)   T5 Seller portal part 2 and POS (section 4: sales tools to POS)
+T6 Storefront, four themes (section 5)   T7 Admin console, roles and isolation (sections 6, 8)   T8 Journeys and business rules (section 7)
+T9 Security (section 11)   T10 Performance and load (section 9)   T11 Monkey and chaos (section 10)
+T12 Accessibility, emails, jobs and data (sections 12, 13)   T13 Final check, Sprint 15 audit, report (sections 0, 1, 14)
+
+GATES (verified in T13)
+V-01 every one of the 284 tests has a result; none left TODO.   V-02 install, type-check (27), all tests (count not lower than 5,314), lint, all guards, 5 builds green on the last commit.
+V-03 every bug has a row in BUGS.md and a regression test or a written reason.   V-04 the role matrix proves wrong roles get 403 and no tenant sees another's data.
+V-05 security items done; no real email was sent (outbox only).   V-06 performance numbers written down with the PC limits stated.   V-07 Next is on the patched 15.5 line, or the reason is written.
+V-08 the owner-only list (real Android on mobile data, Firefox, Safari/iPhone, own eyes, approvals, hosting) is written.

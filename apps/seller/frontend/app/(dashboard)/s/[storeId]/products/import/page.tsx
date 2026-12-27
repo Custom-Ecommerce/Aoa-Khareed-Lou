@@ -3,7 +3,7 @@
 import type { ProductImportReport } from "@markaz/contracts";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { useActiveStoreId, useStoreHref } from "@/lib/dashboard-context";
-import { refusalMessage } from "@/lib/product-actions";
+import { importMessage, refusalMessage } from "@/lib/product-actions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -61,7 +61,8 @@ export default function ImportProductsPage() {
     if (!report?.failedCsv) return;
     const link = document.createElement("a");
     // The backend starts the file with a UTF-8 byte order mark so Excel keeps Urdu intact. Add it if a hop dropped it.
-    const csv = report.failedCsv.startsWith("﻿") ? report.failedCsv : "﻿" + report.failedCsv;
+    const text = importMessage(report.failedCsv);
+    const csv = text.startsWith("﻿") ? text : "﻿" + text;
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.download = "failed-rows.csv";
     link.click();
@@ -166,7 +167,7 @@ export default function ImportProductsPage() {
                         <TableCell className="text-xs tabular-nums">{row.row}</TableCell>
                         <TableCell className="text-xs font-mono">{row.handle}</TableCell>
                         <TableCell className="text-xs whitespace-normal">
-                          {row.message ? <p className="font-medium text-destructive">{row.message}</p> : null}
+                          {row.message ? <p className="font-medium text-destructive">{importMessage(row.message)}</p> : null}
                           {row.warnings.map((warning) => (
                             <p key={warning}>{warning}</p>
                           ))}

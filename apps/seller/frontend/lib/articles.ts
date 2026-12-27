@@ -2,6 +2,7 @@
  * Sprint 7 (S7-B2): the blog's types and rules on the dashboard side, as pure functions (the list URL, the form, the payload, the failure messages).
  * The limits mirror packages/contracts/src/store-article.ts; the test compares them, so they cannot drift.
  */
+import { formatDate } from "./format";
 
 export const ARTICLE_LIMITS = {
   title: { min: 3, max: 120 },
@@ -196,7 +197,7 @@ export function formatArticleDate(value: string | null | undefined): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(date);
 }
 
 /** The reading text under a markdown image: inserts `![alt](url)` on its own line after the cursor. */

@@ -124,7 +124,7 @@ export function HomeEditorial({ story, site }: { story: Story; site: SiteView })
 
         <SiteFilm />
 
-        <section className="cx-later cB-chapter" aria-labelledby="cB-day">
+        <section id="features" className="cx-later cB-chapter" aria-labelledby="cB-day">
           <div className="cx-wrap">
             <header className="cB-chapter-head">
               <span className="cB-numeral" aria-hidden="true">

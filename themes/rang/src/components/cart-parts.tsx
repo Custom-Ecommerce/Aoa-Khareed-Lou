@@ -69,7 +69,7 @@ export function CartLineRow({ line, total, notice, large = false, onNavigate, on
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
-          <Link href={storePaths.product(line.slug)} onClick={onNavigate} dir="auto" className="-my-2.5 line-clamp-2 py-2.5 text-body font-semibold r-align-page underline-offset-4 hover:underline">
+          <Link href={storePaths.product(line.slug)} onClick={onNavigate} dir="auto" className="-my-2.5 line-clamp-2 py-2.5 text-body font-semibold r-align-page underline-offset-4 hover:underline [overflow-wrap:anywhere]">
             {line.title}
           </Link>
           <span className="shrink-0 text-price tabular-nums">{total.formatted}</span>
@@ -79,7 +79,7 @@ export function CartLineRow({ line, total, notice, large = false, onNavigate, on
           {line.unitPrice.formatted} each
         </p>
         {notice ? <p className={cn("text-small font-semibold", notice.tone === "blocked" ? "text-destructive" : "text-warning")}>{notice.text}</p> : null}
-        <div className="flex items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 pt-2">
           <QuantityStepper value={line.qty} min={1} size="md" onChange={(qty) => setQty(line.id, qty)} label={line.title} />
           <button type="button" aria-label={"Remove " + line.title} onClick={() => onRemove(line)} className="inline-flex min-h-11 items-center gap-1.5 rounded-field px-2 text-small text-muted-foreground hover:text-foreground">
             <Trash2 aria-hidden className="size-4" />

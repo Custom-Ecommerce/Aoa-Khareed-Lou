@@ -33,6 +33,15 @@ export function planSeed(existing, sections) {
   return { create, fill, skip };
 }
 
+/** The lines for what was made. BUG-S16-101: after a real run only the sections really written; a planned section that was left alone or failed has its own line. */
+export function madeLines(result, apply) {
+  const done = (key) => !apply || result.written.includes(key);
+  return [
+    ...result.plan.create.filter(done).map((key) => (apply ? 'created ' : 'would create ') + key),
+    ...result.plan.fill.filter(done).map((key) => (apply ? 'completed ' : 'would complete ') + key + ' (an empty section)'),
+  ];
+}
+
 const isDuplicateKey = (err) => typeof err === 'object' && err !== null && err.code === 11000;
 
 /**

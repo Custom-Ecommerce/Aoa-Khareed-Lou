@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { Button } from "../ui/button";
 import { useMilli } from "./store-context";
 
@@ -65,7 +65,7 @@ function HeroVideo({ media }: { media: { videoUrl: string; posterUrl: string } }
 /** A store with no picture: its name on a calm tint of its colour, with its own line and button. Nothing borrowed. */
 function ColourHero({ words }: { words: HeroWords }) {
   return (
-    <section aria-label="Featured" data-hero="colour" className="bg-[color-mix(in_oklab,var(--primary)_9%,var(--background))]">
+    <section aria-label="Welcome" data-hero="colour" className="bg-[color-mix(in_oklab,var(--primary)_9%,var(--background))]">
       <div className="m-wrap flex min-h-[22rem] flex-col items-center justify-center gap-5 py-16 text-center md:min-h-[26rem] lg:min-h-[32rem]">
         <h1 dir="auto" className="max-w-4xl text-display text-balance break-words">
           {words.title}
@@ -96,11 +96,11 @@ export function Hero() {
   const media = image ? null : (store.heroMedia ?? null);
   if (!image && !media) return <ColourHero words={words} />;
   return (
-    <section aria-label="Featured" className="relative flex h-[70svh] max-h-[40rem] min-h-[28rem] items-end justify-center overflow-hidden bg-muted md:h-[34rem] lg:h-[clamp(34rem,78svh,46rem)] lg:max-h-none">
+    <section aria-label="Welcome" className="relative flex h-[70svh] max-h-[40rem] min-h-[28rem] items-end justify-center overflow-hidden bg-muted md:h-[34rem] lg:h-[clamp(34rem,78svh,46rem)] lg:max-h-none">
       {image ? (
         <picture>
-          {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictures.phone} /> : null}
-          <img src={image} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
+          {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(pictures.phone) ?? pictures.phone} sizes="100vw" /> : null}
+          <img {...pictureSources(image, HERO_SIZES)} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
         </picture>
       ) : media ? (
         <HeroVideo media={media} />

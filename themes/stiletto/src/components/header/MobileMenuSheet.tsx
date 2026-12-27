@@ -1,4 +1,4 @@
-import { ChevronRight, Menu, Search, X } from "lucide-react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { headerDictionary } from "../../shared/constants/dictionary";
@@ -28,6 +28,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Open menu"
             className="hover:opacity-60 transition-opacity text-inherit"
           >
             <Menu className="size-6 md:size-8" strokeWidth={1.25} />
@@ -47,8 +48,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
               className="h-15 w-24" // Mobile menu header ke liye height/width
             />
             <div className="flex items-center gap-4">
-              <Search className="w-[22px] h-[22px]" strokeWidth={1.25} />
-              <SheetClose className="opacity-70 hover:opacity-100 transition-opacity">
+              <SheetClose aria-label="Close menu" className="opacity-70 hover:opacity-100 transition-opacity">
                 <X className="w-[26px] h-[26px]" strokeWidth={1.25} />
               </SheetClose>
             </div>
@@ -66,7 +66,7 @@ export function MobileMenuSheet({ brand, menuLogo, navLinks }: MobileMenuSheetPr
                     {link.image && (
                       <Image
                         src={link.image}
-                        alt={link.label}
+                        alt=""
                         fill
                         sizes="60px"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"

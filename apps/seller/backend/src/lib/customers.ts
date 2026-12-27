@@ -1,3 +1,4 @@
+import { escapeRegex } from '@/lib/storefront/product-query';
 import type { PipelineStage } from 'mongoose';
 import type {
   CustomerAddress,
@@ -14,6 +15,7 @@ import type {
   CustomerSort,
   CustomerStats,
 } from '@markaz/contracts';
+import { pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import type { AuthContext } from '@/lib/auth';
 import {
   ACCOUNT_CODES,
@@ -143,9 +145,7 @@ export function requireCustomerKey(raw: string): string {
 
 // ----------------------------------------------------------------------------------------------------------- search, filter
 
-export function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+export { escapeRegex };
 
 /**
  * The $match stage for a search text: name, email or phone, case-insensitive. The text is ESCAPED and used only as a literal
@@ -458,7 +458,7 @@ export function customersCsv(rows: readonly CustomerRow[]): string {
       String(row.orderCount),
       String(row.deliveredCount),
       String(row.totalSpent),
-      row.lastOrderAt === null ? '' : row.lastOrderAt.slice(0, 10),
+      row.lastOrderAt === null ? '' : pakistanDayOf(new Date(row.lastOrderAt)),
       yesNo(row.unsubscribed),
     ]);
   }

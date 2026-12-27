@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Loader2 } from "lucide-react";
 import { announceSignedIn } from "@markaz/web-query";
+import { COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { FormAlert } from "@/components/auth/AccountCard";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { nextAfterAuth } from "@/lib/invite-view";
+import { loginFormProblem } from "@/lib/login-form";
 import { tooManyAttemptsMessage } from "@/lib/retry-after";
 
 /**
@@ -33,6 +35,15 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const problem = loginFormProblem({ email, password });
+    if (problem !== null) {
+      setErrorMessage(problem);
+      return;
+    }
+    if (cookiesBlocked()) {
+      setErrorMessage(COOKIES_BLOCKED_MESSAGE);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     try {

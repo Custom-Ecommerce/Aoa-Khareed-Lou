@@ -11,7 +11,7 @@
     "create-admin": "node --import tsx scripts/create-admin.mjs"
   },
   "dependencies": {
-    "next": "^15.5.27",
+    "next": "^15.5.31",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "mongoose": "^8.24.1",

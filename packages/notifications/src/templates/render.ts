@@ -122,6 +122,13 @@ function htmlBlock(lines: readonly string[], values: Record<string, string>, rtl
   return '<div' + dir + '>' + paragraphs.join('') + '</div>';
 }
 
+/** BUG-S16-008: a time given in English ("30 minutes") in Urdu, for the Urdu half. The noun takes the form it has before "تک". Any other text stays as it is. */
+const URDU_UNITS: Readonly<Record<string, string>> = { minute: 'منٹ', hour: 'گھنٹے', day: 'دن' };
+function urduDuration(value: string): string {
+  const parts = /^(\d+) (minute|hour|day)s?$/.exec(value.trim());
+  return parts ? parts[1] + ' ' + URDU_UNITS[parts[2]!] : value;
+}
+
 export interface RenderedTemplate {
   subject: string;
   text: string;
@@ -150,14 +157,18 @@ export function renderTemplate(name: TemplateName, vars: TemplateVars, options: 
   const footer = (options.footer ?? '').trim();
   const en = visibleLines(template, template.en, values);
   const ur = visibleLines(template, template.ur, values);
-  const baseText = [...en.map((line) => fillText(line, values, false)), '', '---', '', ...ur.map((line) => fillText(line, values, false))].join('\n');
+  const urValues = values.validFor === undefined ? values : { ...values, validFor: urduDuration(values.validFor) };
+  const baseText = [...en.map((line) => fillText(line, values, false)), '', '---', '', ...ur.map((line) => fillText(line, urValues, false))].join('\n');
   const text = footer ? baseText + '\n\n---\n' + footer : baseText;
   const footerHtml = footer ? '<div dir="auto" style="margin-top:16px;color:#555">' + escapeHtml(footer).replace(/\r?\n/g, '<br>') + '</div>' : '';
   const html =
-    '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111">' +
+    // BUG-S16-103: a sign-in or reset link is one long word; without overflow-wrap it made the email wider than a phone. The charset is for the Urdu half.
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+    escapeHtml(subject) +
+    '</title></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111;overflow-wrap:anywhere;word-break:break-word">' +
     htmlBlock(en, values, false) +
     '<hr style="border:none;border-top:1px solid #ddd;margin:16px 0">' +
-    htmlBlock(ur, values, true) +
+    htmlBlock(ur, urValues, true) +
     footerHtml +
     '</body></html>';
   const whatsapp = fillText(template.whatsapp, values, false);

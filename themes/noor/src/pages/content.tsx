@@ -3,7 +3,7 @@
 import { Check, Clock, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { CONTACT_LIMITS, emptyContactForm, renderContentTree, storePaths, type ArticleCardVM, type ArticlePageProps, type BlogPageProps, type ContentClasses, type ContentPageProps, whatsappHref } from "@markaz/storefront-data";
+import { CONTACT_LIMITS, emptyContactForm, renderContentTree, storePaths, type ArticleCardVM, type ArticlePageProps, type BlogPageProps, type ContentClasses, type ContentPageProps, whatsappHref, pictureSources } from "@markaz/storefront-data";
 import { useContactForm } from "@markaz/storefront-data/client";
 import { Breadcrumbs, ContinueShopping, Notice, PageHead } from "../components/states";
 import { useNoor } from "../components/store-context";
@@ -123,13 +123,13 @@ export function ContentPage({ title, body, content, slug, imageUrl }: ContentPag
   const banner = isContact ? store?.bannerUrl : null;
   const text = content && content.length > 0 ? renderContentTree(content, PROSE) : body ? <p className="break-words whitespace-pre-line">{body}</p> : null;
   // S11-B9d2: the seller's own About picture, on the About page made from their settings.
-  const picture = imageUrl ? <img src={imageUrl} alt="" width={1200} height={800} className="mb-10 aspect-[3/2] w-full object-cover" /> : null;
+  const picture = imageUrl ? <img {...pictureSources(imageUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1200} height={800} className="mb-10 aspect-[3/2] w-full object-cover" /> : null;
   return (
     <>
     <div className={cn("mx-auto w-full px-5", isContact ? "max-w-5xl" : "max-w-prose", slug !== "about" && "n-tail")}>
       <PageHead title={title} crumbs={[{ label: title }]} />
       {picture}
-      {banner ? <img src={banner} alt="" width={1200} height={480} className="mb-10 aspect-[5/2] w-full object-cover" /> : null}
+      {banner ? <img {...pictureSources(banner, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1200} height={480} className="mb-10 aspect-[5/2] w-full object-cover" /> : null}
       {isContact ? (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-5">
@@ -164,7 +164,7 @@ function ArticleEntry({ article, eager, lead = false }: { article: ArticleCardVM
     <article className={cn("group relative flex min-w-0 flex-col items-center gap-3 text-center", lead && "md:col-span-3 md:grid md:grid-cols-2 md:gap-10")}>
       {article.coverUrl ? (
         <span className="block w-full overflow-hidden bg-media">
-          <img src={article.coverUrl} alt="" loading={eager ? "eager" : "lazy"} width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-picture) ease-out-soft group-hover:scale-[1.03]" />
+          <img {...pictureSources(article.coverUrl, "(min-width: 768px) 50vw, 100vw")} alt="" loading={eager ? "eager" : "lazy"} width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-picture) ease-out-soft group-hover:scale-[1.03]" />
         </span>
       ) : (
         <span aria-hidden className="flex aspect-[3/2] w-full items-center justify-center bg-surface p-6">
@@ -246,7 +246,7 @@ export function ArticlePage({ article }: ArticlePageProps) {
       {article.coverUrl ? (
         // The cover is held to a width an ordinary photo can fill without being stretched.
         <div className="mx-auto w-full max-w-5xl md:px-8 md:pt-8">
-          <img src={article.coverUrl} alt="" width={1024} height={683} className="aspect-[3/2] w-full bg-media object-cover" />
+          <img {...pictureSources(article.coverUrl, "(min-width: 1280px) 1200px, 100vw")} alt="" width={1024} height={683} className="aspect-[3/2] w-full bg-media object-cover" />
         </div>
       ) : null}
       <header className="mx-auto w-full max-w-prose px-5 pt-6 pb-8 text-center [&_ol]:justify-center [&_li:last-child]:flex-none">

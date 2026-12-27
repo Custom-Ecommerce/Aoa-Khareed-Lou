@@ -39,6 +39,9 @@ interface UploadAnswer {
   format?: string;
 }
 
+/** BUG-S16-072: the browser's type is only a label. Cloudinary reads the file itself, and would also keep an SVG (which can carry a script) or a PDF. */
+export const IMAGE_FORMATS = 'jpg,png,webp,gif';
+
 /** One signed upload to the configured Cloudinary folder. Only signed parameters are sent. */
 async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAnswer & { secure_url: string; public_id: string }> {
   const label = resource === 'image' ? 'Image' : 'Video';
@@ -47,17 +50,21 @@ async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAn
   const secret = requireEnv('CLOUDINARY_API_SECRET');
   const folder = process.env.CLOUDINARY_FOLDER || 'markaz';
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = signParams({ folder, timestamp }, secret);
+  const formats: Record<string, string> = resource === 'image' ? { allowed_formats: IMAGE_FORMATS } : {};
+  const signature = signParams({ ...formats, folder, timestamp }, secret);
 
   const form = new FormData();
   form.append('file', file, 'upload');
   form.append('api_key', apiKey);
   form.append('folder', folder);
   form.append('timestamp', timestamp);
+  for (const [name, value] of Object.entries(formats)) form.append(name, value);
   form.append('signature', signature);
 
   const res = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/' + resource + '/upload', { method: 'POST', body: form });
-  if (!res.ok) throw new HttpError(502, label + ' upload was refused');
+  // 400 is Cloudinary's answer for a file it cannot read (a broken one, or another type with a picture's name): the seller's to fix. Anything else is not.
+  if (res.status === 400) throw new HttpError(422, 'This file could not be read as a ' + (resource === 'image' ? 'picture' : 'video') + '. It may be damaged. Choose another one.');
+  if (!res.ok) throw new HttpError(502, label + ' upload did not work. Please try again in a moment.');
   const json = (await res.json()) as UploadAnswer;
   if (!json.secure_url || !json.public_id) throw new HttpError(502, label + ' upload returned no address');
   return { ...json, secure_url: json.secure_url, public_id: json.public_id };

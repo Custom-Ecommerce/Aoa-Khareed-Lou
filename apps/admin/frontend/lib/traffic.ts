@@ -2,7 +2,7 @@ import type { AdminTraffic } from "@markaz/contracts/admin-traffic";
 
 /** Sprint 8 (S8-B7, D-118): the words and bar widths of the overview's traffic card. Pure. */
 
-export const TRAFFIC_NOTE = "Counted browser sessions and new orders of every store, per day (UTC). Counters, not people.";
+export const TRAFFIC_NOTE = "Counted browser sessions and new orders of every store, per day (Pakistan time). Counters, not people.";
 export const NO_TRAFFIC_TEXT = "No visits or orders counted yet.";
 
 export interface TrafficBar {

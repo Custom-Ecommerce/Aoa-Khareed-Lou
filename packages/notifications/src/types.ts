@@ -29,7 +29,7 @@ export type SendResult =
   | { ok: false; error: string; retryable: boolean };
 
 export interface EmailProvider {
-  /** resend | smtp | log | unconfigured. Logged, never a secret. */
+  /** resend | smtp | log | outbox | unconfigured. Logged, never a secret. */
   readonly name: string;
   send(message: EmailMessage): Promise<SendResult>;
 }

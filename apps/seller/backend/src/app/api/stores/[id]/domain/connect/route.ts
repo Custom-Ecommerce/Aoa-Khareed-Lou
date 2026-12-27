@@ -8,6 +8,7 @@ import { newDomainToken } from '@/lib/domain-service';
 import { getVercelDomains } from '@/lib/domain-vercel';
 import { validateCustomDomain } from '@/lib/domain-validation';
 import { HttpError, handleRouteError, isDuplicateKeyError } from '@/lib/http';
+import { isText } from '@/lib/is-text';
 import { loadOwnedStore, requireSellerActor } from '@/lib/owned-store';
 import { assertCustomDomainAllowed } from '@/lib/plan';
 import { revalidateStore } from '@/lib/revalidate';
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     }
 
     // Duplicates in old data are tolerated: ANY other store holding the host is a holder.
-    if (await Store.exists({ domain: host, _id: { $ne: storeId } } as never)) throw taken();
+    if (await Store.exists({ domain: host, ...isText('domain'), _id: { $ne: storeId } } as never)) throw taken();
 
     if (previous !== null && previous !== host && current.customDomainStatus === 'verified') {
       const removed = await getVercelDomains().removeDomain(previous);

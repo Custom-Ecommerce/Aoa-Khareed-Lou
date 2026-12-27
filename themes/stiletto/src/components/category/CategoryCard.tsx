@@ -11,7 +11,7 @@ export function CategoryCard({ title, image, href }: NormalizedCategory) {
         <div className="relative w-full aspect-[4/5] md:aspect-[3/4] bg-[var(--category-card-bg)] overflow-hidden">
           <Image
             src={image || PLACEHOLDER_IMAGE}
-            alt={title}
+            alt=""
             fill
             sizes="(min-width: 1024px) 21vw, (min-width: 768px) 28vw, 40vw"
             className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"

@@ -69,7 +69,7 @@ export const TEAM_SUPPORT_TEMPLATES = {
     ],
     ur: [
       '{{memberName}}، السلام علیکم،',
-      '{{storeName}} کے مالک نے مارکزیفائی پر اس اسٹور تک آپ کی رسائی ختم کر دی ہے۔',
+      '{{storeName}} کے مالک نے {{platformName}} پر اس اسٹور تک آپ کی رسائی ختم کر دی ہے۔',
       'اگر یہ غلطی لگے تو اسٹور کے مالک سے پوچھیں۔',
     ],
     whatsapp: 'Your access to {{storeName}} was removed.\nآپ کی رسائی ختم کر دی گئی ہے۔',
@@ -141,7 +141,7 @@ export const TEAM_SUPPORT_TEMPLATES = {
     ],
     ur: [
       '{{customerName}}، السلام علیکم،',
-      'مارکازیفائی سپورٹ نے آپ کے ٹکٹ "{{ticketSubject}}" کا جواب دیا ہے۔',
+      '{{platformName}} سپورٹ نے آپ کے ٹکٹ "{{ticketSubject}}" کا جواب دیا ہے۔',
       'ٹکٹ کھولیں: {{dashboardLink}}',
     ],
     whatsapp: 'Support answered "{{ticketSubject}}": {{replyText}}\nسپورٹ کا جواب۔',

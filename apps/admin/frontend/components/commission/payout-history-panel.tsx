@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LevelLink } from "@/components/shared/level-link";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { PanelProps } from "@/lib/commission";
@@ -24,9 +24,9 @@ function columns(onVoid: (row: PayoutRow) => void, onFinish: (row: PayoutRow) =>
       key: "store",
       header: "Store",
       cell: (row) => (
-        <Link href={"/stores/" + row.storeId} className="block max-w-48 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
+        <LevelLink capability="stores.read" href={"/stores/" + row.storeId} className="block max-w-48 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
           {row.storeName ?? "(unknown store)"}
-        </Link>
+        </LevelLink>
       ),
     },
     { key: "amount", header: "Amount", className: "text-right", cell: (row) => <span className="font-medium tabular-nums">{formatRupees(row.amount)}</span> },

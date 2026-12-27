@@ -3,6 +3,7 @@ import { compareAtPriceProblem, rupeesInputSchema, wholeRupeesSchema } from './m
 import { objectIdSchema } from './object-id';
 import type { StockStatus } from './stock-status';
 import { productChannelsSchema, type ProductChannels } from './sales-channel';
+import { hasVisibleText } from './visible-text';
 
 /** A relation as the frontend reads it: the ObjectId, or the populated document (depth 1). */
 const populatedRef = z.object({
@@ -57,6 +58,10 @@ export const productOptionSchema = z
 
 export type ProductOption = z.infer<typeof productOptionSchema>;
 
+export const INVENTORY_QUANTITY_MAX = 1_000_000;
+/** BUG-S16-087: the product form and Inventory take the same quantities. */
+const quantityField = z.number().int().min(0).max(INVENTORY_QUANTITY_MAX, 'Use at most 1,000,000.');
+
 /** Empty text means "no code". */
 const optionalCode = z
   .string()
@@ -75,8 +80,8 @@ export const productVariantInputSchema = z
     price: rupeesInputSchema,
     compareAtPrice: rupeesInputSchema.nullable().optional().transform((value) => value ?? null),
     trackQuantity: z.boolean().default(true),
-    stockQuantity: z.number().int().min(0).default(0),
-    lowStockThreshold: z.number().int().min(0).nullable().optional().transform((value) => value ?? null),
+    stockQuantity: quantityField.default(0),
+    lowStockThreshold: quantityField.nullable().optional().transform((value) => value ?? null),
     optionValues: z.array(z.string().trim().min(1)).default([]),
     imageId: objectIdSchema.nullable().optional().transform((value) => value ?? null),
   })
@@ -187,7 +192,7 @@ export function containsHtmlTag(text: string): boolean {
 
 const NO_HTML = 'Use plain text: HTML tags are not allowed.';
 
-const productTitleSchema = z.string().trim().min(1, 'Enter a title.').max(PRODUCT_TITLE_MAX);
+const productTitleSchema = z.string().trim().min(1, 'Enter a title.').max(PRODUCT_TITLE_MAX).refine(hasVisibleText, 'Enter a title.');
 
 const productSlugSchema = z
   .string()
@@ -231,7 +236,7 @@ const productContentFields = {
 };
 
 const variantCodeField = z.string().trim().max(PRODUCT_VARIANT_CODE_MAX).nullable().optional();
-const thresholdField = z.number().int().min(0).nullable().optional();
+const thresholdField = quantityField.nullable().optional();
 
 /** Without options a create request carries these directly: they describe the Default variant. */
 export const PRODUCT_DEFAULT_VARIANT_FIELDS = [
@@ -261,7 +266,7 @@ export const productCreateRequestSchema = z
     sku: variantCodeField,
     barcode: variantCodeField,
     trackQuantity: z.boolean().optional(),
-    stockQuantity: z.number().int().min(0).optional(),
+    stockQuantity: quantityField.optional(),
     lowStockThreshold: thresholdField,
   })
   .strict()
@@ -293,7 +298,7 @@ export const productVariantPatchSchema = z
     price: z.number().optional(),
     compareAtPrice: z.number().nullable().optional(),
     trackQuantity: z.boolean().optional(),
-    stockQuantity: z.number().int().min(0).optional(),
+    stockQuantity: quantityField.optional(),
     lowStockThreshold: thresholdField,
     optionValues: z.array(z.string()).optional(),
     imageId: objectIdSchema.nullable().optional(),
@@ -448,7 +453,6 @@ export interface SellerProductDetail extends SellerProductSummary {
 
 export const INVENTORY_ADJUST_MAX_LINES = 100;
 export const INVENTORY_REASON_MAX = 200;
-export const INVENTORY_QUANTITY_MAX = 1_000_000;
 
 /** One stock change. Either a delta, or the count the seller just took (setTo), never both. */
 export const inventoryAdjustLineSchema = z

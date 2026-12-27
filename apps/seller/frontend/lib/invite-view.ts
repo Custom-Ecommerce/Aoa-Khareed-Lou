@@ -4,6 +4,8 @@
  * another account is ONE answer from the server, so the page never says which of those it was.
  */
 
+import { safeReturnPath } from "./return-path";
+
 export type InviteRole = "manager" | "staff" | "support" | "cashier";
 
 /** What GET /api/team/invite answers: the store, the role and the invited email for a valid token, else { valid: false }. */
@@ -74,10 +76,11 @@ export const invitePath = (token: string): string => "/accept-invite?token=" + t
 export const inviteLoginHref = (token: string): string => "/login?next=" + encodeURIComponent(invitePath(token));
 export const inviteSignupHref = (token: string): string => "/signup?next=" + encodeURIComponent(invitePath(token));
 
-/** The page to open after a successful sign in or sign up: the invite page when the address carries one (next=...), else the dashboard. `search` is location.search. */
+/** The page to open after a successful sign in or sign up: the invite page or the store page the address carries (next=...), else the dashboard. `search` is location.search. */
 export function nextAfterAuth(search: string): string {
   try {
-    return safeNextPath(new URLSearchParams(search).get("next")) ?? "/";
+    const next = new URLSearchParams(search).get("next");
+    return safeNextPath(next) ?? safeReturnPath(next) ?? "/";
   } catch {
     return "/";
   }
@@ -88,7 +91,7 @@ export function nextAfterAuth(search: string): string {
 /** The invite token the signup page was opened with (?next=/accept-invite?token=...), or null for an ordinary signup. */
 export function inviteTokenFromSearch(search: string): string | null {
   const next = nextAfterAuth(search);
-  return next === "/" ? null : next.slice(next.indexOf("=") + 1);
+  return safeNextPath(next) === null ? null : next.slice(next.indexOf("=") + 1);
 }
 
 /** What the signup page takes from the invite lookup: the invited address and the store. Null for anything but a valid invite. */

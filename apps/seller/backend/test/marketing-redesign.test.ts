@@ -6,6 +6,7 @@ import { makeView } from '../../../storefront/lib/site-content-chain';
 import { footerModel, heroModel, isLinkLive, settingsModel, shareImage } from '../../../storefront/lib/site-view';
 import { EMAIL_SHAPE_MESSAGE, SEND_FAILED, firstInvalidField, readContactAnswer, validateContact } from '../../../storefront/lib/contact-form';
 import { faqData, jsonLd, organizationData } from '../../../storefront/lib/structured-data';
+import { platformHomeUrl } from '../../../storefront/lib/platform-home';
 import { galleryThemes, toThemeItem } from '../../../storefront/content/marketing/themes';
 import { navLinks } from '../../../storefront/content/marketing/nav';
 import { buildSeedSections } from '@markaz/contracts/site-content-seed';
@@ -46,6 +47,21 @@ test('unpublishing a section takes every link to it with it: the header and the 
     for (const href of hrefs) assert.equal(isLinkLive(site, href), false, key + ' hidden: ' + href);
     const shown = [...navLinks.filter((link) => isLinkLive(site, link.href)).map((link) => link.href), ...footerModel(site, 'AoaKhareedLou').columns.flatMap((column) => column.links.map((link) => link.href))];
     for (const href of hrefs) assert.ok(!shown.includes(href), key + ' hidden but still linked: ' + href);
+  }
+});
+
+test('BUG-S16-001: every in-page link of the header and the seed footer ("/#x") has its anchor on the home page of every website theme', () => {
+  const storefront = join(process.cwd(), '..', '..', 'storefront');
+  const anchors = [...new Set([...navLinks.map((link) => link.href), ...seed().footer!.groups.flatMap((group) => group.links.map((link) => link.href))])]
+    .filter((href) => href.startsWith('/#'))
+    .map((href) => href.slice(2));
+  assert.ok(anchors.includes('features') && anchors.includes('faq'), 'the footer links to /#features and the header to /#faq');
+  for (const look of ['dusk', 'editorial', 'playful']) {
+    const home = readFileSync(join(storefront, 'components', 'website', look, 'home.tsx'), 'utf8');
+    // The home file and the shared sections it imports from "@/components/..." (the FAQ and How it works carry their own ids).
+    const shared = [...home.matchAll(/from "@\/(components\/[^"]+)"/g)].map((match) => readFileSync(join(storefront, match[1]! + '.tsx'), 'utf8'));
+    const text = [home, ...shared].join('\n');
+    for (const id of anchors) assert.ok(text.includes(`id="${id}"`), `${look} home has no element with id="${id}", so the link /#${id} lands at the top`);
   }
 });
 
@@ -179,4 +195,16 @@ test('the seed does not promise theme pictures: none is uploaded, so none is sho
   const themes = seed().themes!;
   for (const text of [themes.lead.en, themes.pageLead.en, themes.metaDescription.en]) assert.doesNotMatch(text, /laptop|phone|how (each|it) (theme )?looks/i, text);
   assert.ok(themes.items.every((item) => item.image === null));
+});
+
+const systemPage = (name: string): string => readFileSync(join(process.cwd(), '../../storefront/app/(system)', name, 'page.tsx'), 'utf8');
+
+test('BUG-S16-011: the way back from a store that is not serving is the platform address, not the store address again', () => {
+  assert.equal(platformHomeUrl('shop.example'), 'https://shop.example/');
+  assert.equal(platformHomeUrl('https://shop.example/'), 'https://shop.example/');
+  assert.equal(platformHomeUrl('localhost:3000'), 'http://localhost:3000/');
+  for (const name of ['store-unavailable', 'store-not-found']) {
+    assert.match(systemPage(name), /<a href=\{platformHomeUrl\(\)\}/, name);
+    assert.doesNotMatch(systemPage(name), /href="\/"/, name);
+  }
 });

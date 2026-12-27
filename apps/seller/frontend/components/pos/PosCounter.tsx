@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, History, Loader2, Minus, Plus, Search, ShoppingBag, Trash2, Wifi, WifiOff, X } from "lucide-react";
+import { Camera, History, Loader2, Search, ShoppingBag, Wifi, WifiOff, X } from "lucide-react";
 import type { ManagerApproval, PosCatalogProduct, PosCatalogVariant, PosCounterContext, PosReceipt, PosSaleView, PosShift } from "@markaz/contracts/pos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { jsonInit, posPath, readAnswer } from "@/lib/pos-api";
 import {
   EMPTY_CART,
   PAYMENT_METHOD_LABELS,
+  OTHER_PAYMENT_METHODS,
   addToCart,
   attemptFor,
   cartStorageKey,
@@ -24,23 +25,26 @@ import {
   finishBlockedReason,
   itemCount,
   lineKey,
-  maxQtyOf,
   parseCounter,
   parseDiscount,
   parseRupees,
   paymentState,
+  paymentTextProblem,
   removeLine,
   saleBody,
   saleErrorText,
   serializeCounter,
   setQty,
+  typedEntries,
   type Cart,
+  type OtherPaymentMethod,
   type PendingAttempt,
 } from "@/lib/pos-cart";
-import { ScanBuffer, cameraScanSupported, enterAction } from "@/lib/pos-scanner";
+import { ScanBuffer, cameraScanSupported, codeToLookUp, enterAction } from "@/lib/pos-scanner";
 import { storeHref } from "@/lib/store-routes";
 import { ApprovalDialog } from "./ApprovalDialog";
 import { CameraScanDialog } from "./CameraScanDialog";
+import { CartLineRow } from "./CartLineRow";
 import { CloseShiftDialog, OpenShiftScreen } from "./ShiftScreens";
 import { RecentSalesSheet } from "./RecentSalesSheet";
 import { SaleDonePanel } from "./SaleDonePanel";
@@ -73,6 +77,9 @@ export function PosCounter() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PosCatalogProduct[]>([]);
   const [searching, setSearching] = useState(false);
+  /** BUG-S16-067: raised after a sale, a refusal or a void, so the list on the screen is read again with the stock that is left. */
+  const [listRead, setListRead] = useState(0);
+  const readListAgain = useCallback(() => setListRead((n) => n + 1), []);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
@@ -86,6 +93,7 @@ export function PosCounter() {
   const [discountType, setDiscountType] = useState<"percent" | "amount">("percent");
   const [discountText, setDiscountText] = useState("");
   const [cashText, setCashText] = useState("");
+  const [otherText, setOtherText] = useState<Partial<Record<OtherPaymentMethod, string>>>({});
   const [splitOpen, setSplitOpen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -115,10 +123,12 @@ export function PosCounter() {
     setCart(kept.cart);
     setPending(kept.pending);
     setUncertain(kept.pending !== null);
-    if (kept.cart.discount) {
-      setDiscountType(kept.cart.discount.type);
-      setDiscountText(String(kept.cart.discount.value));
-    }
+    const typed = typedEntries(kept.cart);
+    setDiscountType(typed.discountType);
+    setDiscountText(typed.discountText);
+    setCashText(typed.cashText);
+    setOtherText(typed.otherText);
+    setSplitOpen(Object.keys(typed.otherText).length > 0);
     setRestored(true);
   }, [storageKey]);
 
@@ -155,11 +165,14 @@ export function PosCounter() {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [query, storeFetch, storeId]);
+  }, [query, listRead, storeFetch, storeId]);
 
   const totals = useMemo(() => cartTotals(cart, ctx?.tax ?? null), [cart, ctx?.tax]);
   const payment = useMemo(() => paymentState(cart, totals.total), [cart, totals.total]);
-  const blocked = finishBlockedReason({ online, busy, shiftOpen: Boolean(ctx?.openShift), cart, payment });
+  const discountProblem = parseDiscount(discountType, discountText).problem;
+  const paymentProblem = paymentTextProblem([cashText, ...Object.values(otherText)]);
+  const entryProblem = discountProblem ?? paymentProblem;
+  const blocked = finishBlockedReason({ online, busy, shiftOpen: Boolean(ctx?.openShift), cart, payment, entryProblem });
   const locked = uncertain || busy;
 
   const edit = useCallback(
@@ -194,6 +207,8 @@ export function PosCounter() {
     async (code: string, scanned: boolean) => {
       const q = code.trim();
       if (q === "") return;
+      // Only this code: the next scan may already be in the box when this answer comes.
+      const clearBox = () => setQuery((current) => (current.trim() === q ? "" : current));
       const answer = await readAnswer<{ products: PosCatalogProduct[] }>(storeFetch(`${posPath(storeId, "products")}?q=${encodeURIComponent(q)}`, { cache: "no-store" }));
       if (!answer.ok || !answer.data) {
         setNotice({ tone: "error", text: answer.status === 0 ? "Could not reach the server to look up the code." : "The search did not work. Try again." });
@@ -202,10 +217,10 @@ export function PosCounter() {
       const action = enterAction(answer.data.products, q, scanned);
       if (action.kind === "add") {
         add(action.product, action.variant);
-        setQuery("");
+        clearBox();
       } else if (action.kind === "not_found") {
         setNotice({ tone: "error", text: action.message });
-        setQuery("");
+        clearBox();
       } else {
         setResults(answer.data.products);
       }
@@ -217,7 +232,7 @@ export function PosCounter() {
   const finish = useCallback(
     async (approval?: ManagerApproval) => {
       if (finishingRef.current) return; // a double click is one attempt
-      if (finishBlockedReason({ online, busy: false, shiftOpen: Boolean(ctx?.openShift), cart, payment }) !== null) return;
+      if (finishBlockedReason({ online, busy: false, shiftOpen: Boolean(ctx?.openShift), cart, payment, entryProblem }) !== null) return;
       if (!approval && discountNeedsPin(cart, ctx?.discountLimitPercent ?? 0)) {
         setApprovalError(null);
         setApprovalOpen(true);
@@ -236,11 +251,13 @@ export function PosCounter() {
       setBusy(false);
       if (answer.ok && answer.data) {
         setDone(answer.data);
+        readListAgain();
         setCart(EMPTY_CART);
         setPending(null);
         setUncertain(false);
         setDiscountText("");
         setCashText("");
+        setOtherText({});
         setSplitOpen(false);
         setApprovalOpen(false);
         setCartOpen(false);
@@ -261,8 +278,9 @@ export function PosCounter() {
       setApprovalOpen(false);
       setNotice({ tone: "error", text: saleErrorText(answer.status, answer.code, answer.message) });
       if (answer.code === "SHIFT_NOT_OPEN") void loadContext();
+      else readListAgain();
     },
-    [cart, ctx?.discountLimitPercent, ctx?.openShift, loadContext, online, payment, pending, storeFetch, storeId, totals.total, uncertain],
+    [cart, ctx?.discountLimitPercent, ctx?.openShift, entryProblem, loadContext, online, payment, pending, readListAgain, storeFetch, storeId, totals.total, uncertain],
   );
 
   // Counter keys. A printable key typed while nothing is focused goes to the search box (a scanner never needs a click first).
@@ -296,7 +314,8 @@ export function PosCounter() {
     const result = scanRef.current.push(event.key, event.timeStamp || performance.now());
     if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
-      void submitCode(event.currentTarget.value, result?.scanned ?? false);
+      void submitCode(codeToLookUp(event.currentTarget.value, result), result?.scanned ?? false);
+      if (result?.scanned) setQuery("");
     }
   }
 
@@ -304,7 +323,7 @@ export function PosCounter() {
     setDiscountType(type);
     setDiscountText(text);
     const parsed = parseDiscount(type, text);
-    if (!parsed.problem) edit((current) => ({ ...current, discount: parsed.discount }));
+    edit((current) => ({ ...current, discount: parsed.discount }));
   }
 
   function setCash(text: string) {
@@ -316,7 +335,8 @@ export function PosCounter() {
     });
   }
 
-  function setOther(method: "card" | "jazzcash" | "easypaisa" | "other", text: string) {
+  function setOther(method: OtherPaymentMethod, text: string) {
+    setOtherText((current) => ({ ...current, [method]: text }));
     const amount = parseRupees(text);
     edit((current) => {
       const rest = current.payments.filter((p) => p.method !== method);
@@ -357,12 +377,11 @@ export function PosCounter() {
 
   const shift = ctx.openShift;
   const count = itemCount(cart);
-  const discountProblem = parseDiscount(discountType, discountText).problem;
   const otherPayments = cart.payments.filter((p) => p.method !== "cash");
 
   const renderCart = (prefix: "side" | "drawer") => (
-    <section aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+    <section aria-label="Cart and payment" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="min-h-48 flex-1 overflow-y-auto px-4 py-3">
         {cart.lines.length === 0 ? (
           <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingBag className="size-8" aria-hidden="true" />
@@ -373,47 +392,7 @@ export function PosCounter() {
             {cart.lines.map((line) => {
               const key = lineKey(line);
               return (
-                <li key={key} className="flex flex-col gap-2 py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium" dir="auto">
-                        {line.title}
-                      </p>
-                      <p className="text-sm text-muted-foreground" dir="auto">
-                        {[line.variantTitle, formatRs(line.unitPrice)].filter(Boolean).join(", ")}
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-semibold tabular-nums">{formatRs(line.unitPrice * line.qty)}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" className="size-12" aria-label={`One less ${line.title}`} disabled={locked} onClick={() => edit((c) => setQty(c, key, line.qty - 1))}>
-                      <Minus aria-hidden="true" />
-                    </Button>
-                    <Input
-                      className="h-12 w-20 text-center text-base tabular-nums"
-                      inputMode="numeric"
-                      aria-label={`Quantity of ${line.title}`}
-                      value={String(line.qty)}
-                      disabled={locked}
-                      onChange={(event) => {
-                        const n = parseRupees(event.target.value);
-                        if (n !== null) edit((c) => setQty(c, key, n));
-                      }}
-                    />
-                    <Button
-                      variant="outline"
-                      className="size-12"
-                      aria-label={`One more ${line.title}`}
-                      disabled={locked || line.qty >= maxQtyOf(line)}
-                      onClick={() => edit((c) => setQty(c, key, line.qty + 1))}
-                    >
-                      <Plus aria-hidden="true" />
-                    </Button>
-                    <Button variant="ghost" className="ml-auto size-12" aria-label={`Remove ${line.title}`} disabled={locked} onClick={() => edit((c) => removeLine(c, key))}>
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </div>
-                </li>
+                <CartLineRow key={key} line={line} locked={locked} onQty={(qty) => edit((c) => setQty(c, key, qty))} onRemove={() => edit((c) => removeLine(c, key))} />
               );
             })}
           </ul>
@@ -511,7 +490,7 @@ export function PosCounter() {
         </button>
         {splitOpen ? (
           <div className="grid grid-cols-2 gap-3">
-            {(["card", "jazzcash", "easypaisa", "other"] as const).map((method) => (
+            {OTHER_PAYMENT_METHODS.map((method) => (
               <div key={method} className="flex flex-col gap-1">
                 <Label htmlFor={`${prefix}-pay-${method}`}>{PAYMENT_METHOD_LABELS[method]}</Label>
                 <Input
@@ -520,7 +499,7 @@ export function PosCounter() {
                   inputMode="numeric"
                   placeholder="0"
                   disabled={locked}
-                  defaultValue={String(cart.payments.find((p) => p.method === method)?.amount ?? "")}
+                  value={otherText[method] ?? ""}
                   onChange={(event) => setOther(method, event.target.value)}
                 />
               </div>
@@ -533,7 +512,9 @@ export function PosCounter() {
           role="status"
           aria-live="polite"
         >
-          {cart.lines.length === 0 ? (
+          {paymentProblem ? (
+            <p className="text-sm text-destructive">{paymentProblem}</p>
+          ) : cart.lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">The change shows here.</p>
           ) : payment.ok ? (
             <p className="flex items-baseline justify-between">
@@ -566,13 +547,15 @@ export function PosCounter() {
           </div>
         ) : null}
 
-        <Button className="h-14 text-lg" disabled={blocked !== null} onClick={() => void finish()} aria-describedby={`${prefix}-finish-why`}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          {uncertain && !busy ? "Finish (check the last sale)" : "Finish sale"}
-        </Button>
-        <p id={`${prefix}-finish-why`} className="min-h-5 text-sm text-muted-foreground" role={online ? undefined : "alert"}>
-          {blocked ?? "F9 or Ctrl+Enter"}
-        </p>
+        <div className="sticky bottom-0 -mx-4 -mb-3 flex flex-col gap-2 bg-card px-4 pt-1 pb-3">
+          <Button className="h-14 text-lg" disabled={blocked !== null} onClick={() => void finish()} aria-describedby={`${prefix}-finish-why`}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {uncertain && !busy ? "Finish (check the last sale)" : "Finish sale"}
+          </Button>
+          <p id={`${prefix}-finish-why`} className="min-h-5 text-sm text-muted-foreground" role={online ? undefined : "alert"}>
+            {blocked ?? "F9 or Ctrl+Enter"}
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -718,7 +701,15 @@ export function PosCounter() {
         cartHasItems={cart.lines.length > 0 || uncertain}
         onClosed={() => setCtx({ ...ctx, openShift: null })}
       />
-      <RecentSalesSheet storeId={storeId} open={recentOpen} onOpenChange={setRecentOpen} approvers={ctx.approvers} />
+      <RecentSalesSheet
+        storeId={storeId}
+        open={recentOpen}
+        onOpenChange={(open) => {
+          setRecentOpen(open);
+          if (!open) readListAgain();
+        }}
+        approvers={ctx.approvers}
+      />
       {cameraReady ? (
         <CameraScanDialog
           open={cameraOpen}

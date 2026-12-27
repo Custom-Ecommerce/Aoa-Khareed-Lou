@@ -120,7 +120,21 @@ export const ROLE_CLOSED_TEXT = "Your role in this store cannot open this page. 
 export function roleMayOpen(role: unknown, pathname: string): boolean {
   const segment = pathname.replace(/^\/s\/[^/]+/, "").split("/")[1] ?? "";
   const href = "/" + segment;
+  // Below the product list are only the add, edit and import pages: a role that reads products (the cashier) has nothing to do there.
+  if (href === "/products" && /^\/s\/[^/]+\/products\/[^/]/.test(pathname) && !roleCan(role, "products.write")) return false;
   return href in MENU_CAPABILITY ? roleSeesMenu(role, href) : true;
+}
+
+interface OrderActions {
+  allowedNext: readonly string[];
+  canCancel: boolean;
+  canEditTracking: boolean;
+  canMarkCollected: boolean;
+}
+
+/** The order as the role may act on it: what the order allows next is offered only to a role that may change orders (support reads and adds notes). */
+export function orderForRole<T extends OrderActions>(role: unknown, order: T): T {
+  return roleCan(role, "orders.write") ? order : { ...order, allowedNext: [], canCancel: false, canEditTracking: false, canMarkCollected: false };
 }
 
 /** Whether a step of the go-live checklist has a button this role can use: its settings tab, the domain page, or (products, account, stock) a page the role has. */

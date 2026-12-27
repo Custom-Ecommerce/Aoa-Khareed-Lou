@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LevelLink } from "@/components/shared/level-link";
 import { Search } from "lucide-react";
 import type { PanelProps } from "@/lib/commission";
 import { RateDialog, type RateTarget } from "@/components/commission/rate-dialog";
@@ -28,9 +28,9 @@ function columns(onChange: (store: AdminCommissionRateItem) => void, onReport: (
     key: "store",
     header: "Store",
     cell: (store) => (
-      <Link href={"/stores/" + store.id} className="block max-w-56 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
+      <LevelLink capability="stores.read" href={"/stores/" + store.id} className="block max-w-56 truncate py-3 text-primary-ink underline-offset-4 hover:underline md:py-0">
         {store.name}
-      </Link>
+      </LevelLink>
     ),
   },
   { key: "status", header: "Status", className: "hidden md:table-cell", cell: (store) => <StatusBadge status={store.status} /> },

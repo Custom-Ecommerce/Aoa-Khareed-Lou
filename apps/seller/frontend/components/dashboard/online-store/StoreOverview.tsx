@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveStoreId, useDashboard, useStoreHref } from "@/lib/dashboard-context";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
-import { canFixReadiness, roleCan } from "@/lib/role-access";
+import { canFixReadiness, canUse, roleCan } from "@/lib/role-access";
 import { storeUrl } from "@/lib/store-url";
 import { cn } from "@/lib/utils";
 
@@ -62,18 +62,20 @@ export function StoreOverview({ themeName, onChangeTheme }: { themeName: string;
           {activeStore.domain ? (
             <p className="text-sm text-muted-foreground">
               Own domain: <span className="font-mono text-foreground">{activeStore.domain}</span>.{" "}
-              <Link href={href("/domain")} className="inline-flex min-h-11 items-center font-medium text-primary-ink underline underline-offset-4 md:min-h-0">
-                Domain settings
-              </Link>
+              {canUse(role, "domain") ? (
+                <Link href={href("/domain")} className="inline-flex min-h-11 items-center font-medium text-primary-ink underline underline-offset-4 md:min-h-0">
+                  Domain settings
+                </Link>
+              ) : null}
             </p>
-          ) : (
+          ) : canUse(role, "domain") ? (
             <p className="text-sm text-muted-foreground">
               Want your own address, like shop.yourbrand.pk?{" "}
               <Link href={href("/domain")} className="inline-flex min-h-11 items-center font-medium text-primary-ink underline underline-offset-4 md:min-h-0">
                 Set up a domain
               </Link>
             </p>
-          )}
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="flex items-center gap-2 text-sm">
               <Palette className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -96,7 +98,7 @@ export function StoreOverview({ themeName, onChangeTheme }: { themeName: string;
           </button>
         </p>
       ) : readiness && !live ? (
-        <OnboardingChecklist initial={readiness} />
+        <OnboardingChecklist initial={readiness} onGoLive={load} />
       ) : readiness ? (
         <SectionCard title="Store health" description="What a shopper needs to buy from you.">
           {open.length === 0 && warnings.length === 0 ? (

@@ -2,7 +2,9 @@
 
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { Suspense, useState } from "react";
+import type { StoreSettings } from "@markaz/contracts";
 import { useDashboard } from "@/lib/dashboard-context";
+import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { SectionCard } from "@/components/dashboard/shared/SectionCard";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -22,12 +24,16 @@ import { PageHeader } from "@/components/layout/PageContainer";
 function BillingContent() {
   const storeFetch = useStoreFetch();
   const { store, storeId } = useDashboard();
+  // While the platform has card checkout off, cash on delivery is the only way to pay: no card switch, and cash cannot be switched off (as in Store settings, Payments).
+  const settings = useStoreQuery<{ settings?: StoreSettings }>("storeSettings", `/api/proxy/stores/${encodeURIComponent(storeId)}/settings`);
+  const cardAvailable = settings.data?.settings?.payments.cardAvailable === true;
 
   const [saving, setSaving] = useState(false);
   // The payment-method card waits for the plan sections above it, so nothing already on screen is pushed down when they arrive.
   const [planReady, setPlanReady] = useState(false);
   const [codEnabled, setCodEnabled] = useState(store?.paymentSettings?.codEnabled ?? true);
   const [cardEnabled, setCardEnabled] = useState(store?.paymentSettings?.cardEnabled ?? true);
+  const codLocked = codEnabled && !cardAvailable;
   // What is saved: the button is offered once a switch differs from it.
   const [savedMethods, setSavedMethods] = useState({ cod: codEnabled, card: cardEnabled });
   const changed = savedMethods.cod !== codEnabled || savedMethods.card !== cardEnabled;
@@ -68,17 +74,19 @@ function BillingContent() {
         {/* Sprint 6 EP-14 (S6-B4, D-118): the plan, how to pay by bank, JazzCash or Easypaisa, "I paid", and the payment history. */}
         <SubscriptionSection onSettled={() => setPlanReady(true)} />
 
-        {planReady ? (
+        {planReady && !settings.loading ? (
         <SectionCard title="Payment methods for your shoppers" description="Choose how customers can pay for their orders on your store. At least one stays on.">
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor="cod" className="flex flex-col items-start gap-1">
                 <span>Cash on delivery</span>
                 <span className="font-normal text-sm text-muted-foreground">Customers pay the courier when the order is delivered.</span>
+                {codLocked ? <span className="font-normal text-sm text-muted-foreground">Cash on delivery is the only payment method for now, so it stays on.</span> : null}
               </Label>
-              <Switch id="cod" checked={codEnabled} onCheckedChange={setCodEnabled} />
+              <Switch id="cod" checked={codEnabled} disabled={codLocked} onCheckedChange={setCodEnabled} />
             </div>
 
+            {cardAvailable ? (
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor="card" className="flex flex-col items-start gap-1">
                 <span>Card payments</span>
@@ -88,6 +96,7 @@ function BillingContent() {
               </Label>
               <Switch id="card" checked={cardEnabled} onCheckedChange={setCardEnabled} />
             </div>
+            ) : null}
 
             <div className="flex flex-wrap items-center gap-3">
               <Button className="h-11 md:h-9" onClick={savePaymentSettings} disabled={saving || !changed}>

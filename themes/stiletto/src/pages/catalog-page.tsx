@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import type { CatalogPageProps } from "@markaz/storefront-data";
 import { CategoryProductSection } from "../components/all-products/CategoryProductSection";
 import { CollectionHeader } from "../components/collection/CollectionHeader";
+import { SingleCollectionProductGrid } from "../components/collection/SingleCollectionProductGrid";
 import { toStilettoProduct } from "../adapters/product";
+import { productMatchesCategory } from "../shared/lib/productCategoryMatch";
 import { useStilettoChrome } from "../adapters/chrome-context";
 import { StilettoFooter, StilettoHeader } from "./shell";
 import { UnavailablePage } from "./unavailable-page";
@@ -13,6 +15,8 @@ import { EmptyShelves } from "../components/misc/EmptyShelves";
 export function CatalogPage({ data }: CatalogPageProps) {
   const { categories } = useStilettoChrome();
   const products = useMemo(() => (data.status === "ok" ? data.products.map((p) => toStilettoProduct(p)) : []), [data]);
+  // BUG-S16-050: a product in no collection has no row of its own, so it gets the plain grid under the rows.
+  const others = useMemo(() => products.filter((product) => !categories.some((category) => productMatchesCategory(product, category))), [products, categories]);
   if (data.status === "unavailable") return <UnavailablePage />;
   return (
     <div className="min-h-screen bg-[var(--featured-bg)]">
@@ -31,6 +35,7 @@ export function CatalogPage({ data }: CatalogPageProps) {
             <CategoryProductSection key={category.id} category={category} products={products} />
           ))}
         </div>
+        {others.length > 0 ? <SingleCollectionProductGrid products={others} /> : null}
       </main>
 
       <StilettoFooter />

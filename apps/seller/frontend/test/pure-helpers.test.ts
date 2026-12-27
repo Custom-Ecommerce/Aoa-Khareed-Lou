@@ -45,6 +45,7 @@ test("stock labels: known values are worded, unknown ones are shown readably", (
   assert.equal(stockStatusLabel("out_of_stock"), "Out of stock");
   assert.equal(stockStatusLabel("on_backorder"), "On backorder");
   assert.equal(stockReasonLabel("order_cancelled"), "Order cancelled, stock returned");
+  assert.equal(stockReasonLabel("return_restock"), "Customer return, stock returned", "BUG-S16-017");
   assert.equal(stockReasonLabel("counted_by_hand"), "counted by hand");
 });
 

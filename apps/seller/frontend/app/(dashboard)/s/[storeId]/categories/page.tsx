@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
+import { groupPatch } from "@/lib/store-settings-form";
 import {
   CATEGORY_DESCRIPTION_MAX,
   CATEGORY_NAME_MAX,
@@ -110,13 +111,20 @@ export default function DashboardCategoriesPage() {
     setSaving(true);
     setFormError(null);
     const slug = form.slug.trim();
-    const payload = {
+    const fields = {
       name: form.name.trim(),
       ...(slug ? { slug } : {}),
       description: form.description.trim() || null,
       // Sent only when it changed, so editing a name never touches the picture.
       ...((editing ? (bannerOf(editing)?.id ?? null) : null) !== (form.banner?.id ?? null) ? { banner: form.banner?.id ?? null } : {}),
     };
+    // Only what changed is sent: a save never undoes what another tab saved in between (BUG-S16-088).
+    const payload = editing ? groupPatch<Record<string, unknown>>({ name: editing.name, slug: editing.slug, description: editing.description?.trim() || null }, fields) : fields;
+    if (payload === null) {
+      setSaving(false);
+      setShowForm(false);
+      return;
+    }
     try {
       const res = await storeFetch(editing ? `/api/proxy/categories/${editing.id}` : "/api/proxy/categories", {
         method: editing ? "PATCH" : "POST",

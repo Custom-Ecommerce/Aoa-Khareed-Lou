@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { storePaths, type ArticleCardVM } from "@markaz/storefront-data";
+import { storePaths, type ArticleCardVM, pictureSources } from "@markaz/storefront-data";
 import { SectionHead } from "../states";
 
 /** The three newest articles. A post without a cover is set as words with a rule above, never as an empty picture box. */
@@ -14,7 +14,7 @@ export function Journal({ articles }: { articles: ArticleCardVM[] }) {
           <li key={article.id} className="group relative flex min-w-0 flex-col gap-2">
             {article.coverUrl ? (
               <span className="block overflow-hidden rounded-soft bg-media">
-                <img src={article.coverUrl} alt="" loading="lazy" width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.04]" />
+                <img {...pictureSources(article.coverUrl, "(min-width: 768px) 33vw, 100vw")} alt="" loading="lazy" width={800} height={533} className="aspect-[3/2] w-full object-cover transition-transform duration-(--duration-slow) ease-out-soft group-hover:scale-[1.04]" />
               </span>
             ) : (
               // No cover: the block with the title on it, in the same proportions.

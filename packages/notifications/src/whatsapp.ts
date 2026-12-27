@@ -54,7 +54,7 @@ export function whatsappPreviewText(override: string | null | undefined, storeNa
     // Sprint 15 phase 1: no real courier is named in a sample; the seller sees the words their own order will carry.
     courier: 'Your courier',
     trackingNumber: 'TRACK-1234',
-    trackingLink: 'https://yourstore.markazify.com/track?order=ORD-ABCD2345',
+    trackingLink: 'https://yourstore.example.com/track?order=ORD-ABCD2345',
   };
   const custom = override?.trim();
   if (custom) return renderMessageOverride(custom, values);

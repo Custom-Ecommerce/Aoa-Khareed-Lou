@@ -100,7 +100,8 @@ export interface RetentionResult {
  * kept product never reaches the purge, the notifier, or the batch limit.
  */
 export const retentionFilter = (now: Date): Record<string, unknown> => ({
-  deletedAt: { $lt: retentionCutoff(now) },
+  // $type: the index on deletedAt holds trashed products only, and Mongo uses it only when the query says so (BUG-S16-077).
+  deletedAt: { $lt: retentionCutoff(now), $type: 'date' },
   moderation: null,
   'deletedBy.role': { $ne: 'admin' },
 });

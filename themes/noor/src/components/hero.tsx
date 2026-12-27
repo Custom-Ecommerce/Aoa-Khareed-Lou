@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords } from "@markaz/storefront-data";
+import { HERO_PHONE_MEDIA, heroPicturesOf, heroWordsOf, type HeroWords, HERO_SIZES, pictureSources, pictureSrcSet } from "@markaz/storefront-data";
 import { useNoor } from "./store-context";
 
 /** Motion only when the shopper has not asked for less of it and is not saving data. False on the server and in the first render. */
@@ -52,7 +52,7 @@ function useHeroClip(wanted: boolean) {
 /** A store with no picture: its name set quietly on a ruled ground, with its own line above and an underlined way in. Nothing borrowed. */
 function ColourHero({ words }: { words: HeroWords }) {
   return (
-    <section aria-label="Featured" data-hero="colour" className="bg-surface">
+    <section aria-label="Welcome" data-hero="colour" className="bg-surface">
       <div className="n-wrap py-3 lg:py-5">
         <div className="flex min-h-[24rem] flex-col items-center justify-center gap-6 border border-primary/45 px-5 py-14 text-center md:min-h-[28rem] lg:min-h-[34rem]">
           {words.subtitle ? (
@@ -93,12 +93,12 @@ export function Hero() {
   // No data-noor-bleed here: the header stays solid over a colour block.
   if (!image && !media) return <ColourHero words={words} />;
   return (
-    <section data-noor-bleed aria-label="Featured" className="relative flex h-[calc(100svh-2.75rem)] max-h-[62.5rem] min-h-[35rem] flex-col justify-center overflow-hidden bg-media">
+    <section data-noor-bleed aria-label="Welcome" className="relative flex h-[calc(100svh-2.75rem)] max-h-[62.5rem] min-h-[35rem] flex-col justify-center overflow-hidden bg-media">
       <div className="absolute inset-0 animate-settle">
         {image ? (
           <picture>
-            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictures.phone} /> : null}
-            <img src={image} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
+            {pictures.phone ? <source media={HERO_PHONE_MEDIA} srcSet={pictureSrcSet(pictures.phone) ?? pictures.phone} sizes="100vw" /> : null}
+            <img {...pictureSources(image, HERO_SIZES)} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 size-full object-cover" />
           </picture>
         ) : media ? (
           <>

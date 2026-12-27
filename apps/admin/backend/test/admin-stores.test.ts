@@ -232,3 +232,23 @@ test('S7-B5: a list item carries the domain and its status (unset when there is 
   assert.equal(toListItem({ _id: STORE_ID, name: 'Zara', slug: 'zara', status: 'active', createdAt: NOW }, people).customDomainStatus, 'unset');
   assert.equal(toListItem({ _id: STORE_ID, name: 'Zara', slug: 'zara', status: 'active', customDomainStatus: 'weird', createdAt: NOW }, people).customDomainStatus, 'unset');
 });
+
+test('BUG-S16-057: the governance history reads status changes only, so a seller\'s own actions never push a suspension out of the ten rows', async () => {
+  const restore = install({ store: storeDoc, audit: [] });
+  const filters: any[] = [];
+  AuditModel.find = (filter: unknown) => (filters.push(filter), query([]));
+  try {
+    const response = await detailGET(await request('/api/admin/stores/' + STORE_ID), { params: Promise.resolve({ id: STORE_ID }) });
+    assert.equal(response.status, 200);
+    assert.equal(filters[0].entityId, STORE_ID);
+    assert.deepEqual([...filters[0].action.$in].sort(), ['store.activate', 'store.change_rolled_back', 'store.go_live', 'store.go_live_requested', 'store.suspend']);
+  } finally {
+    restore();
+  }
+});
+
+test('BUG-S16-073: a null byte in a search text never reaches Mongo inside a pattern', () => {
+  const text = 'a\u0000b(.*)';
+  assert.equal(escapeRegex(text).includes('\u0000'), false);
+  assert.equal(new RegExp('^' + escapeRegex(text) + '$').test(text), true);
+});

@@ -230,9 +230,13 @@ export async function recordRefund(storeId: string, id: string, actor: Actor, bo
   const base = refundCapOf(current, order, completion.completes ? completion.earlierBase : null) ?? 0;
   const cap = refundCapWithTax(order, base, completion.earlierBase) ?? 0;
   const recorded = whole(current.refundAmount);
+  // BUG-S16-090: a refund sent again after a lost answer, or from a page that is out of date, must not be recorded a second time.
+  if (body.alreadyRefunded !== undefined && body.alreadyRefunded !== recorded) {
+    throw new HttpError(409, 'Another refund was recorded on this return. Reload the return and check the total.', 'RETURN_STATUS_CHANGED');
+  }
   const room = refundRoom(cap, recorded);
   if (body.amount > room) {
-    throw new HttpError(422, room === 0 ? 'Nothing is left to refund on this return.' : 'At most Rs. ' + room + ' can still be refunded on this return.', 'REFUND_EXCEEDS_CAP', 'amount');
+    throw new HttpError(422, room === 0 ? 'Nothing is left to refund on this return.' : 'At most Rs. ' + room.toLocaleString('en-US') + ' can still be refunded on this return.', 'REFUND_EXCEEDS_CAP', 'amount');
   }
   const total = recorded + body.amount;
   const completed = total >= cap;

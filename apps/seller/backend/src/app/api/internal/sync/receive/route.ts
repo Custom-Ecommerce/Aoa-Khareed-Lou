@@ -139,11 +139,22 @@ const changedStores = new Set<string>();
 // A store an admin made active: its owner is told once (the store_live key makes a repeat a no-op).
 const activatedStores = new Set<string>();
 
+function noteStoreChange(envelope: SyncEnvelope, data: unknown): void {
+  if (envelope.entity !== 'store') return;
+  changedStores.add(envelope.entityId);
+  if (envelope.group === 'governance' && (data as { status?: unknown }).status === 'active') activatedStores.add(envelope.entityId);
+}
+
 async function applyEnvelope(envelope: SyncEnvelope): Promise<SyncOutcome> {
 const stored = await persistence.load(envelope.entity, envelope.entityId, envelope.group);
 
 // Same revision again is a replay; lower is stale. Both are reported, never silent.
-if (stored !== null && envelope.revision === stored) return 'duplicate';
+if (stored !== null && envelope.revision === stored) {
+  // Production runs both backends on one database (D-087), so the admin's own write already carries this revision and
+  // every event lands here. Nothing is written again, but shoppers' cached pages and the owner's email still depend on it.
+  noteStoreChange(envelope, envelope.data);
+  return 'duplicate';
+}
 if (isStaleRevision(envelope.revision, stored)) return 'stale';
 
 // Rule 4: drop and log anything outside the group's allowlist.
@@ -157,8 +168,7 @@ JSON.stringify({ eventId: envelope.eventId, group: envelope.group, strays }),
 
 try {
 await persistence.save({ ...envelope, data });
-if (envelope.entity === 'store') changedStores.add(envelope.entityId);
-if (envelope.entity === 'store' && envelope.group === 'governance' && (data as { status?: unknown }).status === 'active') activatedStores.add(envelope.entityId);
+noteStoreChange(envelope, data);
 return 'applied';
 } catch (err) {
 if (err instanceof StaleRevisionError) return 'stale';

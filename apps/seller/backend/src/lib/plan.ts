@@ -392,6 +392,12 @@ export interface AssertWithinPlanInput {
  *
  * Where plans cannot be checked (no open connection in a unit test, no loader) it does nothing.
  */
+/** BUG-S16-004: the counted thing in the refusal, singular for a limit of one ("allows 1 store", not "1 stores"). */
+export function planLimitNoun(kind: AssertWithinPlanInput['kind'], limit: number): string {
+  const plural = kind === 'staffSeats' ? 'staff seats' : kind === 'cashierSeats' ? 'cashier seats' : kind === 'apiKeys' ? 'API keys' : kind;
+  return limit === 1 ? plural.replace(/s$/, '') : plural;
+}
+
 export async function assertWithinPlan(input: AssertWithinPlanInput): Promise<void> {
   if (!canCheckPlans()) return;
   const adding = input.adding ?? 1;
@@ -411,7 +417,7 @@ export async function assertWithinPlan(input: AssertWithinPlanInput): Promise<vo
           : await countStores(input.ownerId);
   if (!planLimitExceeded({ kind: input.kind, limit, used, adding })) return;
   const upgradeHint = upgradeHintFor(input.kind, plan.key, used, await upgradeCandidates(input.kind));
-  const noun = input.kind === 'staffSeats' ? 'staff seats' : input.kind === 'cashierSeats' ? 'cashier seats' : input.kind === 'apiKeys' ? 'API keys' : input.kind;
+  const noun = planLimitNoun(input.kind, limit);
   throw new PlanLimitError(
     { code: 'PLAN_LIMIT_REACHED', limitKind: input.kind, limit, used, plan: plan.key, planName: plan.name, upgradeHint },
     input.kind === 'staffSeats' ? seatRefusalMessage(plan.name, limit, used) : 'Your ' + plan.name + ' plan allows ' + limit + ' ' + noun + ' and you have ' + used + '. ' + upgradeHint,

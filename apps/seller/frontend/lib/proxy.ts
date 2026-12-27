@@ -19,6 +19,7 @@ import { ERROR_STATUS, type ApiErrorBody, type ErrorCode } from "@/lib/error-cod
 import { clientAddressHeaders } from "@/lib/client-address";
 
 import type { DashboardUser } from "@/lib/types/dashboard";
+import { isSameOriginRequest, isWriteMethod } from "@markaz/platform-kit/same-origin";
 import { SESSION_HEADER, sessionStamp } from "@markaz/web-query/session-check";
 
 export const PAYLOAD_API_URL = (process.env.SELLER_BACKEND_API_URL || "http://localhost:4001").replace(/\/$/, "");
@@ -210,6 +211,9 @@ function isSameOrigin(req: NextRequest): boolean {
   return site === null || site === "same-origin" || site === "none";
 }
 
+/** BUG-S16-089: what a seller reads when a save finds no valid session. */
+const SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again.";
+
 /**
  * Resolves session auth (and, for `dashboard`, the active store) per the
  * ordered algorithm in Blueprint §6.4:
@@ -234,7 +238,7 @@ export async function resolveDashboardAuth(
 
   // 1. token
   if (!token) {
-    return { auth: {}, errorResponse: codeError("UNAUTHENTICATED", "Not authenticated.", envelope) };
+    return { auth: {}, errorResponse: codeError("UNAUTHENTICATED", SESSION_ENDED_MESSAGE, envelope) };
   }
   if (requirement === "token" || requirement === "customer") return { auth: { token } };
 
@@ -245,7 +249,7 @@ export async function resolveDashboardAuth(
     return { auth: { token }, errorResponse: codeError("BACKEND_OFFLINE", "Could not reach the backend. Please try again.", envelope) };
   }
   if (!user) {
-    return { auth: { token }, errorResponse: codeError("UNAUTHENTICATED", "Not authenticated.", envelope) };
+    return { auth: { token }, errorResponse: codeError("UNAUTHENTICATED", SESSION_ENDED_MESSAGE, envelope) };
   }
 
   // 3. owned
@@ -296,7 +300,14 @@ export function stampSession(res: NextResponse, req: NextRequest, auth: ProxyAut
   return res;
 }
 
+/** BUG-S16-069: a write that another origin's page sent (a store subdomain counts as one) is refused before the session is looked at. */
+export function crossSiteRefusal(req: NextRequest): NextResponse | null {
+  return isSameOriginRequest(req) ? null : apiError(403, "FORBIDDEN", "This request did not come from the seller portal.");
+}
+
 export async function proxyToBackend(req: NextRequest, options: ProxyOptions): Promise<NextResponse> {
+  const refused = isWriteMethod(options.method ?? req.method) || isWriteMethod(req.method) ? crossSiteRefusal(req) : null;
+  if (refused) return refused;
   const { auth, errorResponse } = await resolveDashboardAuth(req, options.auth ?? "dashboard", {
     cookieName: options.cookieName,
     storeScope: options.storeScope,

@@ -9,6 +9,7 @@ import { setPlanLoader, type EffectivePlan } from '../src/lib/plan';
 import { settleRevalidations } from '../src/lib/revalidate';
 import { createFakeDnsResolver, setDnsResolver, type DnsResolverPort } from '../src/lib/domain-dns';
 import { createStubVercelDomains, createVercelDomains, setVercelDomains, type VercelDomainsPort } from '../src/lib/domain-vercel';
+import { textConditionsHold } from './support/text-condition';
 
 // S7-B5 (D-118): domain connect, verify, disconnect and the state read. Models are stubbed in memory; DNS and Vercel are the fakes. No database.
 
@@ -60,6 +61,7 @@ const same = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date
 /** A Mongo-like match of the equality filters the domain routes use ({domain: null} matches a missing field). */
 const matches = (row: Record<string, any>, filter: Record<string, any>): boolean =>
   Object.entries(filter).every(([key, want]) => {
+    if (key === '$and') return textConditionsHold(row, want);
     if (key === '_id' && want && typeof want === 'object' && '$ne' in want) return String(row._id) !== String(want.$ne);
     if (want === null) return row[key] === undefined || row[key] === null;
     return same(row[key], want);

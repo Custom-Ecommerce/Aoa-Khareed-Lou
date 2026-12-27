@@ -16,6 +16,9 @@ export const {
   stripeOnboardRequestSchema,
 } = contracts;
 
+// BUG-S16-086: a name has to show something.
+export const { hasVisibleText } = contracts;
+
 // B10.0 contracts for the commerce routes.
 export const { createDiscountSchema, updateDiscountSchema, reviewStatusUpdateSchema } = contracts;
 

@@ -1,0 +1,34 @@
+You are running ONE batch of Sprint 16 (full testing), and only this batch. A new, clean session starts for every batch, so you know nothing from earlier batches except what the files say.
+
+STEP 0 - READ FIRST, BEFORE ANY WORK (mandatory, in this order)
+1. Read docs/project/sprints/sprint-16/00_CONTEXT.txt COMPLETELY (every line).
+2. Read docs/project/sprints/sprint-16/PROGRESS.txt (it does not exist yet for T1; that is fine), BUGS.md, and every file in docs/project/sprints/sprint-16/reports/ written by earlier batches (the "Decisions for the owner" list lives there).
+3. Run: git branch --show-current ; git log --oneline -8 ; git status --short
+SAFETY CHECKS (stop and write "BLOCKED: <reason>" as the very last line of your answer if one fails)
+- Branch must be sprint-16-testing.
+- Every batch before this one must have a DONE line in PROGRESS.txt. If an earlier batch is not DONE, STOP with BLOCKED. Do not do its work.
+- If THIS batch already has a DONE line in PROGRESS.txt: do nothing, answer "ALREADY DONE" and stop.
+- OWNER'S FILES ARE NOT A BLOCKER: uncommitted or untracked changes under docs/project/tracker/, docs/project/sprints/sprint-15/, Testing/, csv-files/, .claude/ belong to the owner. Ignore them. Never edit, stage or commit them. Always stage by explicit file names (git add <paths>), never git add -A or git add .
+- If the working tree has uncommitted changes that are NOT yours from this batch (for example from a batch that was cut off by the usage limit): look at git diff, finish or cleanly redo that unfinished work as part of THIS batch's scope if it clearly belongs to this batch; otherwise STOP with BLOCKED. Never discard changes with reset, checkout --, clean or stash.
+- Docker or mongo-verify not running when you need it: STOP with BLOCKED. Never start Docker Desktop.
+- CHROME BATCH: use only the Chrome of THIS computer (WHICH CHROME in the context: list_connected_browsers, select_browser, read verify/sprint-16/BROWSER.txt). If the Chrome tools (mcp__claude-in-chrome__*) are not available (load them with ToolSearch once if deferred) or no tab can be opened: STOP with BLOCKED: Chrome, and say what the owner must do (open Chrome, install and sign in to the Claude in Chrome extension, allow it on localhost).
+SCOPE RULE: do ONLY the work of this batch. Do not start, prepare or peek ahead into any other batch. Bugs found outside this batch's tests are written into BUGS.md and fixed by the BUG RULE only if they block this batch; otherwise note them in the report.
+
+THE BATCH T2 - Next 15.5.31 upgrade (CO-236)
+Goal: move next from 15.5.27 to the current patched 15.5 line (as of 2026-12-23 the patched release is 15.5.31; check "npm view next@15.5 version" and use the highest 15.5.x that exists; never jump to 16).
+1. Read the relevant release notes on the web only if you need to (security advisories of December 2026). Note the version you choose and why.
+2. Change ONLY next (and eslint-config-next to the same version, and @next/* packages if declared). Nothing else. One commit "chore(deps): next 15.5.x security patch (CO-236)".
+3. pnpm install (lockfile updates only for next and its own sub-dependencies; look at the diff and report anything unexpected), type-check all, tests of EVERY workspace, all guards, then the 5 builds one at a time. Compare bundle sizes with the previous numbers (storefront home about 117 kB first load).
+4. Behaviour checks in your Chrome tab on production builds: (a) change a product price in the seller portal, the storefront shows it within 60 s and checkout uses the new price at once; (b) checkout page is fresh (never cached); (c) middleware and domain routing: a store opens by tenant path and by Host header / subdomain; (d) product pictures (next/image) load; (e) revalidation endpoint with the shared secret still works; (f) marketing site and the portal login load without console errors.
+5. If something breaks and you cannot fix it cleanly, revert your own commit (git revert of your local commit) and write "left on 15.5.27, reason" with the exact failure. Do not block the sprint: continue, CO-236 stays open.
+6. Update docs that mention the Next version (docs/setup/SETUP.md, architecture docs) only if they name the old version.
+Tests of this batch: there are no checklist ids; the result goes in the report (V-07).
+
+FINISH (all of it, in this order)
+1. Stop the servers (bash scripts/dev/stop-servers.sh) and close your Chrome test tab. Then type-check all workspaces, run the tests of EVERY workspace, run all guards, build the apps you touched (one at a time). Fix the source if something fails (never weaken a test). If you cannot fix an item after a real attempt, revert your own change for that item and list it as "not done, reason".
+2. Fill your rows in docs/project/sprints/sprint-16/RESULTS.csv and append your bugs to BUGS.md.
+3. Write docs/project/sprints/sprint-16/reports/S16-T2_REPORT.md: counts per result (PASS / FIXED / NA / OWNER / DEFERRED-S17 / OWNER-DECISION / OPEN), bugs found and fixed (ids, severity), files, commits, test counts, numbers, "not done, reason" items, and "Decisions for the owner" (carry forward earlier ones).
+4. Add ONE line to docs/project/sprints/sprint-16/PROGRESS.txt exactly like: T2 DONE <date> <last commit hash> tests <count> bugs <found>/<fixed>
+5. Commit locally (reports, RESULTS.csv, BUGS.md, PROGRESS.txt included). Never push.
+6. Your last line of output must be exactly: T2 DONE   (or BLOCKED: <reason>)
+Then stop. Do not continue into the next batch.

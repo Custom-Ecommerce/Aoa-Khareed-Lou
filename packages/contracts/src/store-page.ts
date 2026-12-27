@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './object-id';
+import { hasVisibleText } from './visible-text';
 
 /**
  * Sprint 7 (S7-B3): the static pages of a store (about, contact, shipping, returns, privacy, or one the seller writes). Strict, like the article
@@ -30,7 +31,7 @@ export const PAGE_SLUG_RESERVED = 'PAGE_SLUG_RESERVED';
 export const PAGE_REVISION_CONFLICT = 'PAGE_REVISION_CONFLICT';
 export const PAGE_TEMPLATE_UNKNOWN = 'PAGE_TEMPLATE_UNKNOWN';
 
-const titleSchema = z.string().trim().min(2, 'The title needs at least 2 characters.').max(PAGE_TITLE_MAX, 'The title can be at most 120 characters.');
+const titleSchema = z.string().trim().min(2, 'The title needs at least 2 characters.').max(PAGE_TITLE_MAX, 'The title can be at most 120 characters.').refine(hasVisibleText, 'Enter a title.');
 const slugSchema = z
   .string()
   .trim()

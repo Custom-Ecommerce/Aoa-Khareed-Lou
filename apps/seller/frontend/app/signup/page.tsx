@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, User, Loader2 } from "lucide-react";
 import { announceSignedIn } from "@markaz/web-query";
+import { COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -16,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { inviteLoginHref, inviteTokenFromSearch, nextAfterAuth, signupInviteFrom, signupWords, type SignupInvite } from "@/lib/invite-view";
 import { refCookie, refFromSearch, signupRef } from "@/lib/referral-cookie";
 import { tooManyAttemptsMessage } from "@/lib/retry-after";
+import { signupErrorFrom, signupFormProblem } from "@/lib/signup-form";
 
 /** Simple advisory strength: 0 = weak, 1 = fair, 2 = strong. */
 function passwordStrength(pw: string): 0 | 1 | 2 {
@@ -71,6 +73,16 @@ export default function SignupPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // BUG-S16-002: say what is wrong before sending, in plain words.
+    const problem = signupFormProblem({ name, email, password });
+    if (problem !== null) {
+      setErrorMessage(problem);
+      return;
+    }
+    if (cookiesBlocked()) {
+      setErrorMessage(COOKIES_BLOCKED_MESSAGE);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -87,7 +99,7 @@ export default function SignupPage() {
         return;
       }
       if (!res.ok) {
-        setErrorMessage(data?.error ?? data?.message ?? "Signup failed.");
+        setErrorMessage(signupErrorFrom(data));
         return;
       }
 

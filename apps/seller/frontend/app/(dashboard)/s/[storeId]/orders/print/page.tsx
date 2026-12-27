@@ -220,6 +220,7 @@ function PrintContent() {
 
   return (
     <div className="ps-root flex min-w-0 flex-col gap-4">
+      <h1 className="ps-no-print sr-only">Print orders</h1>
       {/* Raw on purpose: React would escape > and " in text children. The CSS is fixed; only the page size varies, from a closed set. */}
       <style dangerouslySetInnerHTML={{ __html: pageStyles(mode) }} />
 
@@ -243,7 +244,7 @@ function PrintContent() {
 
       {state.kind === "error" ? (
         <div className="ps-no-print">
-          <ErrorState message={ids === "" ? "No orders were chosen to print." : "Could not load these orders."} onRetry={ids === "" ? undefined : load} />
+          <ErrorState headingLevel={2} message={ids === "" ? "No orders were chosen to print." : "Could not load these orders."} onRetry={ids === "" ? undefined : load} />
         </div>
       ) : null}
 

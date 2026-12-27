@@ -8,7 +8,7 @@ import { cn } from "../lib/cn";
 export function QuantityStepper({ value, onChange, label, min = 1, size = "lg", className }: { value: number; onChange: (value: number) => void; label: string; min?: number; size?: "lg" | "md"; className?: string }) {
   const step = "inline-flex h-full w-11 items-center justify-center transition-colors duration-(--duration-fast) hover:bg-accent disabled:text-muted-foreground/50 disabled:hover:bg-transparent";
   return (
-    <div role="group" aria-label={"Quantity of " + label} className={cn("inline-flex shrink-0 items-stretch overflow-hidden rounded-full border border-input bg-background", size === "lg" ? "h-control" : "h-tap", className)}>
+    <div role="group" aria-label={"Quantity of " + label} className={cn("inline-flex shrink-0 items-stretch overflow-hidden rounded-full border border-input bg-background", size === "lg" ? "h-control" : "h-12", className)}>
       <button type="button" aria-label="Decrease quantity" disabled={value <= min} onClick={() => onChange(value - 1)} className={step}>
         <Minus aria-hidden className="size-4" />
       </button>

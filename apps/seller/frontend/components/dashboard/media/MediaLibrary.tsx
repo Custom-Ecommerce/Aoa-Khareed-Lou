@@ -150,7 +150,7 @@ export function MediaLibrary() {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by file name" aria-label="Search files by name" className="min-h-11 pl-9" />
         </div>
         <div>
-          <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="sr-only" id="media-upload" onChange={(e) => void onFiles(e.target.files)} />
+          <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="sr-only" id="media-upload" aria-label="Choose files to upload" onChange={(e) => void onFiles(e.target.files)} />
           <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
             {uploading ? "Uploading…" : "Upload files"}

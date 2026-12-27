@@ -129,7 +129,8 @@ test('provisionStore: a Free seller with a store is refused the second with 403 
   const body = result.body as { code: string; limitKind: string; limit: number; used: number; plan: string; upgradeHint: string; error: string };
   assert.deepEqual([body.code, body.limitKind, body.limit, body.used, body.plan], ['PLAN_LIMIT_REACHED', 'stores', 1, 1, 'free']);
   assert.ok(body.upgradeHint.length > 0);
-  assert.match(body.error, /Free plan allows 1 stores/);
+  // BUG-S16-004: singular for a limit of one (was "allows 1 stores").
+  assert.match(body.error, /Free plan allows 1 store and you have 1\./);
   assert.equal(created.length, 0, 'nothing is created');
 });
 

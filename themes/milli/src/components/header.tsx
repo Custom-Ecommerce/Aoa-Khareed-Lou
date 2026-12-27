@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, Heart, Menu, MessageCircle, Moon,
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { storePaths, useCart, type NavLinkVM, type StoreVM, whatsappHref } from "@markaz/storefront-data";
+import { storePaths, useCart, type NavLinkVM, type StoreVM, whatsappHref, pictureAt } from "@markaz/storefront-data";
 import { useColorMode, useFavourites } from "@markaz/storefront-data/client";
 import { smallOf } from "../lib/assets";
 import { cn } from "../lib/cn";
@@ -30,9 +30,9 @@ function Count({ value }: { value: number }) {
 function Logo({ store }: { store: StoreVM }) {
   const { showWordmark } = useMilli();
   return (
-    <Link href="/" className="inline-flex min-h-11 max-w-44 items-center md:max-w-56">
+    <Link href="/" className="inline-flex min-h-11 min-w-11 max-w-44 items-center md:max-w-56">
       {store.logoUrl ? (
-        <img src={store.logoUrl} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
+        <img src={pictureAt(store.logoUrl, 400)} alt={store.name} className="max-h-9 w-auto max-w-full object-contain" />
       ) : showWordmark ? (
         <Wordmark className="h-5 w-auto max-w-full md:h-6" />
       ) : (

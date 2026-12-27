@@ -61,16 +61,20 @@ export async function loadReturnableOrder(storeId: string, orderNumber: string, 
   };
 }
 
-/** The lines the order's earlier returns already ask for (a rejected return does not count). */
-async function requestedBefore(storeId: string, orderId: unknown): Promise<Array<{ productId: string; variantId: string; quantity: number }>> {
+type AskedItem = { productId: string; variantId: string; quantity: number };
+
+/** The order's returns that count (a rejected return does not), each with the lines it asks for. */
+async function countedReturns(storeId: string, orderId: unknown): Promise<Array<{ id: string; items: AskedItem[] }>> {
   const rows = (await Return.find({ store: storeId, order: orderId, status: { $ne: 'rejected' } }).select('items').lean()) as unknown as Row[];
-  const out: Array<{ productId: string; variantId: string; quantity: number }> = [];
-  for (const row of rows) {
-    for (const item of Array.isArray(row.items) ? (row.items as Row[]) : []) {
-      out.push({ productId: String(item.productId), variantId: String(item.variantId), quantity: Number(item.quantity) || 0 });
-    }
-  }
-  return out;
+  return rows.map((row) => ({
+    id: String(row._id),
+    items: (Array.isArray(row.items) ? (row.items as Row[]) : []).map((item) => ({ productId: String(item.productId), variantId: String(item.variantId), quantity: Number(item.quantity) || 0 })),
+  }));
+}
+
+/** The lines the order's earlier returns already ask for. */
+async function requestedBefore(storeId: string, orderId: unknown): Promise<AskedItem[]> {
+  return (await countedReturns(storeId, orderId)).flatMap((row) => row.items);
 }
 
 function stateOf(order: ReturnableOrder, windowDays: number, now: Date): { reason: ReturnIneligibleReason | null; deliveredAt: Date | null; endsAt: Date | null } {
@@ -115,9 +119,12 @@ export async function eligibilityOf(storeId: string, order: ReturnableOrder, win
 const CREATE_FIELDS = ['order', 'store', 'orderNumber', 'items', 'contactPhone', 'reason', 'reasonCode', 'description', 'status', 'returnNumber'];
 
 const RETURN_NUMBER_ATTEMPTS = 5;
+/** How often, and with what pause, the older of two racing returns looks whether the newer one is gone. */
+const RACE_CHECKS = 10;
+const RACE_WAIT_MS = 100;
 
 /** True when some line is asked for more times, across the order's returns, than it was delivered. (returnableQuantities clamps at 0, so this looks at the raw sums.) */
-function overAsked(lines: OrderLineRow[], requested: Array<{ productId: string; variantId: string; quantity: number }>): boolean {
+function overAsked(lines: OrderLineRow[], requested: AskedItem[]): boolean {
   const delivered = new Map<string, number>();
   for (const line of lines) delivered.set(returnLineKey(line), (delivered.get(returnLineKey(line)) ?? 0) + line.quantity);
   const asked = new Map<string, number>();
@@ -128,7 +135,7 @@ function overAsked(lines: OrderLineRow[], requested: Array<{ productId: string; 
 
 /**
  * POST returns: checks the state, the lines and the quantities, then saves ONE return (several partial returns per order are allowed).
- * Two requests racing for the last unit are settled after the insert: the return that finds the order over-asked takes itself back.
+ * Two requests racing for the last unit are settled after the insert: the newer one takes itself back, the older one stays.
  */
 export async function createReturn(
   storeId: string,
@@ -189,11 +196,19 @@ export async function createReturn(
     }
   }
 
-  // The race: another request may have asked for the same last unit between the check above and the insert. Count again, this return
-  // included; if a line is now over-asked, this (the newer) return takes itself back and the shopper is told.
-  if (overAsked(order.lines, await requestedBefore(storeId, order._id))) {
-    await Return.deleteOne({ _id: created._id, store: storeId }).catch(() => undefined);
-    throw notEligible('Some of these items were just asked for in another return. Please check what is left and try again.', { reason: 'quantity', field: 'items' });
+  // The race: another request may have asked for the same last unit between the check above and the insert. Count again, this return included.
+  // BUG-S16-083: when a line is over-asked, a return that does not fit beside the older ones takes itself back at once. One that does fit waits a
+  // moment for the newer one to do so; without this every racing return took itself back and none was saved.
+  const ownId = String(created._id);
+  for (let check = 1; ; check += 1) {
+    const counted = await countedReturns(storeId, order._id);
+    if (!overAsked(order.lines, counted.flatMap((row) => row.items))) break;
+    const upToOwn = counted.filter((row) => row.id <= ownId).flatMap((row) => row.items);
+    if (check >= RACE_CHECKS || overAsked(order.lines, upToOwn)) {
+      await Return.deleteOne({ _id: created._id, store: storeId }).catch(() => undefined);
+      throw notEligible('Some of these items were just asked for in another return. Please check what is left and try again.', { reason: 'quantity', field: 'items' });
+    }
+    await new Promise((resolve) => setTimeout(resolve, RACE_WAIT_MS));
   }
   return created;
 }
