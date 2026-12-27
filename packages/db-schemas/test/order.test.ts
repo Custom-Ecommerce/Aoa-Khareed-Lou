@@ -281,3 +281,12 @@ test('a separate WhatsApp number is kept apart from the phone and defaults to no
   assert.equal(order({ customerWhatsapp: '+923117654321' }).validateSync(), undefined);
   assert.notEqual(order({ customerWhatsapp: 'x'.repeat(33) }).validateSync(), undefined);
 });
+
+test('the commission percent fixed at order time: 0 to 100, no default, and never changed by an update (Sprint 17, decision 26)', () => {
+  const base = { store: '65a000000000000000000011', orderId: 'ORD-PCT00001' };
+  assert.equal(new Order(base).commissionPercentAtOrder, undefined);
+  assert.equal(new Order({ ...base, commissionPercentAtOrder: 0, commissionPercentSource: 'platform' }).validateSync(), undefined);
+  for (const bad of [{ commissionPercentAtOrder: -1 }, { commissionPercentAtOrder: 101 }, { commissionPercentSource: 'other' }]) assert.ok(new Order({ ...base, ...bad }).validateSync(), JSON.stringify(bad));
+  assert.equal((Order.schema.path('commissionPercentAtOrder').options as { immutable?: boolean }).immutable, true);
+  assert.equal((Order.schema.path('commissionPercentSource').options as { immutable?: boolean }).immutable, true);
+});

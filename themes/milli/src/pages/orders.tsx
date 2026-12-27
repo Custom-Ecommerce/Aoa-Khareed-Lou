@@ -17,6 +17,7 @@ import {
 } from "@markaz/storefront-data";
 import { useConfirmedOrder, useOrderLookup, useOrderTracking } from "@markaz/storefront-data/client";
 import { Totals } from "../components/cart-parts";
+import { ReturnRequest } from "../components/return-request";
 import { PageHead, Skeleton } from "../components/states";
 import { useMilli } from "../components/store-context";
 import { cn } from "../lib/cn";
@@ -253,6 +254,7 @@ export function OrderTrackingPage({ orderId }: OrderTrackingPageProps) {
               ) : null}
             </div>
           ) : null}
+          {tracking.status === "delivered" ? <ReturnRequest key={tracking.orderId} orderId={tracking.orderId} phone={lookup.trackedPhone} /> : null}
         </section>
       ) : null}
     </div>

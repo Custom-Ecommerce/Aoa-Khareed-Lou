@@ -100,3 +100,16 @@ test('S10-B3: a closed shift stores the cash paid out, and its expected cash may
   assert.equal(ret.validateSync(), undefined);
   assert.deepEqual(indexNamed(Return.schema, 'store_posShift')![1]!.partialFilterExpression, { posShift: { $exists: true } });
 });
+
+test('S17 decision 18: a counter refund has a key and a place on its sale, each unique; other returns have neither and never collide', () => {
+  const base = { order: USER, store: STORE, reason: 'other' };
+  assert.equal(new Return({ ...base, idempotencyKey: 'pos-refund-0001', requestFingerprint: 'f'.repeat(64), posRefundSeq: 1 }).validateSync(), undefined);
+  assert.ok(new Return({ ...base, idempotencyKey: 'short' }).validateSync());
+  assert.ok(new Return({ ...base, posRefundSeq: 0 }).validateSync());
+  const online = new Return(base).toObject() as unknown as Record<string, unknown>;
+  for (const field of ['idempotencyKey', 'requestFingerprint', 'posRefundSeq']) assert.equal(online[field], undefined, field);
+  const key = indexNamed(Return.schema, 'store_idempotencyKey_unique')!;
+  assert.deepEqual([key[0], key[1]!.unique, key[1]!.partialFilterExpression], [{ store: 1, idempotencyKey: 1 }, true, { idempotencyKey: { $type: 'string' } }]);
+  const place = indexNamed(Return.schema, 'store_order_posRefundSeq_unique')!;
+  assert.deepEqual([place[0], place[1]!.unique, place[1]!.partialFilterExpression], [{ store: 1, order: 1, posRefundSeq: 1 }, true, { posRefundSeq: { $type: 'number' } }]);
+});

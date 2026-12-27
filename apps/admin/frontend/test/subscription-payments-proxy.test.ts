@@ -152,3 +152,25 @@ test("a seller backend that is down is a 503 with its message, and an expired se
   assert.equal(res.status, 401);
   assert.match(res.headers.get("set-cookie") ?? "", /markaz-admin-session=;|Max-Age=0|expires=/i);
 });
+
+test("the picture of a payment: the operator's token goes along, only a picture comes back, and it is never cached (Sprint 17, decision 15)", async () => {
+  const { GET } = await import("../app/api/subscription-payments/[id]/proof/route");
+  const ask = (id: string, cookie = COOKIE) => GET(get("/" + id + "/proof", cookie), { params: Promise.resolve({ id }) });
+  const calls: Call[] = [];
+  let answer = () => new Response(new Uint8Array([1, 2]), { headers: { "content-type": "image/webp" } });
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init });
+    return answer();
+  }) as typeof fetch;
+  const res = await ask(ID);
+  assert.deepEqual([res.status, res.headers.get("content-type"), res.headers.get("cache-control"), res.headers.get("x-content-type-options")], [200, "image/webp", "private, no-store", "nosniff"]);
+  assert.equal(calls[0]!.url, "http://admin.test/api/admin/subscription-payments/" + ID + "/proof");
+  assert.equal((calls[0]!.init?.headers as Record<string, string>).authorization, "Bearer tok");
+  assert.equal((await ask(ID, "")).status, 401);
+  assert.equal((await ask("nope")).status, 404);
+  assert.equal(calls.length, 1);
+  answer = () => new Response("<html></html>", { headers: { "content-type": "text/html" } });
+  assert.equal((await ask(ID)).status, 502);
+  answer = () => Response.json({ error: "Your access level does not allow this." }, { status: 403 });
+  assert.equal((await ask(ID)).status, 403);
+});

@@ -56,7 +56,7 @@ test('the settings answer may carry the theme the store chose but cannot render 
 
 test('the theme list answer keeps a preview image address or null', () => {
   const withImage = themeListResponseSchema.safeParse({
-    themes: [{ slug: 'stiletto', name: 'Stiletto', tier: 'free', previewImage: 'https://markazify.com/theme-previews/stiletto.svg', isDefaultForNewStores: true, supportsCardCheckout: true }],
+    themes: [{ slug: 'stiletto', name: 'Stiletto', tier: 'free', previewImage: 'https://ourplatform.pk/theme-previews/stiletto.svg', isDefaultForNewStores: true, supportsCardCheckout: true }],
   });
   assert.equal(withImage.success, true);
   const noImage = themeListResponseSchema.safeParse({

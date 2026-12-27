@@ -33,13 +33,13 @@ test('a seller with no subscription and no payment reads empty, not an error', a
 });
 
 test('the payment instructions come from the platform settings as plain text; markup in them stays text (the portal escapes it)', async () => {
-  setSettingsDoc({ ...settingsDoc, paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@markazify.test' });
+  setSettingsDoc({ ...settingsDoc, paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@ourplatform.test' });
   const res = await instructionsGET(sellerReq('GET', '/api/subscription/instructions', tokenA));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type')?.includes('application/json'), true, 'JSON, not an HTML page');
   const body = await json(res);
   assert.equal(paymentInstructionsSchema.safeParse(body).success, true);
-  assert.deepEqual(body, { paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@markazify.test', supportPhone: '+92 300 0000000' });
+  assert.deepEqual(body, { paymentInstructions: 'Send to <b>IBAN</b> PK00 & <script>alert(1)</script>', supportEmail: 'billing@ourplatform.test', supportPhone: '+92 300 0000000' });
 });
 
 test('instructions: null when the admin set none; 401 and 403 as everywhere', async () => {

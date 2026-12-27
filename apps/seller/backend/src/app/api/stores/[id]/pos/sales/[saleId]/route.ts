@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
  * GET /api/stores/:id/pos/sales/:saleId (Sprint 10, EP-34.US03.T02). Capability pos.receipts. One counter sale and its receipt (a reprint is the receipt the
  * sale stored: store name, header, footer and cashier as they were).
  *
- *   200 { sale, receipt, share: { text, whatsappUrl } }   401   403   404 POS_SALE_NOT_FOUND
+ * Sprint 17 (decision 18): refundable is what can still be refunded (null: nothing), refunds the receipt of each refund made.
+ *
+ *   200 { sale, receipt, share: { text, whatsappUrl }, refundable, refunds }   401   403   404 POS_SALE_NOT_FOUND
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string; saleId: string }> }): Promise<Response> {
   try {

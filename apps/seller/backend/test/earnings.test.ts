@@ -334,3 +334,13 @@ test('Sprint 6: an empty store has a zero split, not an error', async () => {
   assert.deepEqual(report.cod, { commissionEarned: 0, sales: 0, ordersCount: 0 });
   assert.deepEqual(report.gateway, { commissionEarned: 0, sales: 0, ordersCount: 0 });
 });
+
+// ---------------------------------------------------------------------------- Sprint 17 B2 (D-144, decision 26)
+
+test('a ledger row says whether its percent was fixed when the order was placed', async () => {
+  world.orders.find((row) => row._id === ORDER_1)!.commissionPercentAtOrder = 0;
+  ledger();
+  const { docs } = (await buildEarnings(STORE_A, query(), NOW)).entries;
+  assert.deepEqual(docs.filter((d) => d.orderId === ORDER_1).map((d) => d.rateFixedAtOrder), [true, true]);
+  assert.deepEqual(docs.filter((d) => d.orderId === ORDER_2).map((d) => d.rateFixedAtOrder), [false, false, false]);
+});

@@ -33,7 +33,7 @@ beforeEach(() => {
   realNow = payoutDeps.now;
   payoutDeps.now = () => NOW;
   process.env.MODERATION_API_SECRET = MOD_SECRET;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
 });
 
@@ -355,7 +355,7 @@ test('a payout queues the seller\'s email after the response, and a void queues 
   assert.ok(mail, 'payout_paid is queued');
   assert.equal(mail.to, 'zara@example.com');
   assert.equal(mail.dedupeKey, 'payout_paid:' + paid.id);
-  for (const part of ['Rs. 2,110', 'JazzCash', 'JC-778812', 'Zara Lawn', 'https://seller.markazify.com/s/' + STORE_A + '/earnings']) assert.ok(mail.bodyText.includes(part), part);
+  for (const part of ['Rs. 2,110', 'JazzCash', 'JC-778812', 'Zara Lawn', 'https://seller.ourplatform.pk/s/' + STORE_A + '/earnings']) assert.ok(mail.bodyText.includes(part), part);
   assert.equal(mail.bodyText.includes(ACCOUNT_NUMBER), false);
 
   await voidPayout({ payoutId: paid.id, reason: 'Sent to the wrong <b>account</b>' }, ADMIN);

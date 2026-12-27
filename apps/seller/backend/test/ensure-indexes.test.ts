@@ -511,6 +511,8 @@ test('Sprint 10 (S10-B3): the receipt counter {store, registerCode} unique, the 
   assert.ok(orderMissing.some((m) => m.name === 'store_voidShift' && !m.unique && m.partial));
   const returnMissing = (plan.planAll([{ model: 'Return', collection: 'returns', declared: ns.Return.schema.indexes() as Declared }], {}).models[0] as unknown as { missing: Missing }).missing;
   assert.ok(returnMissing.some((m) => m.name === 'store_posShift' && !m.unique && m.partial));
+  // Sprint 17 (decision 18): without these two a counter refund sent twice could be recorded twice.
+  for (const name of ['store_idempotencyKey_unique', 'store_order_posRefundSeq_unique']) assert.ok(returnMissing.some((m) => m.name === name && m.unique && m.partial), name);
 });
 
 test('Sprint 15 (phase 3): the site content sections are unique by key and the published versions unique by {key, version}; a fresh database misses both, and once they exist nothing is missing', () => {

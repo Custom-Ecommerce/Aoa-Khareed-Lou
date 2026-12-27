@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { authLimiter, clientAddress, consumeIp, NO_STORE, readAccountBody, sellerAccountDeps } from '@/lib/account-support';
 import { requireDatabase } from '@/lib/accounts';
-import { ACCOUNT_CODES, resetPasswordRequestSchema } from '@/lib/contracts';
+import { ACCOUNT_CODES, PASSWORD_WEAKNESS_TEXT, resetPasswordRequestSchema } from '@/lib/contracts';
 import { HttpError, handleRouteError } from '@/lib/http';
 import { RESET_IP_RULE, resetPassword } from '@/lib/services';
 
@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
  *   200 { ok: true }   the password is changed, every existing session of the account ends (tokenVersion + 1), and a
  *                      "password changed" email is queued
  *   400 TOKEN_INVALID  the link is unknown, used or expired (one code for all three)
- *   400 ACCOUNT_BODY_INVALID { field }   the password breaks the shared rule (contracts passwordSchema)
+ *   400 ACCOUNT_BODY_INVALID { field }   the password breaks the shared rule (contracts passwordSchema: length, common passwords) or is the
+ *                      account's own email address; the link still works afterwards
  *   429 RATE_LIMITED (Retry-After): 10 per hour per IP   503 database unavailable
  */
 export async function POST(request: Request): Promise<Response> {
@@ -23,6 +24,7 @@ export async function POST(request: Request): Promise<Response> {
     await consumeIp(authLimiter, RESET_IP_RULE, clientAddress(request.headers));
     await requireDatabase();
     const result = await resetPassword(sellerAccountDeps(), body.token, body.password);
+    if (!result.ok && result.code === 'PASSWORD_IS_EMAIL') throw new HttpError(400, PASSWORD_WEAKNESS_TEXT.email, ACCOUNT_CODES.BODY_INVALID, 'password');
     if (!result.ok) {
       throw new HttpError(400, 'This link is not valid any more. Ask for a new one.', ACCOUNT_CODES.TOKEN_INVALID);
     }

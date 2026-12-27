@@ -11,6 +11,8 @@ export interface AuthRateRule {
   name: string;
   limit: number;
   windowMs: number;
+  /** Moves the windows: they start this long BEFORE the multiples of windowMs. A day rule with five hours starts at midnight in Pakistan. Default 0. */
+  offsetMs?: number;
 }
 
 const MINUTE = 60_000;
@@ -56,7 +58,8 @@ export interface RateWindow {
 }
 
 export function rateWindow(rule: AuthRateRule, subject: string, now: number): RateWindow {
-  const windowStart = Math.floor(now / rule.windowMs) * rule.windowMs;
+  const offset = rule.offsetMs ?? 0;
+  const windowStart = Math.floor((now + offset) / rule.windowMs) * rule.windowMs - offset;
   const windowEnd = windowStart + rule.windowMs;
   const digest = createHash('sha256').update(subject.trim().toLowerCase()).digest('hex').slice(0, 32);
   return { key: 'auth:' + rule.name + ':' + digest + ':' + windowStart, windowEnd, retryAfterSeconds: (windowEnd - now) / 1000 };

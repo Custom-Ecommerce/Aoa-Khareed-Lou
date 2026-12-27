@@ -1,4 +1,4 @@
-import type { PosReceipt, PosReceiptLine, PosSaleView } from "@markaz/contracts/pos";
+import { POS_REFUND_METHOD_LABELS, type PosReceipt, type PosReceiptLine, type PosRefundNote, type PosRefundable, type PosSaleView } from "@markaz/contracts/pos";
 import { formatRs } from "./format";
 
 /**
@@ -22,6 +22,9 @@ export interface PosSaleRead {
   sale: PosSaleView;
   receipt: PosReceipt;
   share?: { text: string; whatsappUrl: string };
+  /** Sprint 17 (decision 18): what can still be refunded (null: nothing), and the receipt of each refund made. */
+  refundable?: PosRefundable | null;
+  refunds?: PosRefundNote[];
 }
 
 export const receiptProxyPath = (storeId: string, saleId: string): string =>
@@ -46,13 +49,24 @@ export function receiptRows(receipt: PosReceipt): ReceiptRow[] {
   const rows: ReceiptRow[] = [{ label: "Subtotal", amount: formatRs(receipt.subtotal) }];
   if (receipt.discount > 0) rows.push({ label: "Discount", amount: `-${formatRs(receipt.discount)}` });
   if (receipt.taxLabel && receipt.taxAmount > 0) {
-    const label = `${receipt.taxLabel} ${receipt.taxRatePercent}%${receipt.taxMode === "inclusive" ? " (included)" : ""}`;
-    rows.push({ label, amount: formatRs(receipt.taxAmount) });
+    rows.push({ label: taxRowLabel(receipt), amount: formatRs(receipt.taxAmount) });
   }
   rows.push({ label: "Total", amount: formatRs(receipt.total), strong: true });
   for (const payment of receipt.payments) rows.push({ label: payment.label, amount: formatRs(payment.amount) });
   if (receipt.change > 0) rows.push({ label: "Change", amount: formatRs(receipt.change) });
   if (receipt.refunded > 0) rows.push({ label: "Refunded", amount: `-${formatRs(receipt.refunded)}` });
+  return rows;
+}
+
+/** "GST 17%", with "(included)" when the prices contain it. */
+const taxRowLabel = (receipt: PosReceipt): string => `${receipt.taxLabel} ${receipt.taxRatePercent}%${receipt.taxMode === "inclusive" ? " (included)" : ""}`;
+
+/** The rows under the items of a refund receipt: items, the discount they had, their tax, and the money that went back. */
+export function refundNoteRows(receipt: PosReceipt, note: PosRefundNote): ReceiptRow[] {
+  const rows: ReceiptRow[] = [{ label: "Items", amount: formatRs(note.itemsTotal) }];
+  if (note.discount > 0) rows.push({ label: "Discount taken back", amount: `-${formatRs(note.discount)}` });
+  if (receipt.taxLabel && note.taxAmount > 0) rows.push({ label: taxRowLabel(receipt), amount: formatRs(note.taxAmount) });
+  rows.push({ label: `Refunded, ${POS_REFUND_METHOD_LABELS[note.method]}`, amount: formatRs(note.amount), strong: true });
   return rows;
 }
 

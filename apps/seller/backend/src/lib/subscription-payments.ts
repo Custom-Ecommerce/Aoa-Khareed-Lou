@@ -1,6 +1,7 @@
 import type { AuthRateRule } from '@markaz/auth';
 import type { OwnPayment, OwnSubscription, OwnSubscriptionResponse, PaymentInstructions } from '@markaz/contracts';
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
+import { proofResponse, removeProof, storeProof } from '@/lib/payment-proof';
 import { loadEffectivePlan, FREE_PLAN_KEY } from '@/lib/plan';
 import { readPlanSettings } from '@/lib/platform-settings';
 import { notifyPaymentClaimed } from '@/lib/subscription-emails';
@@ -51,6 +52,7 @@ export interface PaymentRow {
   method?: string | null;
   reference?: string | null;
   proofUrl?: string | null;
+  proofImage?: { publicId: string; format: string } | null;
   status: string;
   isOpen?: boolean | null;
   decidedBy?: string | null;
@@ -73,6 +75,7 @@ export function toOwnPayment(row: PaymentRow): OwnPayment {
     method: (row.method ?? null) as OwnPayment['method'],
     reference: row.reference ?? null,
     proofUrl: row.proofUrl ?? null,
+    hasProofImage: Boolean(row.proofImage),
     periodStart: iso(row.periodStart),
     periodEnd: iso(row.periodEnd),
     reason: row.reason ?? null,
@@ -203,21 +206,30 @@ export interface ClaimInput {
   method: string;
   reference: string;
   proofUrl?: string | null;
+  /** Sprint 17 (decision 15): the picture, already checked by readClaimRequest. */
+  proofFile?: Blob;
 }
 
-/** POST /api/subscription/payments/claim: requested -> claimed with the method, the reference and the optional proof link. Own payment only. */
+/**
+ * POST /api/subscription/payments/claim: requested -> claimed with the method, the reference and the proof (a link, a picture or both). Own payment
+ * only. The picture is stored after the payment was found open and before the one write; when that write loses, the picture is removed again.
+ */
 export async function claimPayment(sellerId: string, input: ClaimInput, now: Date = new Date()): Promise<OwnPayment> {
   const row = (await SubscriptionPayment.findOne({ _id: input.paymentId, seller: sellerId } as never).lean()) as unknown as PaymentRow | null;
   if (!row) throw new HttpError(404, 'Payment not found');
   if (row.status !== 'requested') {
     throw new HttpError(409, row.status === 'claimed' ? 'You already said you paid. It is waiting to be checked.' : 'This payment can no longer be changed.', 'PAYMENT_NOT_REQUESTED');
   }
+  const proofImage = input.proofFile ? await storeProof(input.proofFile) : null;
   const updated = (await SubscriptionPayment.findOneAndUpdate(
     { _id: row._id, seller: sellerId, status: 'requested', revision: revisionFilter(row.revision) } as never,
-    { $set: { status: 'claimed', method: input.method, reference: input.reference, proofUrl: input.proofUrl ?? null, claimedAt: now }, $inc: { revision: 1 } } as never,
+    { $set: { status: 'claimed', method: input.method, reference: input.reference, proofUrl: input.proofUrl ?? null, proofImage, claimedAt: now }, $inc: { revision: 1 } } as never,
     { new: true },
   ).lean()) as unknown as PaymentRow | null;
-  if (!updated) throw new HttpError(409, 'This payment was changed in the meantime. Reload and check.', 'PAYMENT_NOT_REQUESTED');
+  if (!updated) {
+    if (proofImage) await removeProof(proofImage);
+    throw new HttpError(409, 'This payment was changed in the meantime. Reload and check.', 'PAYMENT_NOT_REQUESTED');
+  }
 
   await auditBestEffort('subscription_payment.claim', String(updated._id), 'seller:' + sellerId, {
     seller: sellerId,
@@ -225,6 +237,7 @@ export async function claimPayment(sellerId: string, input: ClaimInput, now: Dat
     amountRs: updated.amountRs,
     method: updated.method ?? null,
     reference: updated.reference ?? null,
+    proofImage: proofImage !== null,
   });
   notifyPaymentClaimed({
     id: String(updated._id),
@@ -235,4 +248,10 @@ export async function claimPayment(sellerId: string, input: ClaimInput, now: Dat
     reference: updated.reference ?? null,
   });
   return toOwnPayment(updated);
+}
+
+/** GET /api/subscription/payments/:id/proof: the picture of the seller's OWN payment. Another seller's is the same 404 as an unknown one. */
+export async function readOwnProof(sellerId: string, paymentId: string): Promise<Response> {
+  const row = (await SubscriptionPayment.findOne({ _id: paymentId, seller: sellerId } as never).select('proofImage').lean()) as unknown as Pick<PaymentRow, 'proofImage'> | null;
+  return proofResponse(row?.proofImage);
 }

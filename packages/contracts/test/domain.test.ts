@@ -16,7 +16,7 @@ test('a domain verify request is empty: a client-supplied result is refused', ()
   assert.equal(domainVerifyRequestSchema.safeParse({ verified: true }).success, false);
 });
 
-const state = { domain: 'shop.example.com', customDomainStatus: 'verified', dnsRecords: [{ type: 'TXT', name: '_markazify-verify.shop.example.com', value: 'tok' }], failureReason: null, failureMessage: null, checkedAt: null, vercelConfigured: false, planAllowsCustomDomain: true };
+const state = { domain: 'shop.example.com', customDomainStatus: 'verified', dnsRecords: [{ type: 'TXT', name: '_akl-verify.shop.example.com', value: 'tok' }], failureReason: null, failureMessage: null, checkedAt: null, vercelConfigured: false, planAllowsCustomDomain: true };
 
 test('a state response reports only the model domain statuses and the known failure reasons', () => {
   assert.equal(domainStateResponseSchema.safeParse(state).success, true);

@@ -1,4 +1,5 @@
-const DATE_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+/** Pakistan time, whatever the computer is set to, so a date here is the day the filters and the overview count (Sprint 17, decision 20). */
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
 const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [

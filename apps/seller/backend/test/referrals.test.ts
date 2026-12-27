@@ -8,7 +8,7 @@ import { PlatformSettingsModel, Referral, Store, User, signSession } from '@/lib
 import { SELLER_AUDIENCE } from '@/lib/accounts';
 import { useMemoryAuthLimits } from '../src/lib/account-support';
 import { setMembershipLoader } from '../src/lib/data-plane';
-import { ensureReferralCode, generateReferralCode, isSelfReferral, mailboxOf, maskName } from '../src/lib/referrals';
+import { captureReferral, ensureReferralCode, generateReferralCode, isSelfReferral, mailboxOf, maskName } from '../src/lib/referrals';
 import { setSessionUserLoader } from '../src/lib/session-user';
 import { textConditionsHold } from './support/text-condition';
 
@@ -41,7 +41,7 @@ let referralsGET: (request: NextRequest) => Promise<Response>;
 before(async () => {
   process.env.SELLER_AUTH_SECRET = SECRET;
   process.env.SELLER_MONGODB_URI = 'mongodb://stub.invalid/seller';
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.test';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.test';
   signup = (await import('../src/app/api/signup/route')).POST;
   referralsGET = (await import('../src/app/api/referrals/route')).GET;
 });
@@ -265,7 +265,7 @@ test('the owner reads the code, the share link and masked rows; never the referr
   assert.doesNotMatch(text, /hamza\.secret|@example|Tariq|Hamza/);
   const body = referralOverviewSchema.parse(JSON.parse(text));
   assert.equal(body.code, CODE);
-  assert.equal(body.shareLink, 'https://seller.markazify.test/signup?ref=' + CODE);
+  assert.equal(body.shareLink, 'https://seller.ourplatform.test/signup?ref=' + CODE);
   assert.equal(body.enabled, true);
   assert.deepEqual(body.totals, { referred: 2, pending: 1, rewarded: 1, monthsEarned: 1 });
   assert.deepEqual(body.referrals.map((row) => row.name).sort(), ['H*** T.', 'Z***']);
@@ -293,4 +293,26 @@ test('with referrals off the page says so and keeps the code', async () => {
   settings = { referralRewardMonths: 0 };
   const body = referralOverviewSchema.parse(await (await read(REFERRER)).json());
   assert.deepEqual([body.enabled, body.rewardMonths, body.code], [false, 0, CODE]);
+});
+
+test('decision 20: the daily limit of new referrals starts again at midnight in Pakistan (19:00 UTC), not at 05:00', async () => {
+  settings = { referralMonthlyCap: 1 };
+  let n = 0;
+  const at = async (utc: string): Promise<number> => {
+    n += 1;
+    const account = { _id: NEW_ID(n), role: 'seller', email: 'day' + n + '@example.test', referredBy: null };
+    users.push(account);
+    const before = referrals.length;
+    await captureReferral({ id: account._id, email: account.email }, CODE, new Date(utc));
+    return referrals.length - before;
+  };
+  assert.equal(await at('2026-12-23T18:58:00.000Z'), 1);
+  assert.equal(await at('2026-12-23T18:59:59.000Z'), 0, 'the limit of the 23rd is used');
+  assert.equal(await at('2026-12-23T19:00:00.000Z'), 1, 'a new day in Pakistan');
+  assert.equal(await at('2026-12-23T23:59:00.000Z'), 0);
+  assert.equal(await at('2026-12-24T00:00:00.000Z'), 0, '05:00 in Pakistan is the same day');
+  assert.equal(await at('2026-12-31T18:59:59.000Z'), 1);
+  assert.equal(await at('2026-12-31T19:00:00.000Z'), 1, 'the new year');
+  assert.equal(await at('2028-02-28T19:00:00.000Z'), 1, 'the leap day');
+  assert.equal(await at('2028-02-29T18:59:59.000Z'), 0);
 });

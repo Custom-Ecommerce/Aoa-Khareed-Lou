@@ -2,7 +2,9 @@ import type { AdminPayment, AdminPaymentList, AdminPaymentListQuery, AdminPaymen
 import { HttpError, isDuplicateKeyError } from '@/lib/http';
 import { formatRupeeAmount } from '@markaz/contracts/rupees';
 import { auditBestEffort, iso, revisionFilter, revisionOf, type PaymentRow, type SubscriptionRow } from '@/lib/subscription-payments';
-import { addMonthsUtc, computePaymentPeriod } from '@/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
+import { proofResponse } from '@/lib/payment-proof';
+import { computePaymentPeriod } from '@/lib/subscription-period';
 import { FREE_PLAN_KEY } from '@/lib/plan';
 import { noteVoidedReferralPayment, rewardReferral } from '@/lib/referral-reward';
 import { claimCredits, NO_CREDITS, releaseCredits, type ClaimedCredits } from '@/lib/subscription-credits';
@@ -48,6 +50,7 @@ function toAdminPayment(row: PaymentRow, seller: SellerRow | undefined, planName
     method: (row.method ?? null) as AdminPayment['method'],
     reference: row.reference ?? null,
     proofUrl: row.proofUrl ?? null,
+    hasProofImage: Boolean(row.proofImage),
     periodStart: iso(row.periodStart),
     periodEnd: iso(row.periodEnd),
     reason: row.reason ?? null,
@@ -109,6 +112,12 @@ export async function listPayments(query: AdminPaymentListQuery): Promise<AdminP
     totalPages: Math.ceil(totalDocs / query.limit),
     pendingCount,
   };
+}
+
+/** GET /api/internal/subscription-payments/proof?paymentId: the picture the seller sent, whatever was decided since (Sprint 17, decision 15). */
+export async function readPaymentProof(paymentId: string): Promise<Response> {
+  assertCan('admin', 'read', 'subscriptionPayments', ['proofImage']);
+  return proofResponse((await loadPayment(paymentId)).proofImage);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -189,7 +198,7 @@ export async function confirmPayment(input: InternalConfirmPaymentRequest, admin
       console.error('[seller-backend] could not read the subscription credits', err instanceof Error ? err.name : 'unknown');
     }
   }
-  const periodEnd = credits.months > 0 ? addMonthsUtc(period.periodEnd, credits.months) : period.periodEnd;
+  const periodEnd = credits.months > 0 ? addPakistanMonths(period.periodEnd, credits.months) : period.periodEnd;
 
   const paid = {
     planKey: row.planKey,

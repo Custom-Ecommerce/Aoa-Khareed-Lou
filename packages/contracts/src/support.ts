@@ -18,6 +18,9 @@ export const SUPPORT_LIST_MAX = 50;
 
 export const CONTACT_STATUSES = ['new', 'read', 'replied', 'closed'] as const;
 export const CONTACT_SCOPES = ['platform', 'store'] as const;
+/** Sprint 17 (decision 24): the platform's inbox knows two states. A message that was never marked is open. */
+export const CONTACT_HANDLING_STATUSES = ['open', 'handled'] as const;
+export const CONTACT_NOTE_MAX = 1000;
 export const TICKET_STATUSES = ['open', 'answered', 'closed'] as const;
 
 export const CONTACT_INVALID = 'CONTACT_INVALID';
@@ -62,9 +65,10 @@ export const platformContactRequestSchema = z
   .object({ name, email, message, consent: z.literal(true, 'Please agree to be contacted.'), website: z.string().max(500).optional() })
   .strict();
 
+/** GET the platform's inbox (admin console): open, handled, or every message. */
 export const contactListQuerySchema = z
   .object({
-    status: z.enum(CONTACT_STATUSES).optional(),
+    status: z.enum(CONTACT_HANDLING_STATUSES).optional(),
     page: z.coerce.number().int().min(1).max(10000).optional(),
     limit: z.coerce.number().int().min(1).max(SUPPORT_LIST_MAX).optional(),
   })
@@ -74,6 +78,14 @@ const revision = z.number('Reload the message: its version is missing.').int('Re
 
 /** PATCH a message: mark read, or close. (replied is only ever set by a reply.) */
 export const contactStatusUpdateSchema = z.object({ revision, status: z.enum(['read', 'closed'], 'Choose read or closed.') }).strict();
+/** An admin marks a platform message handled or opens it again. No note keeps the one that is there; an empty note clears it. */
+export const contactHandlingUpdateSchema = z
+  .object({
+    revision,
+    status: z.enum(CONTACT_HANDLING_STATUSES, 'Choose open or handled.'),
+    note: z.string().trim().max(CONTACT_NOTE_MAX, 'The note can be at most 1000 characters.').optional(),
+  })
+  .strict();
 export const contactReplySchema = z.object({ revision, text: z.string('Write a reply.').trim().min(1, 'Write a reply.').max(TICKET_TEXT_MAX, 'The reply can be at most 3000 characters.') }).strict();
 
 // ------------------------------------------------------------------------------------------------------------------------------ tickets
@@ -101,6 +113,7 @@ export const ticketListQuerySchema = z
 export const internalSupportIdSchema = z.object({ id: objectIdSchema }).strict();
 export const internalTicketReplySchema = z.object({ id: objectIdSchema, revision: ticketRevision, text: ticketText }).strict();
 export const internalTicketStatusSchema = z.object({ id: objectIdSchema, revision: ticketRevision, status: z.enum(TICKET_STATUSES) }).strict();
+export const internalContactStatusSchema = contactHandlingUpdateSchema.extend({ id: objectIdSchema }).strict();
 export const internalSupportListSchema = z
   .object({ status: z.string().max(20).optional(), page: z.number().int().min(1).max(10000).optional(), limit: z.number().int().min(1).max(SUPPORT_LIST_MAX).optional() })
   .strict();

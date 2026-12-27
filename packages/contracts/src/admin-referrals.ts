@@ -13,7 +13,7 @@ export const ADMIN_REFERRAL_PAGE_MAX = 50;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'use a date like 2026-11-20');
 
-/** POST /api/internal/referrals: the filters of the list. from and to are UTC days of the sign-up, both included. */
+/** POST /api/internal/referrals: the filters of the list. from and to are Pakistan days of the sign-up, both included. */
 export const adminReferralListQuerySchema = z.strictObject({
   status: z.enum(REFERRAL_STATUSES).optional(),
   /** Part of the referrer's name or email. */
@@ -25,7 +25,7 @@ export const adminReferralListQuerySchema = z.strictObject({
 });
 export type AdminReferralListQuery = z.output<typeof adminReferralListQuerySchema>;
 
-/** POST /api/internal/referrals/export: from and to are UTC days of the reward. */
+/** POST /api/internal/referrals/export: from and to are Pakistan days of the reward. */
 export const adminReferralExportQuerySchema = z.strictObject({ from: day.optional(), to: day.optional() });
 export type AdminReferralExportQuery = z.output<typeof adminReferralExportQuerySchema>;
 

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import mongoose, { Types } from 'mongoose';
-import type { PosReceipt, PosRefundRequest, PosSaleRequest, PosSaleView, SellerReturn } from '@markaz/contracts';
+import type { PosReceipt, PosRefundNote, PosRefundRequest, PosRefundable, PosSaleRequest, PosSaleView, SellerReturn } from '@markaz/contracts';
 import {
   ORDER_CHANNEL_PAYMENT_LABELS,
   POS_CHANNEL_FILTER,
@@ -16,7 +16,9 @@ import {
   registerCodeOf,
   resolvePosSettings,
   returnLineKey,
+  returnTaxShare,
   posReceiptText,
+  posRefundAmount,
   posWhatsappUrl,
   toWholeRupees,
 } from '@/lib/contracts';
@@ -25,7 +27,7 @@ import { isText } from '@/lib/is-text';
 import { restoreOrderStock, type RestoreLine } from '@/lib/order-stock';
 import { approveWithManagerPin } from '@/lib/pos-pin';
 import { RETURN_RESTOCK_REASON, markOrderReturnedIfAllBack } from '@/lib/return-actions';
-import { completionOf, generateReturnNumber, refundCapOf, refundCapWithTax, toSellerReturn } from '@/lib/returns';
+import { completionOf, generateReturnNumber, refundCapOf, toSellerReturn } from '@/lib/returns';
 import { revalidateStoreProduct } from '@/lib/revalidate';
 import { Order, PosReceiptCounter, PosShift, Product, Return, Store, User, writeAuditLog } from '@/lib/services';
 import { readTax } from '@/lib/store-settings';
@@ -46,7 +48,9 @@ import { canSupply, type CheckoutVariant } from '@/lib/storefront/variant';
  *            winner puts the stock back. Cash paid back comes out of the requester's open shift (voidShift).
  *   refund   with a manager PIN, through the return flow: a Return is written already received and refunded, its cap is the return flow's own
  *            (proportional discount and tax share; the return that completes the order takes the remainder, so partial refunds add up to the total).
- *            One refund at a time per sale (posRefundRevision compare-and-set). A cash refund names the requester's open shift (Return.posShift).
+ *            One Idempotency-Key per refund (Sprint 17, decision 18: the return's unique {store, idempotencyKey}: a double click, a retry or a lost answer gives
+ *            the SAME refund). One refund at a time per sale (posRefundRevision compare-and-set, and the return's unique {store, order, posRefundSeq}: a refund
+ *            worked out before another one was saved is refused). A cash refund names the requester's open shift (Return.posShift).
  */
 
 type Row = Record<string, any>;
@@ -61,6 +65,8 @@ const whole = (value: unknown): number => (typeof value === 'number' && Number.i
 const iso = (value: unknown): string | null => (value instanceof Date ? value.toISOString() : typeof value === 'string' && value !== '' ? value : null);
 const ORDER_ID_ATTEMPTS = 5;
 const RETURN_NUMBER_ATTEMPTS = 5;
+/** formatReceiptNumber: POS-<register code>-<six digits or more>. */
+const RECEIPT_NUMBER = /^POS-[A-Z0-9]{1,8}-\d{6,12}$/;
 export const POS_SALE_MOVEMENT = 'pos_sale';
 export const POS_VOID_MOVEMENT = 'pos_void';
 
@@ -178,6 +184,81 @@ async function refundedOf(storeId: string, orderId: unknown): Promise<number> {
   return rows.reduce((sum, row) => sum + whole(row.refundAmount), 0);
 }
 
+/** The returns of a sale that are not rejected, oldest first. */
+async function returnsOf(storeId: string, orderId: unknown): Promise<Row[]> {
+  const rows = (await Return.find({ store: storeId, order: orderId }).lean()) as unknown as Row[];
+  return rows.filter((row) => row.status !== 'rejected');
+}
+
+const orderTaxMode = (order: Row): 'exclusive' | 'inclusive' | null => (order.taxMode === 'exclusive' || order.taxMode === 'inclusive' ? order.taxMode : null);
+
+/** What is left to refund on a sale, and what the next amount is worked out from (posRefundAmount in the contracts). */
+function refundableOf(order: Row, returns: readonly Row[]): PosRefundable {
+  const back = new Map<string, number>();
+  for (const row of returns) {
+    for (const entry of Array.isArray(row.received) ? (row.received as Row[]) : []) {
+      const key = returnLineKey({ productId: String(entry.productId), variantId: String(entry.variantId) });
+      back.set(key, (back.get(key) ?? 0) + whole(entry.quantity));
+    }
+  }
+  return {
+    lines: (Array.isArray(order.items) ? (order.items as Row[]) : []).map((item) => {
+      const line = { productId: String(item.productId), variantId: String(item.variantId) };
+      return {
+        ...line,
+        title: String(item.productTitle ?? ''),
+        variantTitle: typeof item.variantTitle === 'string' ? item.variantTitle : null,
+        unitPrice: whole(item.unitPrice),
+        sold: whole(item.quantity),
+        left: Math.max(0, whole(item.quantity) - (back.get(returnLineKey(line)) ?? 0)),
+      };
+    }),
+    subtotal: whole(order.subtotal),
+    discount: whole(order.discountAmount),
+    taxAmount: whole(order.taxAmount),
+    taxMode: orderTaxMode(order),
+    total: whole(order.total),
+    refunded: returns.reduce((sum, row) => sum + whole(row.refundAmount), 0),
+    earlierBase: returns.filter((row) => row.status === 'received' || row.status === 'refunded').reduce((sum, row) => sum + (refundCapOf(row, order) ?? 0), 0),
+  };
+}
+
+/** The refund receipts of a sale, oldest first. The discount is what makes items - discount + added tax the amount that was given back. */
+function refundNotesOf(order: Row, returns: readonly Row[]): PosRefundNote[] {
+  const refunds = returns.filter((row) => row.status === 'refunded');
+  const at = (row: Row): number => new Date(iso(row.receivedAt) ?? iso(row.createdAt) ?? 0).getTime();
+  const orderBase = Math.max(0, whole(order.subtotal) - whole(order.discountAmount));
+  return [...refunds].sort((a, b) => whole(a.posRefundSeq) - whole(b.posRefundSeq) || at(a) - at(b)).map((row) => {
+    const completion = completionOf(row, refunds, order);
+    const base = refundCapOf(row, order, completion.completes ? completion.earlierBase : null) ?? 0;
+    // The share of an inclusive tax is worked out the same way; it is only shown, the prices contain it.
+    const taxAmount = returnTaxShare({ taxAmount: whole(order.taxAmount), taxMode: 'exclusive', orderBase, previousBase: completion.earlierBase, returnedBase: base });
+    const lines = (Array.isArray(row.items) ? (row.items as Row[]) : []).map((item) => ({
+      title: String(item.productTitle ?? ''),
+      variantTitle: typeof item.variantTitle === 'string' ? item.variantTitle : null,
+      sku: null,
+      qty: whole(item.quantity),
+      unitPrice: whole(item.unitPrice),
+      lineTotal: whole(item.unitPrice) * whole(item.quantity),
+    }));
+    const itemsTotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+    const amount = whole(row.refundAmount);
+    const paidBack = (Array.isArray(row.refunds) ? (row.refunds as Row[]) : [])[0];
+    return {
+      id: String(row._id),
+      number: String(row.returnNumber ?? ''),
+      issuedAt: new Date(at(row)).toISOString(),
+      lines,
+      itemsTotal,
+      discount: Math.max(0, itemsTotal + (orderTaxMode(order) === 'exclusive' ? taxAmount : 0) - amount),
+      taxAmount,
+      amount,
+      method: (paidBack?.method ?? 'cash') as PosRefundNote['method'],
+      reason: (row.reasonCode ?? row.reason ?? 'other') as PosRefundNote['reason'],
+    };
+  });
+}
+
 async function readSale(storeId: string, saleId: string): Promise<Row | null> {
   if (!mongoose.isValidObjectId(saleId)) return null;
   return (await Order.findOne({ _id: saleId, store: storeId, channel: 'pos' }).lean()) as unknown as Row | null;
@@ -186,19 +267,32 @@ async function readSale(storeId: string, saleId: string): Promise<Row | null> {
 export async function getSale(
   storeId: string,
   saleId: string,
-): Promise<{ sale: PosSaleView; receipt: PosReceipt; share: { text: string; whatsappUrl: string } }> {
+): Promise<{ sale: PosSaleView; receipt: PosReceipt; share: { text: string; whatsappUrl: string }; refundable: PosRefundable | null; refunds: PosRefundNote[] }> {
   const order = await readSale(storeId, saleId);
   if (!order) throw saleNotFound();
-  const refunded = await refundedOf(storeId, order._id);
+  const returns = await returnsOf(storeId, order._id);
+  const refundable = refundableOf(order, returns);
+  const refunded = refundable.refunded;
   const receipt = toPosReceipt(order, refunded);
   // The WhatsApp share (S10-B3 T02): the receipt as text and a wa.me link, built here so the portal and a later app share one wording.
-  return { sale: toPosSaleView(order, refunded), receipt, share: { text: posReceiptText(receipt), whatsappUrl: posWhatsappUrl(receipt) } };
+  return {
+    sale: toPosSaleView(order, refunded),
+    receipt,
+    share: { text: posReceiptText(receipt), whatsappUrl: posWhatsappUrl(receipt) },
+    refundable: order.status === 'delivered' && refundable.lines.some((line) => line.left > 0) ? refundable : null,
+    refunds: refundNotesOf(order, returns),
+  };
 }
 
 /** The counter sales a person may see: their own, or (seesAll) the store's. Newest first, at most 50; optionally one shift. */
-export async function listSales(storeId: string, actor: PosActor, seesAll: boolean, shiftId: string | null): Promise<{ sales: PosSaleView[] }> {
+export async function listSales(storeId: string, actor: PosActor, seesAll: boolean, shiftId: string | null, receipt: string | null = null): Promise<{ sales: PosSaleView[] }> {
   const filter: Row = { store: storeId, channel: 'pos' };
-  if (!seesAll) filter.posCashier = actor.userObjectId;
+  if (receipt !== null) {
+    // Sprint 17 (decision 18): the customer is back with the paper. The exact number finds the sale, also one another cashier made (as opening a receipt does).
+    const receiptNumber = receipt.trim().toUpperCase();
+    if (!RECEIPT_NUMBER.test(receiptNumber)) return { sales: [] };
+    Object.assign(filter, { receiptNumber, ...isText('receiptNumber') });
+  } else if (!seesAll) filter.posCashier = actor.userObjectId;
   if (shiftId !== null) {
     if (!mongoose.isValidObjectId(shiftId)) return { sales: [] };
     filter.posShift = shiftId;
@@ -271,7 +365,7 @@ export function saleFingerprint(body: PosSaleRequest): string {
   return createHash('sha256').update(JSON.stringify(sale)).digest('hex');
 }
 
-/** How long a refused retry waits for the first request with its key to save the sale (it holds the stock already, the order comes a moment later). */
+/** How long a refused retry waits for the first request with its key to save the sale or the refund (it holds the stock or the sale already, the row comes a moment later). */
 const SAME_KEY_WAITS_MS = [0, 100, 300];
 
 /** The sale another request with this key saved meanwhile, when this one was refused for stock: the stock it missed may be the stock of that very sale. */
@@ -532,33 +626,74 @@ export interface PosRefundResult {
   receipt: PosReceipt;
 }
 
-/** A counter refund through the return flow (manager PIN). The amount is the return flow's cap: the server's, never the client's. */
-export async function refundSale(storeId: string, actor: PosActor, saleId: string, body: PosRefundRequest, now: Date = new Date()): Promise<PosRefundResult> {
+/** The fingerprint of a refund request: the sale and the body without the approval (it authorises the refund, it is not part of it), as saleFingerprint. */
+export function refundFingerprint(saleId: string, body: PosRefundRequest): string {
+  const { approval: _approval, ...refund } = body;
+  void _approval;
+  return createHash('sha256').update(saleId.toLowerCase() + '\n' + JSON.stringify(refund)).digest('hex');
+}
+
+const refundByKey = async (storeId: string, idempotencyKey: string): Promise<Row | null> =>
+  (await Return.findOne({ store: storeId, idempotencyKey, ...isText('idempotencyKey') }).lean()) as unknown as Row | null;
+
+/** What a refund answers, now or again: read from what was saved. */
+async function refundAnswer(storeId: string, order: Row, saved: Row): Promise<PosRefundResult> {
+  const latest = (await readSale(storeId, String(order._id))) ?? order;
+  const refunded = await refundedOf(storeId, order._id);
+  const amount = whole(saved.refundAmount);
+  return { refund: toSellerReturn(saved, { refundCap: amount, paymentMethod: typeof order.paymentMethod === 'string' ? order.paymentMethod : null }), amount, sale: toPosSaleView(latest, refunded), receipt: toPosReceipt(latest, refunded) };
+}
+
+async function replayRefund(storeId: string, actor: PosActor, order: Row, saved: Row, fingerprint: string): Promise<PosRefundResult> {
+  if (saved.requestFingerprint !== fingerprint) {
+    throw new HttpError(409, 'This Idempotency-Key was already used for another refund. Start the refund again.', POS_SALE_ERROR_CODES.IDEMPOTENCY_CONFLICT);
+  }
+  // The first request may have stopped right after it saved the refund. This moves the sale to returned once, whoever does it.
+  await markOrderReturnedIfAllBack(storeId, order, { userObjectId: actor.userObjectId, auditActor: actorOf(actor) });
+  return refundAnswer(storeId, order, saved);
+}
+
+/**
+ * A counter refund (manager PIN), once per Idempotency-Key. The same key and body again answers the refund already recorded: no PIN is needed for that, and
+ * nothing is given back, restocked or taken from a drawer twice. A request that lost against its own twin (a double click) waits a moment for the twin's row.
+ */
+export async function refundSale(storeId: string, actor: PosActor, saleId: string, body: PosRefundRequest, idempotencyKey: string, now: Date = new Date()): Promise<PosRefundResult & { replayed: boolean }> {
   const order = await readSale(storeId, saleId);
   if (!order) throw saleNotFound();
+  const fingerprint = refundFingerprint(saleId, body);
+  const existing = await refundByKey(storeId, idempotencyKey);
+  if (existing) return { ...(await replayRefund(storeId, actor, order, existing, fingerprint)), replayed: true };
+  try {
+    return { ...(await recordSaleRefund(storeId, actor, order, body, { idempotencyKey, requestFingerprint: fingerprint }, now)), replayed: false };
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err;
+    for (const wait of err.errorCode === POS_SALE_ERROR_CODES.SALE_CHANGED ? SAME_KEY_WAITS_MS : [0]) {
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      const twin = await refundByKey(storeId, idempotencyKey);
+      if (twin) return { ...(await replayRefund(storeId, actor, order, twin, fingerprint)), replayed: true };
+    }
+    throw err;
+  }
+}
+
+/** Records one refund through the return flow. The amount is the server's (posRefundAmount), never the client's. */
+async function recordSaleRefund(storeId: string, actor: PosActor, order: Row, body: PosRefundRequest, key: { idempotencyKey: string; requestFingerprint: string }, now: Date): Promise<PosRefundResult> {
   if (order.status !== 'delivered') {
     throw new HttpError(409, order.status === 'returned' ? 'Everything on this sale was already refunded.' : 'This sale was voided.', POS_SALE_ERROR_CODES.REFUND_INVALID);
   }
 
-  const siblings = (await Return.find({ store: storeId, order: order._id }).lean()) as unknown as Row[];
+  const siblings = await returnsOf(storeId, order._id);
+  const refundable = refundableOf(order, siblings);
   const sold = new Map<string, Row>();
   for (const item of Array.isArray(order.items) ? (order.items as Row[]) : []) sold.set(returnLineKey({ productId: String(item.productId), variantId: String(item.variantId) }), item);
-  const back = new Map<string, number>();
-  for (const sibling of siblings) {
-    if (sibling.status === 'rejected') continue;
-    for (const entry of Array.isArray(sibling.received) ? (sibling.received as Row[]) : []) {
-      const key = returnLineKey({ productId: String(entry.productId), variantId: String(entry.variantId) });
-      back.set(key, (back.get(key) ?? 0) + whole(entry.quantity));
-    }
-  }
+  const leftOf = new Map(refundable.lines.map((line) => [returnLineKey(line), line.left]));
   const seen = new Set<string>();
   for (const [index, item] of body.items.entries()) {
     const key = returnLineKey({ productId: item.productId.toLowerCase(), variantId: item.variantId.toLowerCase() });
     if (seen.has(key)) throw new HttpError(400, 'Each item can be listed once.', 'ACCOUNT_BODY_INVALID', 'items.' + index + '.productId');
     seen.add(key);
-    const line = sold.get(key);
-    if (!line) throw new HttpError(400, 'This item is not on the sale.', 'ACCOUNT_BODY_INVALID', 'items.' + index + '.productId');
-    const left = whole(line.quantity) - (back.get(key) ?? 0);
+    if (!sold.has(key)) throw new HttpError(400, 'This item is not on the sale.', 'ACCOUNT_BODY_INVALID', 'items.' + index + '.productId');
+    const left = leftOf.get(key) ?? 0;
     if (item.quantity > left) {
       throw new HttpError(422, left === 0 ? 'This item was already refunded.' : 'At most ' + left + ' of this item can still be refunded.', POS_SALE_ERROR_CODES.REFUND_INVALID, 'items.' + index + '.quantity');
     }
@@ -591,12 +726,9 @@ export async function refundSale(storeId: string, actor: PosActor, saleId: strin
     return { productId: String(line.productId), variantId: String(line.variantId), productTitle: String(line.productTitle ?? ''), variantTitle: String(line.variantTitle ?? 'Default'), quantity: item.quantity, unitPrice: whole(line.unitPrice) };
   });
   const received = body.items.map((item, i) => ({ productId: items[i]!.productId, variantId: items[i]!.variantId, quantity: item.quantity, restock: item.restock }));
-  const draft: Row = { _id: returnId, status: 'received', items, received, receivedAt: now };
-  // The return flow's own cap: the paid value of what came back (discount share), plus its share of the tax; the one that completes the order takes the rest.
-  const counted = siblings.filter((s) => s.status === 'received' || s.status === 'refunded');
-  const completion = completionOf(draft, counted, order);
-  const base = refundCapOf(draft, order, completion.completes ? completion.earlierBase : null) ?? 0;
-  const amount = refundCapWithTax(order, base, completion.earlierBase) ?? 0;
+  const amount = posRefundAmount(refundable, body.items);
+  // The place after every refund this one was worked out from. When another refund was saved since, the place is taken and nothing is recorded.
+  const posRefundSeq = Math.max(siblings.length, ...siblings.map((row) => whole(row.posRefundSeq))) + 1;
 
   const doc: Row = {
     _id: returnId,
@@ -615,6 +747,8 @@ export async function refundSale(storeId: string, actor: PosActor, saleId: strin
     receivedAt: now,
     resolvedAt: now,
     ...(shift && amount > 0 ? { posShift: shift._id } : {}),
+    ...key,
+    posRefundSeq,
   };
   let created: Row | null = null;
   for (let attempt = 1; created === null; attempt += 1) {
@@ -622,8 +756,10 @@ export async function refundSale(storeId: string, actor: PosActor, saleId: strin
       const saved = (await Return.create({ ...doc, returnNumber: generateReturnNumber() })) as unknown as Row;
       created = typeof saved.toObject === 'function' ? saved.toObject() : saved;
     } catch (err) {
-      if (isDuplicateKeyError(err) && attempt < RETURN_NUMBER_ATTEMPTS) continue;
-      throw err;
+      if (!isDuplicateKeyError(err)) throw err;
+      const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
+      if ('idempotencyKey' in pattern || 'posRefundSeq' in pattern) throw saleChanged();
+      if (attempt >= RETURN_NUMBER_ATTEMPTS) throw err;
     }
   }
   const saved = created as Row;
@@ -657,7 +793,5 @@ export async function refundSale(storeId: string, actor: PosActor, saleId: strin
     ...(saved.posShift ? { shiftId: String(saved.posShift) } : {}),
     restocked: stockRestore.restored.length,
   });
-  const latest = ((await Order.findOne({ _id: order._id, store: storeId }).lean()) as unknown as Row | null) ?? order;
-  const refunded = await refundedOf(storeId, order._id);
-  return { refund: toSellerReturn(saved, { refundCap: amount, paymentMethod: typeof order.paymentMethod === 'string' ? order.paymentMethod : null }), amount, sale: toPosSaleView(latest, refunded), receipt: toPosReceipt(latest, refunded) };
+  return refundAnswer(storeId, order, saved);
 }

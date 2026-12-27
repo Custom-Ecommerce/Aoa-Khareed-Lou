@@ -13,7 +13,8 @@
     "./best-for-row": "./src/best-for-row.tsx",
     "./platform-banner": "./src/platform-banner.tsx",
     "./platform-banner-rules": "./src/platform-banner-rules.ts",
-    "./platform-banner-cache": "./src/platform-banner-cache.ts"
+    "./platform-banner-cache": "./src/platform-banner-cache.ts",
+    "./test/return-form-theme": "./test/support/return-form-theme.ts"
   },
   "scripts": {
     "test": "node test/run-checks.mjs",

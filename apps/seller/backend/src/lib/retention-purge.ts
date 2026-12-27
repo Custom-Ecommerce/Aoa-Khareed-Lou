@@ -38,6 +38,8 @@ const specs = (): Spec[] => [
 /** Sprint 7 (S7-B4): only CLOSED rows, counted from their last change: 365 days for contact messages, 730 for tickets. An open or answered one is never selected. */
 const supportSpecs = (): Spec[] => [
   { key: 'contact_messages', days: RETENTION_DAYS.contactMessages, model: ContactMessage as never, filter: (c) => ({ status: 'closed', updatedAt: { $lt: c } }) },
+  // Sprint 17 (decision 24): handled platform messages, 90 days after they were handled. A re-opened one has no handledAt and is not handled, so it stays.
+  { key: 'handled_contact_messages', days: RETENTION_DAYS.handledContactMessages, model: ContactMessage as never, filter: (c) => ({ scope: 'platform', status: 'handled', handledAt: { $lt: c } }) },
   { key: 'closed_tickets', days: RETENTION_DAYS.closedTickets, model: SupportTicket as never, filter: (c) => ({ status: 'closed', updatedAt: { $lt: c } }) },
   // Sprint 9 (EP-31.US01.T09): only revoked rows ($type date matches the partial index and never a live row, whose revokedAt is null).
   { key: 'mobile_devices', days: RETENTION_DAYS.revokedMobileDevices, model: MobileDevice as never, filter: (c) => ({ revokedAt: { $type: 'date', $lt: c } }) },

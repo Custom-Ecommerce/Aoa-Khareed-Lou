@@ -1,16 +1,16 @@
 # Route map
 
-Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`) and compared with them again on 2026-12-26 (Sprint 16).
+Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`) and compared with them again on 2026-12-26 (Sprint 16) and 2026-12-27 (Sprint 17).
 Route groups such as `(dashboard)` do not appear in a URL and are left out; `[id]` is a path parameter, `[[...path]]` an optional catch-all.
 Who may call each route: [CAPABILITY_MAP.md](CAPABILITY_MAP.md). The architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | App | Folder | Port | Pages | API routes |
 | --- | --- | --- | ---: | ---: |
 | Storefront | `apps/storefront/app` | 3000 | 35 | 20 |
-| Seller portal | `apps/seller/frontend/app` | 3002 | 51 | 120 |
-| Seller backend | `apps/seller/backend/src/app` | 4001 | 0 | 223 |
-| Admin backend | `apps/admin/backend/src/app` | 4010 | 1 | 84 |
-| Admin console | `apps/admin/frontend/app` | 4020 | 27 | 62 |
+| Seller portal | `apps/seller/frontend/app` | 3002 | 51 | 121 |
+| Seller backend | `apps/seller/backend/src/app` | 4001 | 0 | 226 |
+| Admin backend | `apps/admin/backend/src/app` | 4010 | 1 | 86 |
+| Admin console | `apps/admin/frontend/app` | 4020 | 27 | 64 |
 
 How to read it:
 
@@ -147,7 +147,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/unsubscribe` |
 | `/verify-email` |
 
-### API routes (120)
+### API routes (121)
 
 | Path | Methods |
 | --- | --- |
@@ -215,6 +215,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/dashboard/subscription/downgrade` | POST |
 | `/api/dashboard/subscription/instructions` | GET |
 | `/api/dashboard/subscription/payments` | POST |
+| `/api/dashboard/subscription/payments/[id]/proof` | GET |
 | `/api/dashboard/subscription/payments/claim` | POST |
 | `/api/dashboard/tickets` | GET, POST |
 | `/api/dashboard/tickets/[id]` | GET |
@@ -274,7 +275,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 
 ## Seller backend (`apps/seller/backend/src/app`, port 4001)
 
-### API routes (223)
+### API routes (226)
 
 | Path | Methods |
 | --- | --- |
@@ -326,11 +327,13 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/internal/retention/run` | POST |
 | `/api/internal/subscription-payments` | GET |
 | `/api/internal/subscription-payments/confirm` | POST |
+| `/api/internal/subscription-payments/proof` | GET |
 | `/api/internal/subscription-payments/reject` | POST |
 | `/api/internal/subscription-payments/void` | POST |
 | `/api/internal/subscriptions/expire` | GET, POST |
 | `/api/internal/support/contact/detail` | POST |
 | `/api/internal/support/contact/list` | POST |
+| `/api/internal/support/contact/status` | POST |
 | `/api/internal/support/tickets/detail` | POST |
 | `/api/internal/support/tickets/list` | POST |
 | `/api/internal/support/tickets/reply` | POST |
@@ -479,6 +482,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/subscription/downgrade` | POST |
 | `/api/subscription/instructions` | GET |
 | `/api/subscription/payments` | POST |
+| `/api/subscription/payments/[id]/proof` | GET |
 | `/api/subscription/payments/claim` | POST |
 | `/api/team/accept` | POST |
 | `/api/team/invite` | GET |
@@ -510,7 +514,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | --- |
 | `/` |
 
-### API routes (84)
+### API routes (86)
 
 | Path | Methods |
 | --- | --- |
@@ -524,6 +528,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/admin/commission/stores/[id]` | GET, PUT, DELETE |
 | `/api/admin/contact-messages` | GET |
 | `/api/admin/contact-messages/[id]` | GET |
+| `/api/admin/contact-messages/[id]/status` | POST |
 | `/api/admin/invite/accept` | POST |
 | `/api/admin/me` | GET |
 | `/api/admin/mobile/v1/auth/login` | POST |
@@ -573,6 +578,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/admin/stores/[id]/status` | POST |
 | `/api/admin/subscription-payments` | GET |
 | `/api/admin/subscription-payments/[id]/confirm` | POST |
+| `/api/admin/subscription-payments/[id]/proof` | GET |
 | `/api/admin/subscription-payments/[id]/reject` | POST |
 | `/api/admin/subscription-payments/[id]/void` | POST |
 | `/api/admin/subscription-plans` | GET, POST |
@@ -633,7 +639,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/sync` |
 | `/users` |
 
-### API routes (62)
+### API routes (64)
 
 | Path | Methods |
 | --- | --- |
@@ -647,6 +653,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/commission/stores/[id]` | GET, PUT, DELETE |
 | `/api/contact-messages` | GET |
 | `/api/contact-messages/[id]` | GET |
+| `/api/contact-messages/[id]/status` | POST |
 | `/api/invite/accept` | POST |
 | `/api/me` | GET |
 | `/api/notifications/failed` | GET |
@@ -689,6 +696,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/api/stores/[id]/status` | POST |
 | `/api/subscription-payments` | GET |
 | `/api/subscription-payments/[id]/[action]` | POST |
+| `/api/subscription-payments/[id]/proof` | GET |
 | `/api/subscription-plans` | GET, POST |
 | `/api/subscription-plans/[id]` | PATCH |
 | `/api/subscription-plans/[id]/archive` | POST |

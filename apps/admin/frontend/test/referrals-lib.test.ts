@@ -61,3 +61,13 @@ test("the proxy forwards only the known filters", () => {
   assert.match(read("app/api/referrals/route.ts"), /\["status", "q", "from", "to", "page", "limit"\]/);
   assert.match(read("app/api/referrals/export/route.ts"), /const ALLOWED = \["from", "to"\] as const;/);
 });
+
+test("decision 20: the dates are Pakistan days: 1 am on the 1st is the 1st, also at the year end and on a leap day", () => {
+  const on = (createdAt: string) => datesText({ createdAt, rewardedAt: null });
+  assert.equal(on("2026-11-30T18:59:59.000Z"), "Signed up 30 Nov 2026");
+  assert.equal(on("2026-11-30T19:00:00.000Z"), "Signed up 1 Dec 2026");
+  assert.equal(on("2026-11-30T20:00:00.000Z"), "Signed up 1 Dec 2026");
+  assert.equal(on("2026-11-30T23:59:59.000Z"), "Signed up 1 Dec 2026");
+  assert.equal(on("2026-12-31T19:00:00.000Z"), "Signed up 1 Jan 2027");
+  assert.equal(on("2028-02-28T19:00:00.000Z"), "Signed up 29 Feb 2028");
+});

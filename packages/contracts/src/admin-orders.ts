@@ -71,6 +71,8 @@ export const adminOrderDetailSchema = adminOrderRowSchema.extend({
   statusHistory: z.array(z.object({ from: z.enum(ADMIN_ORDER_STATUSES), to: z.enum(ADMIN_ORDER_STATUSES), at: isoDate }).strict()),
   paymentStatus: z.enum(['unpaid', 'collected', 'paid']),
   confirmationStatus: z.enum(['not_required', 'unconfirmed', 'confirmed', 'unreachable']),
+  // Sprint 17 (decision 26): the commission percent fixed when the order was placed. Absent for an older order, a counter sale and a level without commission.read.
+  commission: z.object({ percent: z.number().min(0).max(100), source: z.enum(['store', 'platform']) }).strict().optional(),
 });
 export type AdminOrderDetail = z.output<typeof adminOrderDetailSchema>;
 export const adminOrderDetailResponseSchema = z.object({ order: adminOrderDetailSchema });

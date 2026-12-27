@@ -3,7 +3,7 @@ import { adminDeviceDetails, AdminHttpError } from '@/lib/admin-auth';
 import { readAdminBody } from '@/lib/admin-account';
 import { adminPaymentListQuerySchema, confirmPaymentBodySchema, decidePaymentBodySchema } from '@/lib/admin-payment-contracts';
 import { NO_STORE, requirePolicy } from '@/lib/admin-session';
-import { confirmSubscriptionPayment, listSubscriptionPayments, rejectSubscriptionPayment, voidSubscriptionPayment } from '@/lib/seller-moderation-client';
+import { confirmSubscriptionPayment, listSubscriptionPayments, readSubscriptionPaymentProof, rejectSubscriptionPayment, voidSubscriptionPayment } from '@/lib/seller-moderation-client';
 import { assertCan, writeAuditLog } from '@/lib/workspace';
 
 /**
@@ -24,6 +24,7 @@ export const PAYMENT_CAPABILITIES = {
 
 export const paymentSteps = {
   list: listSubscriptionPayments,
+  proof: readSubscriptionPaymentProof,
   confirm: confirmSubscriptionPayment,
   reject: rejectSubscriptionPayment,
   void: voidSubscriptionPayment,
@@ -45,6 +46,15 @@ export async function listPaymentsFor(request: Request, userId: string): Promise
     );
   }
   return Response.json(await paymentSteps.list(userId, parsed.data), { status: 200, headers: NO_STORE });
+}
+
+/** GET /api/admin/subscription-payments/:id/proof: the picture, private and never cached. The route has checked the level (payments.decide). */
+export async function readPaymentProofFor(context: { params: Promise<{ id: string }> }, userId: string): Promise<Response> {
+  requirePolicy(() => assertCan('admin', 'read', 'subscriptionPayments', ['proofImage']));
+  const { id } = await context.params;
+  if (!mongoose.isValidObjectId(id)) throw new AdminHttpError(404, 'Payment not found');
+  const { bytes, contentType } = await paymentSteps.proof(userId, id);
+  return new Response(bytes, { headers: { 'Content-Type': contentType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 /** POST /api/admin/subscription-payments/:id/confirm | reject | void. The payment id is the path's; the body has the amount and the reason only. */

@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic';
  * GET or POST /api/internal/commission/backfill (Sprint 4 EP-05.US01, D-088). The retry for ledger writes that failed or
  * were missed: called by a scheduler with OUTBOX_CRON_SECRET (x-cron-secret or Authorization: Bearer), exactly like
  * /api/internal/notifications/flush. Finds delivered-and-collected COD orders and paid card orders that lack their entries
- * (oldest first, at most 100 per call) and writes the missing ones. NOTE: a backfilled entry uses the commission rate that
+ * (oldest first, at most 100 per call) and writes the missing ones. NOTE: a backfilled entry uses the percent fixed on the order
+ * when it was placed (Sprint 17, decision 26); for an order from before that, the commission rate that
  * applies NOW, not the one in force when the order was delivered or paid.
  *
  *   200 { scanned, written, failed }   401 the secret is missing on the server, too short, or not the one sent   503 no database

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  contactHandlingUpdateSchema,
+  contactListQuerySchema,
   contactReplySchema,
   contactStatusUpdateSchema,
   platformContactRequestSchema,
@@ -104,4 +106,13 @@ test('ticket reply, close and status: the revision is required; the text is 1 to
   assert.equal(firstField(ticketCloseSchema.safeParse({ revision: 0, status: 'open' })), 'status');
   for (const status of ['open', 'answered', 'closed']) assert.equal(ticketStatusUpdateSchema.safeParse({ revision: 0, status }).success, true, status);
   assert.equal(firstField(ticketStatusUpdateSchema.safeParse({ revision: 0, status: 'deleted' })), 'status');
+});
+
+test('Sprint 17 (decision 24): the platform inbox: open or handled, an optional note of at most 1000 characters, and the filter knows only these two', () => {
+  assert.deepEqual(contactHandlingUpdateSchema.parse({ revision: 0, status: 'handled', note: ' Called back ' }), { revision: 0, status: 'handled', note: 'Called back' });
+  assert.equal(contactHandlingUpdateSchema.safeParse({ revision: 2, status: 'open' }).success, true);
+  for (const body of [{ status: 'handled' }, { revision: 0, status: 'closed' }, { revision: 0, status: 'handled', note: 'x'.repeat(1001) }, { revision: 0, status: 'handled', handledBy: 'me' }]) {
+    assert.equal(contactHandlingUpdateSchema.safeParse(body).success, false, JSON.stringify(body).slice(0, 60));
+  }
+  for (const [status, ok] of [['open', true], ['handled', true], ['new', false]] as const) assert.equal(contactListQuerySchema.safeParse({ status }).success, ok, status);
 });

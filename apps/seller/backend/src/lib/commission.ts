@@ -1,6 +1,6 @@
 import { commissionReversal, orderChannelOf } from '@/lib/contracts';
 import { databaseReady } from '@/lib/notifications';
-import { readPlatformSettings } from '@/lib/platform-settings';
+import { readCommissionPercentsStrict, readPlatformSettings, type CommissionPercents } from '@/lib/platform-settings';
 import { CommissionEntry, Store, writeAuditLog } from '@/lib/services';
 
 /**
@@ -14,12 +14,15 @@ import { CommissionEntry, Store, writeAuditLog } from '@/lib/services';
  * The commission is taken on the item subtotal AFTER discount (delivery excluded), read from the order's own stored
  * subtotal and discountAmount. Every write is best effort: it logs without secrets, never throws and never blocks the
  * transition that caused it. The unique index { order, type, reversesType } makes a repeat or a parallel write a no-op, so
- * a duplicate key counts as success. A backfilled entry uses the rate that applies NOW.
+ * a duplicate key counts as success.
+ *
+ * Sprint 17 (decision 26): the percent is FIXED when the order is placed (commissionPercentAtOrder, written by placeOrder through commissionAtPlacement), and
+ * every entry of the order uses it, the retry job's too. An order without the field (from before) uses the percent in force when the entry is written.
  *
  * Sprint 6 D-116: cash on delivery has its OWN percent, the platform setting codCommissionPercent (default 0). A store's custom rate and
  * the platform default rate belong to GATEWAY (card) orders only. At 0 percent a COD order STILL writes its cod_commission entry, with rate 0
  * and balanceEffect 0: earnings, the admin report and the backfill all count entries. An entry already written is never rewritten when the
- * percent changes (the unique index makes the repeat a no-op), so a change applies to orders collected after it, never retroactively.
+ * percent changes (the unique index makes the repeat a no-op), so a change applies to orders placed after it, never retroactively.
  *
  * Sprint 10 D-121: a POS (counter) order owes NO commission. Its base is 0, it is never due, and no CommissionEntry is written for it, by the
  * live events or the backfill. Reports still count the order itself; an online order (channel 'online' or missing) is unchanged.
@@ -47,11 +50,14 @@ export type RateSource = 'custom' | 'default';
  * The GATEWAY (card) rate: the store's custom rate when it has one (mode custom and a valid rate), else the platform default;
  * one decimal. Cash on delivery does not use it (codCommissionRate).
  */
-export async function commissionRateAndSource(store: StoreRateFields | null): Promise<{ rate: number; source: RateSource }> {
+export async function commissionRateAndSource(
+  store: StoreRateFields | null,
+  readPercents: () => Promise<CommissionPercents> = readPlatformSettings,
+): Promise<{ rate: number; source: RateSource }> {
   if (store && store.commissionMode === 'custom' && validRate(store.commissionRate)) {
     return { rate: roundRate(store.commissionRate), source: 'custom' };
   }
-  const settings = await readPlatformSettings();
+  const settings = await readPercents();
   return { rate: roundRate(settings.defaultCommissionRate), source: 'default' };
 }
 
@@ -63,8 +69,8 @@ export async function commissionRateFor(store: StoreRateFields | null): Promise<
  * Sprint 6 D-116: the commission percent on cash-on-delivery orders: the platform setting codCommissionPercent (document, then the
  * COD_COMMISSION_PERCENT environment variable, then 0), one decimal. A store's custom rate does NOT apply here.
  */
-export async function codCommissionRate(): Promise<number> {
-  return roundRate((await readPlatformSettings()).codCommissionPercent);
+export async function codCommissionRate(readPercents: () => Promise<CommissionPercents> = readPlatformSettings): Promise<number> {
+  return roundRate((await readPercents()).codCommissionPercent);
 }
 
 /**
@@ -91,6 +97,8 @@ export interface LedgerOrder {
   subtotal?: unknown;
   discountAmount?: unknown;
   total?: unknown;
+  /** Sprint 17 (decision 26): the percent fixed when the order was placed. Missing on every order from before. */
+  commissionPercentAtOrder?: unknown;
 }
 
 const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
@@ -150,6 +158,54 @@ async function storeRateFields(storeId: unknown): Promise<StoreRateFields | null
   return (await Store.findById(String(storeId)).select('commissionMode commissionRate').lean()) as StoreRateFields | null;
 }
 
+export interface CommissionPercent {
+  percent: number;
+  source: 'store' | 'platform';
+}
+
+type PercentOrder = Pick<LedgerOrder, 'store' | 'channel' | 'paymentMethod'>;
+
+/**
+ * THE rule for the commission percent of an order, used when an order is placed and, for an order without a stored percent, when its money is collected:
+ *
+ *   counter sale        none (D-121)
+ *   card                the store's own percent, else the platform default
+ *   cash on delivery    the platform's COD percent; a store's own percent never applies (D-116)
+ *
+ * A plan has no commission percent, so there is no plan step.
+ */
+export async function commissionPercentInForce(order: PercentOrder, readPercents: () => Promise<CommissionPercents> = readPlatformSettings): Promise<CommissionPercent | null> {
+  if (isPosOrder(order)) return null;
+  if (order.paymentMethod !== 'card') return { percent: await codCommissionRate(readPercents), source: 'platform' };
+  const { rate, source } = await commissionRateAndSource(await storeRateFields(order.store), readPercents);
+  return { percent: rate, source: source === 'custom' ? 'store' : 'platform' };
+}
+
+/**
+ * The fields placeOrder stores on a new order. Empty for a counter sale, and when the percent could not be READ: the order is still placed, and without
+ * the field it follows the rule of the older orders instead of a guessed percent. Never throws.
+ */
+export async function commissionAtPlacement(order: PercentOrder): Promise<{ commissionPercentAtOrder?: number; commissionPercentSource?: CommissionPercent['source'] }> {
+  if (!ledgerReady()) return {};
+  try {
+    const found = await commissionPercentInForce(order, readCommissionPercentsStrict);
+    return found === null ? {} : { commissionPercentAtOrder: found.percent, commissionPercentSource: found.source };
+  } catch (err) {
+    console.error('[seller-backend] could not read the commission percent of a new order', { storeId: String(order.store), error: errorName(err) });
+    return {};
+  }
+}
+
+/** The percent fixed on the order, or null when it has none (or an unusable one). */
+export function storedCommissionPercent(order: Pick<LedgerOrder, 'commissionPercentAtOrder'>): number | null {
+  return validRate(order.commissionPercentAtOrder) ? roundRate(order.commissionPercentAtOrder) : null;
+}
+
+/** The percent an entry of this order is written at: the stored one, else the one in force now. */
+async function ledgerPercent(order: LedgerOrder): Promise<number> {
+  return storedCommissionPercent(order) ?? (await commissionPercentInForce(order))?.percent ?? 0;
+}
+
 /** True when this order is cash on delivery, delivered and collected: the moment its commission is owed. */
 export function codCommissionDue(order: LedgerOrder): boolean {
   return !isPosOrder(order) && order.paymentMethod === 'cod' && order.status === 'delivered' && order.paymentStatus === 'collected';
@@ -157,14 +213,14 @@ export function codCommissionDue(order: LedgerOrder): boolean {
 
 /**
  * Writes the order's cod_commission when it is due. Safe to call from both events (delivered, collected): only the call that
- * sees both states writes, and a second one finds the entry. Never throws. The rate is the platform COD percent (0 by default, D-116);
- * at 0 the entry is still written (rate 0, balanceEffect 0).
+ * sees both states writes, and a second one finds the entry. Never throws. The rate is the percent fixed on the order, else the
+ * platform COD percent (0 by default, D-116); at 0 the entry is still written (rate 0, balanceEffect 0).
  */
 export async function recordCodCommission(order: LedgerOrder): Promise<'created' | 'exists' | 'not_due' | 'failed'> {
   if (!codCommissionDue(order)) return 'not_due';
   if (!ledgerReady()) return 'failed';
   try {
-    const rate = await codCommissionRate();
+    const rate = await ledgerPercent(order);
     const base = commissionBase(order);
     const result = await writeEntry({ store: order.store, order: order._id, type: 'cod_commission', balanceEffect: -commissionFor(base, rate), baseAmount: base, rate });
     return result;
@@ -174,13 +230,13 @@ export async function recordCodCommission(order: LedgerOrder): Promise<'created'
   }
 }
 
-/** The card sale and its commission, once the order is paid, at the GATEWAY rate (store custom rate, else the default). Each entry is idempotent on its own. Never throws. */
+/** The card sale and its commission, once the order is paid, at the percent fixed on the order, else the GATEWAY rate (store custom rate, else the default). Each entry is idempotent on its own. Never throws. */
 export async function recordCardEntries(order: LedgerOrder): Promise<'ok' | 'not_due' | 'failed'> {
   // Sprint 10: a card payment at the counter is a POS order: no card_sale, no card_commission.
   if (isPosOrder(order) || order.paymentMethod !== 'card' || order.paymentStatus !== 'paid') return 'not_due';
   if (!ledgerReady()) return 'failed';
   try {
-    const { rate } = await commissionRateAndSource(await storeRateFields(order.store));
+    const rate = await ledgerPercent(order);
     const base = commissionBase(order);
     const total = Math.max(0, Math.round(num(order.total)));
     await writeEntry({ store: order.store, order: order._id, type: 'card_sale', balanceEffect: total, baseAmount: total, rate });

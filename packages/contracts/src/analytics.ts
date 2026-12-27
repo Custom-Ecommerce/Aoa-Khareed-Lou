@@ -45,7 +45,7 @@ export const analyticsChannelSalesSchema = z.object({
 });
 export type AnalyticsChannelSales = z.infer<typeof analyticsChannelSalesSchema>;
 
-/** GET /api/analytics. The shape the seller analytics page reads (ID-28, S8-B7). Days are UTC; money is whole rupees. */
+/** GET /api/analytics. The shape the seller analytics page reads (ID-28, S8-B7). Days are Pakistan days; money is whole rupees. */
 export const analyticsSchema = z.object({
   period: z.enum(ANALYTICS_PERIODS),
   totalOrders: count,

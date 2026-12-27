@@ -2,6 +2,7 @@ import { afterEach, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { ADMIN_CAPABILITIES } from '@markaz/auth/admin-levels';
 import { AuditLog, AuthToken, NotificationOutbox, User, signSession } from '@/lib/workspace';
@@ -53,7 +54,7 @@ beforeEach(() => {
   const saved = {
     connect: (mongoose as any).connect,
     find: UserModel.find, findById: UserModel.findById, findOne: UserModel.findOne, count: UserModel.countDocuments, update: UserModel.findOneAndUpdate, create: UserModel.create,
-    tcreate: TokenModel.create, tmany: TokenModel.updateMany, tupdate: TokenModel.findOneAndUpdate,
+    tcreate: TokenModel.create, tmany: TokenModel.updateMany, tupdate: TokenModel.findOneAndUpdate, tfind: TokenModel.findOne,
     ocreate: OutboxModel.create, ofind: OutboxModel.findOne, oupdate: OutboxModel.findOneAndUpdate,
     steps: adminUserSteps.audit, exp: auditExportSteps.audit, afind: AuditModel.find, acount: AuditModel.countDocuments,
   };
@@ -73,6 +74,7 @@ beforeEach(() => {
   TokenModel.updateMany = async () => undefined;
   TokenModel.create = async (doc: any) => { tokens.push({ ...doc }); };
   TokenModel.findOneAndUpdate = (f: any) => chain(() => { const t = tokens.find((x) => x.tokenHash === f.tokenHash && x.usedAt === null && x.expiresAt > f.expiresAt.$gt); if (!t) return null; t.usedAt = new Date(); return { ...t }; });
+  TokenModel.findOne = (f: any) => chain(() => { const t = tokens.find((x) => x.tokenHash === f.tokenHash && x.usedAt === null && x.expiresAt > f.expiresAt.$gt); return t ? { ...t } : null; });
   OutboxModel.create = async (doc: any) => { outbox.push(doc); return { _id: 'o1', ...doc }; };
   OutboxModel.findOne = () => chain(() => null);
   OutboxModel.findOneAndUpdate = () => chain(() => null);
@@ -81,7 +83,7 @@ beforeEach(() => {
   restore = () => {
     (mongoose as any).connect = saved.connect;
     Object.assign(UserModel, { find: saved.find, findById: saved.findById, findOne: saved.findOne, countDocuments: saved.count, findOneAndUpdate: saved.update, create: saved.create });
-    Object.assign(TokenModel, { create: saved.tcreate, updateMany: saved.tmany, findOneAndUpdate: saved.tupdate });
+    Object.assign(TokenModel, { create: saved.tcreate, updateMany: saved.tmany, findOneAndUpdate: saved.tupdate, findOne: saved.tfind });
     Object.assign(OutboxModel, { create: saved.ocreate, findOne: saved.ofind, findOneAndUpdate: saved.oupdate });
     adminUserSteps.audit = saved.steps;
     auditExportSteps.audit = saved.exp;
@@ -160,6 +162,7 @@ async function routeOf(rel: string, method: 'GET' | 'POST'): Promise<Handler> {
 const SAMPLE: Array<{ name: string; rel: string; method: 'GET' | 'POST'; url: string; allowed: string[] }> = [
   { name: 'orders list', rel: 'orders', method: 'GET', url: '/api/admin/orders', allowed: ['owner', 'customer_support'] },
   { name: 'payments list', rel: 'subscription-payments', method: 'GET', url: '/api/admin/subscription-payments', allowed: ['owner', 'finance'] },
+  { name: 'payment proof picture', rel: 'subscription-payments/[id]/proof', method: 'GET', url: '/api/admin/subscription-payments/65a0000000000000000e0001/proof', allowed: ['owner', 'finance'] },
   { name: 'sellers list', rel: 'sellers', method: 'GET', url: '/api/admin/sellers', allowed: ['owner', 'operations', 'customer_support'] },
   { name: 'stores list', rel: 'stores', method: 'GET', url: '/api/admin/stores', allowed: ['owner', 'operations'] },
   { name: 'payouts balances', rel: 'payouts/balances', method: 'GET', url: '/api/admin/payouts/balances', allowed: ['owner', 'finance'] },
@@ -181,7 +184,7 @@ test('LEVELS: every level against a sample of routes: 403 where the level lacks 
     users[0]!.adminLevel = level;
     for (const sample of SAMPLE) {
       const handler = await routeOf(sample.rel, sample.method);
-      const res = await handler(await get(sample.url, OWNER));
+      const res = await handler(await get(sample.url, OWNER), { params: Promise.resolve({ id: '65a0000000000000000e0001' }) });
       if (sample.allowed.includes(level)) assert.equal([401, 403].includes(res.status), false, level + ' on ' + sample.name + ' got ' + res.status);
       else {
         assert.equal(res.status, 403, level + ' on ' + sample.name);
@@ -313,7 +316,7 @@ test('disable and enable: audited, end the sessions (tokenVersion), refuse self,
 });
 
 test('invite: a new admin with the chosen level, a 7 day single-use hashed token, an email through the outbox; accept sets the password once', async () => {
-  process.env.APP_BASE_URL_ADMIN = 'https://admin.markazify.test';
+  process.env.APP_BASE_URL_ADMIN = 'https://admin.ourplatform.test';
   const out = await inviteAdminUser(OWNER, { name: 'Newcomer', email: 'new@x.test', adminLevel: 'customer_support' });
   assert.deepEqual([out.user.adminLevel, out.user.accepted, out.user.email], ['customer_support', false, 'new@x.test']);
   assert.equal(tokens.length, 1);
@@ -333,6 +336,31 @@ test('invite: a new admin with the chosen level, a 7 day single-use hashed token
   await assert.rejects(() => acceptAdminInvite(raw, 'a-very-strong-passphrase-123'), (e: any) => e.code === 'TOKEN_INVALID');
   await assert.rejects(() => acceptAdminInvite('A'.repeat(43), 'a-very-strong-passphrase-123'), (e: any) => e.code === 'TOKEN_INVALID');
   await assert.rejects(() => inviteAdminUser(OWNER, { name: 'Dup', email: 'o@x.test', adminLevel: 'finance' }), (e: any) => e.status === 409 && e.code === 'EMAIL_TAKEN');
+});
+
+test('decision 6: accepting an invitation and the console reset refuse a common password and the own email, keep the link, and take a strong one', async () => {
+  process.env.APP_BASE_URL_ADMIN = 'https://admin.platform.test';
+  await inviteAdminUser(OWNER, { name: 'Newcomer', email: 'new.person@x.test', adminLevel: 'finance' });
+  const invite = /token=([A-Za-z0-9_-]{43})/.exec(outbox.find((o) => o.template === 'admin_invite').bodyText)![1]!;
+  for (const weak of ['password', 'Karachi123', ' iloveyou ', 'new.person@x.test', 'New.Person']) {
+    await assert.rejects(() => acceptAdminInvite(invite, weak), (e: any) => e.status === 400 && e.field === 'password' && e.code === 'ACCOUNT_BODY_INVALID', weak);
+  }
+  assert.equal(tokens[0].usedAt, null, 'the link is not used up by a refused password');
+  assert.deepEqual(await acceptAdminInvite(invite, 'mango-Tree-42-lamp'), { ok: true });
+
+  const { POST: resetPOST } = await import('../src/app/api/admin/password/reset/route');
+  const raw = 'R'.repeat(43);
+  tokens.push({ user: users[1]!._id, kind: 'password_reset', tokenHash: createHash('sha256').update(raw).digest('hex'), usedAt: null, expiresAt: new Date(Date.now() + 60_000) });
+  users[1]!.email = 'fin.ance@x.test';
+  const reset = (password: string) => resetPOST(new Request('http://admin.test/api/admin/password/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: raw, password }) }));
+  for (const weak of ['password', 'MUHAMMAD123', 'fin.ance@x.test', 'Fin.Ance']) {
+    const response = await reset(weak);
+    assert.equal(response.status, 400, weak);
+    assert.equal(((await response.json()) as { field?: string }).field, 'password', weak);
+  }
+  assert.equal(users[1]!.tokenVersion, 0);
+  assert.equal((await reset('mango-Tree-42-lamp')).status, 200);
+  assert.equal(users[1]!.tokenVersion, 1);
 });
 
 test('invite: the answer describes the new account when create() returns a real Mongoose document (id, name, email, as the console reads them)', async () => {
@@ -380,11 +408,30 @@ test('the CSV has the BOM, one header and one row per entry', () => {
 test('the export filters: action, search, and a date range with the end day inclusive; bad input is a 400 naming the field', () => {
   const q = parseExportQuery(new URLSearchParams('action=store.suspend&from=2026-11-01&to=2026-11-30'));
   const f = exportFilter(q) as any;
-  assert.equal(f.$and[1].createdAt.$gte.toISOString(), '2026-11-01T00:00:00.000Z');
-  assert.equal(f.$and[1].createdAt.$lt.toISOString(), '2026-12-01T00:00:00.000Z');
+  // Sprint 17 (decision 20): Pakistan days (was UTC midnight, 2026-11-01T00:00Z and 2026-12-01T00:00Z).
+  assert.equal(f.$and[1].createdAt.$gte.toISOString(), '2026-10-31T19:00:00.000Z');
+  assert.equal(f.$and[1].createdAt.$lt.toISOString(), '2026-11-30T19:00:00.000Z');
   for (const [query, field] of [['from=yesterday', 'from'], ['to=2026-13-45', 'to'], ['action=%24where', 'action'], ['from=2026-12-01&to=2026-11-01', 'from']] as const) {
     assert.throws(() => parseExportQuery(new URLSearchParams(query)), (e: any) => e.status === 400 && e.field === field, query);
   }
+});
+
+test('decision 20: the audit export holds a moment under its Pakistan day only', () => {
+  const moments = [
+    ['2026-12-23T18:59:59.999Z', '2026-12-23'],
+    ['2026-12-23T19:00:00.000Z', '2026-12-24'],
+    ['2026-12-23T23:59:59.999Z', '2026-12-24'],
+    ['2026-11-30T18:59:59.000Z', '2026-11-30'],
+    ['2026-11-30T19:00:00.000Z', '2026-12-01'],
+    ['2026-12-31T19:00:00.000Z', '2027-01-01'],
+    ['2028-02-28T19:00:00.000Z', '2028-02-29'],
+    ['2028-02-29T19:00:00.000Z', '2028-03-01'],
+  ] as const;
+  for (const [, day] of moments) {
+    const range = (exportFilter({ action: null, q: null, from: day, to: day }) as any).createdAt;
+    for (const [utc, its] of moments) assert.equal(new Date(utc) >= range.$gte && new Date(utc) < range.$lt, its === day, day + ' and ' + utc);
+  }
+  assert.deepEqual(exportFilter({ action: null, q: null, from: null, to: null }), {});
 });
 
 test('the export route: owner only, capped at 5000 rows, CSV headers, the export itself is audited first and fails closed', async () => {

@@ -56,7 +56,7 @@ Each app reads its own environment. Every variable the code reads is listed, wit
 | `STOREFRONT_DATA_SOURCE` | yes, `remote` | `mock` is refused in production (CO-27). |
 | `REVALIDATE_SECRET` | yes | Protects `/api/revalidate`. **Same value as both backends.** |
 | `CLIENT_ADDRESS_SIGNING_SECRET` | yes | Signs the shopper's address for the seller backend. **Same value as the seller backend.** |
-| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | yes in production | The root the store subdomains hang from, and the hosts that serve the marketing website. **Same values as the seller backend.** |
+| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | **yes, required for the launch** | The root the store subdomains hang from (no built-in value: the start-up log says "ROOT_DOMAIN is required" when it is missing), and the hosts that serve the marketing website. **Same values as the seller backend.** |
 | `TRUSTED_PROXY_HOPS` (or `TRUSTED_CLIENT_IP_HEADER`) | yes (`1` on Vercel) | See [Per-IP limits](#per-ip-limits-the-client-address-sprint-4-d-097). |
 | `SELLER_PORTAL_URL` | yes | Links to the seller portal. |
 | `STOREFRONT_REMOTE_MODE`, `FETCH_CACHE_CLEANUP`, `SITE_CONTENT_CACHE_DIR`, `SITE_CONTENT_IMAGE_HOSTS` | no | Build without a backend; self-hosted cache clean-up switch; site-content copy folder; extra image hosts. |
@@ -89,9 +89,9 @@ Each app reads its own environment. Every variable the code reads is listed, wit
 | `UNSUBSCRIBE_SIGNING_SECRET` | yes | Without it no broadcast can be sent. |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` or `SMTP_*` | yes | E-mail. |
 | `APP_BASE_URL_SELLER` | yes | Links in e-mails. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (`CLOUDINARY_FOLDER` optional) | yes | Media uploads. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (`CLOUDINARY_FOLDER` optional) | yes | Media uploads, and the payment screenshots of plan upgrades. The screenshots are private files (Cloudinary type `authenticated`) in `<folder>/payment-proofs`: their address opens nothing without a signature, and only the backend reads them. Do not delete that folder: the pictures stay with the payment records. |
 | `ADMIN_BACKEND_API_URL` | yes | The go-live notice and the billing bridge to the admin backend. |
-| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | yes in production | **Same values as the storefront.** |
+| `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | **yes, required for the launch** | **Same values as the storefront.** |
 | `SITE_CONTENT_PREVIEW_SECRET` | for site-content preview | **Same value as the admin backend.** |
 | `PLATFORM_DEFAULT_COMMISSION_PERCENT`, `COD_COMMISSION_PERCENT`, `SELLER_MAX_STORES`, `PLATFORM_STORE_APPROVAL_REQUIRED` | fallbacks | Used only while the platform settings document does not say otherwise. Give `SELLER_MAX_STORES` the same value on both backends. |
 | `CUSTOM_DOMAIN_CNAME_TARGET`, `CUSTOM_DOMAIN_A_TARGET`, `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID` | no | [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional). |
@@ -207,7 +207,10 @@ console reads. Nothing is copied between two databases.
 The seller backend connects with `bufferCommands: false`, so Mongoose builds **no index at runtime** (neither backend does). Without
 `ensure-indexes` the unique and TTL indexes do not exist: one review per order and product, one open abandoned cart per store and phone, the 7 day cart expiry,
 the return number and blocklist uniques, the plan key, one subscription per seller, one open subscription payment per seller, `storeSyncRevisions`, the team membership
-uniques, the storefront counters' TTLs, the referral uniques, the site-content section keys.
+uniques, the storefront counters' TTLs, the referral uniques, the site-content section keys, and the two counter-refund uniques of the returns
+(`store_idempotencyKey_unique` and `store_order_posRefundSeq_unique`, Sprint 17). **Run it before sellers get the Refund button at the counter:** without these two a
+refund that is sent twice at the same moment can be recorded twice. Deploy the seller backend before the seller portal (the backend asks for the key, the portal sends it).
+Sprint 17 also adds a plain index on `contactmessages` (`scope`, newest first) for the All tab of the console's contact inbox; without it the page works, only slower.
 
 `ensure-indexes` calls `createIndexes()` per model and **never** `syncIndexes` or `dropIndexes`: an index nobody declares stays. It prints, per
 model, which indexes are missing and which conflict (an index of the same name with another definition: reported and left alone, that model is
@@ -341,7 +344,7 @@ cd apps/admin/backend && node --env-file=.env --import tsx scripts/create-admin.
 
 It reads `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and `ADMIN_NAME`, optional), and asks for the email and a
 hidden password when they are not set. It refuses when an admin already exists; add `--force` to create another one.
-The password follows the shared rule (8 to 128 characters). Neither the password nor its hash is ever printed.
+The password follows the shared rule (8 to 128 characters, not one of the most common passwords, not the account's own email address; the list is `packages/contracts/src/common-passwords.ts`). Neither the password nor its hash is ever printed.
 It writes `adminLevel: owner`.
 `pnpm --filter @markaz/admin-backend-next create-admin` runs the same script; pass the variables in the environment.
 
@@ -350,6 +353,11 @@ It writes `adminLevel: owner`.
 - **Settings** ([Platform settings](#platform-settings-admin-console-settings-no-environment-variable)): `paymentInstructions`, `supportEmail`, `supportPhone`, `graceDays`, `codCommissionPercent`, the platform name.
 - **Subscriptions**: check the Free and Growth plans (prices, limits, the "All themes" line).
 - **Site content**: the legal texts, logo, support details (CO-210, CO-211).
+  Drafts of the four legal texts are in `docs/legal/`. They are not legal advice: a lawyer reviews them and the owner approves them first. A one-off script can put them
+  into Site content as **unpublished** drafts (it never publishes, and leaves any section alone that already holds something); dry run first, then with `--apply`:
+  `pnpm --filter @markaz/contracts exec node --import tsx ../../scripts/site-content/import-legal-drafts.mjs` (reads `SELLER_MONGODB_URI`; `--i-know-this-is-real` for the
+  live database). Before publishing, fill in every [PLACEHOLDER], delete the first line ("DRAFT written by ..."), and set the effective date and the version.
+- **Theme pictures** on /themes: each theme has a shipped picture (`apps/storefront/public/themes/`); one uploaded in Site content, Themes showcase, replaces it.
 
 ## Step 6. Domains, STOREFRONT_URL and REVALIDATE_SECRET
 
@@ -363,7 +371,10 @@ It writes `adminLevel: owner`.
 | The two backends | their projects | `SELLER_BACKEND_API_URL` (storefront, seller frontend, admin backend, admin frontend), `ADMIN_BACKEND_API_URL` (admin frontend, seller backend) |
 | A seller's own domain | the storefront project | [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional) |
 
-The code still uses the placeholder `markazify.com` as its default root; the real domain is an owner TODO (CO-210).
+**`ROOT_DOMAIN` is required for the launch.** It is the domain the stores live under, without `https://` (for example `yourdomain.pk`). The code has no domain of its own to fall
+back to: without the setting it uses `localhost:3000`, which is right on a developer's computer and wrong on a server (the website, every store address and the links for search
+engines). Set the same value on the storefront and the seller backend **before the build**, then start. When it is missing in production, both servers write
+"ROOT_DOMAIN is required" to their log at start-up, and `pnpm check:env --production` fails with the same words. The real value is chosen when the domain is bought (owner TODO, CO-210).
 
 ### Settings that make the cache work (carry-over CO-53)
 
@@ -391,7 +402,7 @@ connect a domain and pass the check with the TXT record alone, and no domain is 
 
 | Name | What it does |
 | --- | --- |
-| `CUSTOM_DOMAIN_CNAME_TARGET` | The host a subdomain's CNAME must point to (for example `cname.markazify.com`). |
+| `CUSTOM_DOMAIN_CNAME_TARGET` | The host a subdomain's CNAME must point to (for example `cname.yourdomain.pk`). |
 | `CUSTOM_DOMAIN_A_TARGET` | The IPv4 address a bare domain's A record must point to. |
 | `VERCEL_API_TOKEN` and `VERCEL_PROJECT_ID` | Both set: a verified domain is added to the Vercel project, a disconnected one is removed. Either missing: a stub is used. Never log the token. |
 | `ROOT_DOMAIN`, `PLATFORM_HOSTNAMES` | The platform's own hosts, refused as a seller's domain (same values as the storefront). The host of `STOREFRONT_URL` is always refused too. |
@@ -577,11 +588,17 @@ Added in Sprint 6. Each change needs a reason, is audited, advances the settings
 
 | Setting | Range | Default | Meaning |
 | --- | --- | --- | --- |
-| `codCommissionPercent` | 0 to 100 | 0 | Commission on cash-on-delivery orders (D-116). The default rate and a store's own rate apply to gateway (card) orders only. An entry already written is never rewritten when this changes. |
+| `codCommissionPercent` | 0 to 100 | 0 | Commission on cash-on-delivery orders (D-116). The default rate and a store's own rate apply to gateway (card) orders only. The percent is fixed on an order when it is placed (see below the table), so a change applies to orders placed after it. |
 | `paymentInstructions` | text, at most 1000 characters | none | How a seller pays a subscription by hand (bank, JazzCash, Easypaisa). Plain text, escaped wherever it is shown. |
 | `graceDays` | 0 to 30 | 7 | Days a lapsed subscription keeps its plan limits before it falls back to Free. |
 | `trialDays` | 0 to 60 | 0 | Days of a free trial on a paid plan. |
 | `supportEmail`, `supportPhone` | email, phone (at most 30 characters) | none | Where sellers can reach the platform about a subscription payment. |
+
+**Commission percent fixed at order time (Sprint 17, decision 26).** `placeOrder` stores the percent in force on the order (`commissionPercentAtOrder`) and
+where it came from (`commissionPercentSource`: `store` or `platform`). Every ledger entry of the order uses it: at collection, in the retry job, for returns
+and reversals. An order without the field (every order from before) uses the percent in force when its money is collected, so there is **no data migration
+and no new index**. A counter sale has no percent. If the settings cannot be read at checkout the order is placed without the field and an error is logged.
+Deploy the seller backend, the admin backend and the console together: an older console refuses an order detail that carries the new `commission` field.
 
 The seller's store limit is resolved in this order: the seller's own override (admin, with a reason) first, then the plan limit
 (EP-14, once built), then the platform setting `maxStoresPerSeller`, then `SELLER_MAX_STORES`, then 3.
@@ -801,8 +818,8 @@ rules, and the settings screen says so ("Check your own tax rules; AoaKhareedLou
 ### Referrals
 - Platform settings (admin console, Settings): `referralRewardMonths` (default 1; **0 turns referrals off**: no new referral rows, and no reward is given) and
   `referralMonthlyCap` (default 5).
-- **`referralMonthlyCap` is read in two places.** At signup it is the most NEW referral rows one referrer can get in a UTC day. At reward time it is the most REWARDS one
-  referrer can receive in a UTC calendar month. A referral past the monthly cap is `capped` and is never rewarded later.
+- **`referralMonthlyCap` is read in two places.** At signup it is the most NEW referral rows one referrer can get in a Pakistan day (from midnight, Asia/Karachi). At reward time it is the most REWARDS one
+  referrer can receive in a Pakistan calendar month. A referral past the monthly cap is `capped` and is never rewarded later.
 - **The reward** is given when the referred seller's FIRST subscription payment with an amount above 0 is confirmed. It is a `subscriptioncredits` row: added at once to the
   referrer's running paid period, else at the referrer's next confirmed payment. It never grants a plan. Whole calendar months (31 January + 1 month = end of February).
 - A reward-time self-referral (accounts' and stores' emails and phones) or a suspended or blocked referrer makes the row `refused`.
@@ -892,12 +909,15 @@ document written before Sprint 11 may still carry `limits.premiumThemes`; it kee
 How a seller's own domain (for example `shop.zara.pk`) reaches the storefront, and what the platform owner does. The variables: [Custom domains](#custom-domains-sprint-7-s7-b5-all-optional).
 
 **How it works.** The seller connects a domain on the Domain page and sets two DNS records: a CNAME (or an A record for a bare domain) that points to us, and a
-TXT record `_markazify-verify.<domain>` that proves they own it. "Check now" reads the live DNS; when both are right the backend adds the domain to the Vercel
+TXT record `_akl-verify.<domain>` that proves they own it. "Check now" reads the live DNS; when both are right the backend adds the domain to the Vercel
 project (S7-B5) and the domain is `verified`. From then on the storefront serves the domain EXACTLY like `<slug>.<root>`: the middleware sends the host to the
 same `/tenant/<key>` routes (home, product, cart, checkout, track, pages, blog, `sitemap.xml`, `robots.txt`) and the store is looked up by the host through the
 seller backend (`GET /api/storefront/v1/stores/by-key/<host>?by=domain`). Only a VERIFIED domain resolves: an unknown, pending, failed or disconnected host gets the
 same "store unavailable" page. The platform subdomain keeps working; the verified domain is the canonical address (canonical links, sitemap, robots.txt), and the
 seller can switch on "send visitors to my own domain" to redirect the platform address to it with a 308.
+
+**The record name before Sprint 17** started with the platform's previous name. "Check now" still accepts a record under that name, so a domain that was connected or
+half connected before the change keeps working and nobody has to edit their DNS; the Domain page shows only `_akl-verify`.
 
 **What the owner does, once.**
 1. Set `CUSTOM_DOMAIN_CNAME_TARGET` (for example `cname.vercel-dns.com`, the value Vercel shows for the project) and, for bare domains, `CUSTOM_DOMAIN_A_TARGET`
@@ -963,6 +983,7 @@ The settings to set and check are in [Step 6](#settings-that-make-the-cache-work
 | Products in seller trash | 365 days (never one an admin took down or deleted) | `retention` and `retention/run` |
 | Closed tickets (Sprint 7) | 730 days after they were closed | `retention/run` |
 | Closed contact messages (Sprint 7) | 365 days after they were closed (open, new and read messages are kept) | `retention/run` |
+| Handled platform contact messages (Sprint 17) | 90 days after an admin marked them handled in the console (open ones, also very old ones and re-opened ones, are kept) | `retention/run` |
 
 Every period lives in `apps/seller/backend/src/lib/retention-policy.ts`. A run is a dry run unless it is told to apply, removes at most 500 rows per kind,
 and writes one audit line (`retention.run`) with the counts.
@@ -974,7 +995,7 @@ The platform is called **AoaKhareedLou** (one word, capital A, K and L). The bui
 - **Rename from the admin console:** Settings, Appearance, **Platform name** (owner level only, 2 to 40 characters of plain text). It changes the website footer, page titles, share cards and structured data, the seller portal and admin console lockups and titles, and the e-mails sent from now on. Legal pages, e-mail templates that were already saved and printed documents keep the name they were made with. The change is audited (`platform_name.update`).
 - **What is NOT the brand and is kept on purpose** (`pnpm check:brand --list` shows the guard's allow-list): the npm scope `@markaz/*`, package and folder names, the cookie names `mz-*`, database and collection names, environment variable names, internal route names, the repository name.
 - **Guard:** `pnpm check:brand` fails when the previous name (in any capitalisation of the brand, or the bare previous word) appears in user-facing source.
-- **Owner TODO (never invented here, CO-210):** the real domain (the code still uses the placeholder `markazify.com` and its subdomains for the platform host, the DNS TXT label `_markazify-verify` and the CNAME target `cname.markazify.com`), the support and sender e-mail addresses (`name@markazify.com` placeholders and the sender example in both `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.
+- **Owner TODO (never invented here, CO-210):** the real domain (`ROOT_DOMAIN` on the storefront and the seller backend, and the CNAME target), the support and sender e-mail addresses (and the old name in the comments of the four `.env.example` files), the mobile bundle ids `com.markazify.admin` / `com.markazify.seller` and the app slugs `markazify-admin` / `markazify-seller` (Play Store and EAS), and the reserved-slug list entry `markazify`. The source has no address and no DNS record name with the previous name; the one exception is the old TXT record name that "Check now" still accepts. A database that was seeded before this change keeps its old site-content and legal text until it is edited in the admin console.
 
 ## Theme Lab (Sprint 11, D-126): local only, never deployed
 

@@ -72,7 +72,7 @@ beforeEach(() => {
   users = {
     [USER_A]: { _id: USER_A, role: 'seller', email: 'a@seller.test', emailVerifiedAt: T0 },
     [USER_B]: { _id: USER_B, role: 'seller', email: 'b@seller.test', emailVerifiedAt: T0 },
-    [ADMIN]: { _id: ADMIN, role: 'admin', email: 'admin@markazify.test', emailVerifiedAt: T0 },
+    [ADMIN]: { _id: ADMIN, role: 'admin', email: 'admin@ourplatform.test', emailVerifiedAt: T0 },
   };
   (mongoose as any).connect = async () => mongoose;
   StoreModel.findOne = (filter: Row) =>

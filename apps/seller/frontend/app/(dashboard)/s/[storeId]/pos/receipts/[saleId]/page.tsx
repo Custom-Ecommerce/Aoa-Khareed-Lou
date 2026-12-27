@@ -7,6 +7,7 @@ import { MessageCircle, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
+import { RefundNoteSheet } from "@/components/pos/RefundNoteSheet";
 import { useStoreFetch } from "@/lib/hooks/use-store-fetch";
 import { storeHref } from "@/lib/store-routes";
 import {
@@ -86,6 +87,8 @@ function ReceiptContent() {
   const params = useParams<{ storeId: string; saleId: string }>();
   const search = useSearchParams();
   const [paper, setPaper] = useState<ReceiptPaper>(paperOf(search.get("paper")));
+  /** Sprint 17 (decision 18): the refund whose receipt is shown; null is the receipt of the sale. */
+  const [refundId, setRefundId] = useState<string | null>(search.get("refund"));
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(() => {
@@ -101,7 +104,9 @@ function ReceiptContent() {
   useEffect(load, [load]);
 
   const ready = state.kind === "ready" ? state.data : null;
-  const stateText = ready ? receiptStateText(ready.receipt) : null;
+  const refunds = ready?.refunds ?? [];
+  const note = refunds.find((item) => item.id === refundId) ?? null;
+  const stateText = ready && !note ? receiptStateText(ready.receipt) : null;
 
   return (
     <div className="pr-root flex min-w-0 flex-col gap-4">
@@ -125,6 +130,23 @@ function ReceiptContent() {
             </Button>
           ))}
         </fieldset>
+        {refunds.length > 0 ? (
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Which receipt</legend>
+            {[{ id: null, label: "Sale" }, ...refunds.map((item) => ({ id: item.id, label: `Refund ${item.number}` }))].map((item) => (
+              <Button
+                key={item.id ?? "sale"}
+                type="button"
+                variant={(note?.id ?? null) === item.id ? "default" : "outline"}
+                className="h-12 px-4"
+                aria-pressed={(note?.id ?? null) === item.id}
+                onClick={() => setRefundId(item.id)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </fieldset>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="h-12 px-4" disabled={!ready} onClick={() => window.print()}>
             <Printer aria-hidden="true" />
@@ -133,7 +155,7 @@ function ReceiptContent() {
           <Button type="button" variant="outline" className="h-12 px-4" disabled={!ready} onClick={() => window.print()}>
             Save as PDF
           </Button>
-          {ready?.share ? (
+          {ready?.share && !note ? (
             <Button variant="outline" className="h-12 px-4" render={<a href={ready.share.whatsappUrl} target="_blank" rel="noopener noreferrer" />}>
               <MessageCircle aria-hidden="true" />
               WhatsApp
@@ -165,7 +187,7 @@ function ReceiptContent() {
         </div>
       ) : null}
 
-      {ready ? <ReceiptSheet data={ready} paper={paper} /> : null}
+      {ready ? note ? <RefundNoteSheet receipt={ready.receipt} note={note} paper={paper} /> : <ReceiptSheet data={ready} paper={paper} /> : null}
     </div>
   );
 }

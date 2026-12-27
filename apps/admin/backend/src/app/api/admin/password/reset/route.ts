@@ -1,5 +1,5 @@
 import { AdminHttpError, errorResponse, requireDatabase } from '@/lib/admin-auth';
-import { ACCOUNT_CODES, adminAccountDeps, adminAuthLimiter, clientAddress, consumeIp, readAdminBody, resetPasswordRequestSchema } from '@/lib/admin-account';
+import { ACCOUNT_CODES, PASSWORD_WEAKNESS_TEXT, adminAccountDeps, adminAuthLimiter, clientAddress, consumeIp, readAdminBody, resetPasswordRequestSchema } from '@/lib/admin-account';
 import { RESET_IP_RULE, resetPassword } from '@/lib/workspace';
 
 export const runtime = 'nodejs';
@@ -19,6 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     await consumeIp(adminAuthLimiter, RESET_IP_RULE, clientAddress(request.headers));
     await requireDatabase();
     const result = await resetPassword(adminAccountDeps(), body.token, body.password);
+    if (!result.ok && result.code === 'PASSWORD_IS_EMAIL') throw new AdminHttpError(400, PASSWORD_WEAKNESS_TEXT.email, ACCOUNT_CODES.BODY_INVALID, 'password');
     if (!result.ok) throw new AdminHttpError(400, 'This link is not valid any more. Ask for a new one.', ACCOUNT_CODES.TOKEN_INVALID);
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {

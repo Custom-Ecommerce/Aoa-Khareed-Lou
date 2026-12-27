@@ -36,6 +36,7 @@ export const RETENTION_LABELS: Record<RetentionRunResponse["targets"][number]["k
   stock_movements: "Stock history",
   product_trash: "Products in trash",
   contact_messages: "Closed contact messages",
+  handled_contact_messages: "Handled contact messages",
   closed_tickets: "Closed tickets",
   mobile_devices: "Signed-out phones",
 };

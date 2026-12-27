@@ -1,6 +1,6 @@
 # Capability map
 
-Who may do what, generated from the code on 2026-12-23 (branch `sprint-13-refactor`) and compared with it again on 2026-12-26 (Sprint 16). The code is the source: when this page and the code disagree, the code wins.
+Who may do what, generated from the code on 2026-12-23 (branch `sprint-13-refactor`) and compared with it again on 2026-12-26 (Sprint 16) and 2026-12-27 (Sprint 17). The code is the source: when this page and the code disagree, the code wins.
 The routes themselves: [ROUTE_MAP.md](ROUTE_MAP.md).
 
 There are two separate permission systems:
@@ -191,12 +191,14 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/internal/retention/run` | POST | `system` |
 | `/api/internal/subscription-payments` | GET | `system` |
 | `/api/internal/subscription-payments/confirm` | POST | `system` |
+| `/api/internal/subscription-payments/proof` | GET | `system` |
 | `/api/internal/subscription-payments/reject` | POST | `system` |
 | `/api/internal/subscription-payments/void` | POST | `system` |
 | `/api/internal/subscriptions/expire` | GET | `system` |
 | `/api/internal/subscriptions/expire` | POST | `system` |
 | `/api/internal/support/contact/detail` | POST | `system` |
 | `/api/internal/support/contact/list` | POST | `system` |
+| `/api/internal/support/contact/status` | POST | `system` |
 | `/api/internal/support/tickets/detail` | POST | `system` |
 | `/api/internal/support/tickets/list` | POST | `system` |
 | `/api/internal/support/tickets/reply` | POST | `system` |
@@ -367,6 +369,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/subscription/downgrade` | POST | `account` |
 | `/api/subscription/instructions` | GET | `account` |
 | `/api/subscription/payments` | POST | `account` |
+| `/api/subscription/payments/[id]/proof` | GET | `account` |
 | `/api/subscription/payments/claim` | POST | `account` |
 | `/api/team/accept` | POST | `account` |
 | `/api/team/invite` | GET | `public` |
@@ -408,6 +411,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/admin/commission/stores/[id]` | `commission.read`, `commission.write` |
 | `/api/admin/contact-messages` | `contact.read` |
 | `/api/admin/contact-messages/[id]` | `contact.read` |
+| `/api/admin/contact-messages/[id]/status` | `contact.read` |
 | `/api/admin/invite/accept` | no admin session (see the note above) |
 | `/api/admin/me` | `any-admin` |
 | `/api/admin/mobile/v1/auth/login` | no admin session (see the note above) |
@@ -457,6 +461,7 @@ In the seller route list, `account` means any signed-in user (not tied to a stor
 | `/api/admin/stores/[id]/status` | `stores.status` |
 | `/api/admin/subscription-payments` | `payments.read` |
 | `/api/admin/subscription-payments/[id]/confirm` | `payments.decide` |
+| `/api/admin/subscription-payments/[id]/proof` | `payments.decide` |
 | `/api/admin/subscription-payments/[id]/reject` | `payments.decide` |
 | `/api/admin/subscription-payments/[id]/void` | `payments.void` |
 | `/api/admin/subscription-plans` | `plans.read`, `plans.write` |

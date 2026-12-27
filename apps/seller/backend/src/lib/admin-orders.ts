@@ -1,4 +1,6 @@
 import type { AdminOrderDetail, AdminOrderList, AdminOrderRow } from '@markaz/contracts';
+import { pakistanDayRange } from '@markaz/contracts/pakistan-day';
+import { isPosOrder, storedCommissionPercent } from '@/lib/commission';
 import { readOrderTax, TAX_LABEL_MAX, taxLineLabel } from '@/lib/contracts';
 import { HttpError } from '@/lib/http';
 import { Order, Store, assertCan } from '@/lib/services';
@@ -11,8 +13,7 @@ import { escapeRegex } from '@/lib/storefront/product-query';
  */
 
 const LIST_FIELDS = 'store orderId status paymentMethod total city items createdAt updatedAt';
-const DETAIL_FIELDS = LIST_FIELDS + ' subtotal deliveryCharges discountAmount taxAmount taxMode taxRatePercent taxLabel statusHistory paymentStatus confirmationStatus';
-const DAY_MS = 86_400_000;
+const DETAIL_FIELDS = LIST_FIELDS + ' subtotal deliveryCharges discountAmount taxAmount taxMode taxRatePercent taxLabel statusHistory paymentStatus confirmationStatus channel commissionPercentAtOrder commissionPercentSource';
 
 type Doc = Record<string, any>;
 const iso = (value: unknown): string => new Date((value as string) || 0).toISOString();
@@ -28,15 +29,13 @@ export interface OrderListFilters {
   limit: number;
 }
 
-/** The query. Dates are UTC days; `to` is inclusive. A search is an anchored prefix of the order number (never a scan of other fields). */
+/** The query. Dates are Pakistan days, as on the overview; `to` is inclusive. A search is an anchored prefix of the order number (never a scan of other fields). */
 export function orderFilter(filters: Omit<OrderListFilters, 'page' | 'limit'>): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
   if (filters.store) filter.store = filters.store;
   if (filters.status) filter.status = filters.status;
-  const range: Record<string, Date> = {};
-  if (filters.from) range.$gte = new Date(filters.from + 'T00:00:00.000Z');
-  if (filters.to) range.$lt = new Date(new Date(filters.to + 'T00:00:00.000Z').getTime() + DAY_MS);
-  if (Object.keys(range).length > 0) filter.createdAt = range;
+  const range = pakistanDayRange(filters.from, filters.to);
+  if (range) filter.createdAt = range;
   if (filters.q) filter.orderId = { $regex: '^' + escapeRegex(filters.q), $options: 'i' };
   return filter;
 }
@@ -94,9 +93,15 @@ function taxTotals(doc: Doc): { tax?: number; taxLabel?: string; taxIncluded?: b
   return { tax: tax.taxAmount, taxLabel: taxLineLabel(typeof doc.taxLabel === 'string' ? doc.taxLabel.slice(0, TAX_LABEL_MAX) : null, tax.taxMode), taxIncluded: tax.taxMode === 'inclusive' };
 }
 
+/** Sprint 17 (decision 26): the commission percent fixed on the order. An older order and a counter sale have none. */
+function commissionOf(doc: Doc): Pick<AdminOrderDetail, 'commission'> {
+  const percent = isPosOrder(doc) ? null : storedCommissionPercent(doc);
+  return percent === null ? {} : { commission: { percent, source: doc.commissionPercentSource === 'store' ? 'store' : 'platform' } };
+}
+
 /** POST /api/internal/orders/detail { orderId }: items, totals, status history, payment and confirmation state. Still no name, phone, address or email. */
 export async function readAdminOrder(orderId: string): Promise<{ order: AdminOrderDetail }> {
-  assertCan('admin', 'read', 'adminOrdersView', ['orderNumber', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus']);
+  assertCan('admin', 'read', 'adminOrdersView', ['orderNumber', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus', 'commission']);
   const doc = (await Order.findOne({ _id: orderId } as never).select(DETAIL_FIELDS).lean()) as unknown as Doc | null;
   if (!doc) throw new HttpError(404, 'Order not found');
   const name = (await storeNames([String(doc.store)])).get(String(doc.store)) ?? null;
@@ -116,6 +121,7 @@ export async function readAdminOrder(orderId: string): Promise<{ order: AdminOrd
       statusHistory: history,
       paymentStatus: doc.paymentStatus ?? 'unpaid',
       confirmationStatus: doc.confirmationStatus ?? 'not_required',
+      ...commissionOf(doc),
     },
   };
 }

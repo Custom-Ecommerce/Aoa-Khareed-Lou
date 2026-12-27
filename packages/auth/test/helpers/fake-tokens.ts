@@ -29,6 +29,16 @@ export function fakeTokens() {
       for (const row of rows.filter((r) => matches(r, filter))) Object.assign(row, (update as Row).$set);
       return {};
     },
+    findOne(filter) {
+      const q = {
+        select: () => q,
+        lean: async () => {
+          const row = rows.find((r) => matches(r, filter));
+          return row ? { ...row } : null;
+        },
+      };
+      return q;
+    },
     findOneAndUpdate(filter, update) {
       return {
         lean: async () => {

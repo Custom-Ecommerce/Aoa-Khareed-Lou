@@ -147,8 +147,9 @@ test('the list filters by store, status, date range (to is inclusive) and an anc
   assert.equal(res.status, 200);
   const f = filters[0];
   assert.deepEqual([f.store, f.status], [STORE_A, 'pending']);
-  assert.equal(f.createdAt.$gte.toISOString(), '2026-11-01T00:00:00.000Z');
-  assert.equal(f.createdAt.$lt.toISOString(), '2026-12-01T00:00:00.000Z');
+  // Sprint 17 (decision 20): Pakistan days (was UTC midnight, 2026-11-01T00:00Z and 2026-12-01T00:00Z).
+  assert.equal(f.createdAt.$gte.toISOString(), '2026-10-31T19:00:00.000Z');
+  assert.equal(f.createdAt.$lt.toISOString(), '2026-11-30T19:00:00.000Z');
   assert.equal(f.orderId.$regex, '^ORD\\.\\*');
   assert.equal((await listPOST(signed('/api/internal/orders', { page: 1, limit: 51 }))).status, 422);
   assert.equal((await listPOST(signed('/api/internal/orders', { page: 1, limit: 20, phone: '0300' }))).status, 422, 'no filter by a private field');
@@ -182,6 +183,25 @@ test('the detail of a taxed order carries its tax line and the rows add up to th
     assert.equal(exclusive.totals.subtotal - exclusive.totals.discount + exclusive.totals.tax + exclusive.totals.delivery, exclusive.totals.total);
     Object.assign(base, { taxMode: 'inclusive', taxAmount: 722, total: 6750 });
     assert.deepEqual((await read()).totals, { subtotal: 7000, discount: 500, delivery: 250, total: 6750, tax: 722, taxLabel: 'GST (included)', taxIncluded: true });
+  } finally {
+    for (const key of Object.keys(base)) delete base[key];
+    Object.assign(base, saved);
+  }
+});
+
+test('the detail carries the commission percent fixed at order time, and nothing for an older order or a counter sale (Sprint 17, decision 26)', async () => {
+  const base = orders.find((o) => o._id === ORDER_1) as unknown as Record<string, unknown>;
+  const saved = { ...base };
+  const read = async () => (await (await detailPOST(signed('/api/internal/orders/detail', { orderId: ORDER_1 }))).json()).order;
+  try {
+    assert.equal('commission' in (await read()), false);
+    Object.assign(base, { commissionPercentAtOrder: 5, commissionPercentSource: 'platform' });
+    const order = await read();
+    assert.deepEqual(order.commission, { percent: 5, source: 'platform' });
+    assert.equal(adminOrderDetailSchema.safeParse(order).success, true);
+    assert.ok(selects.some((sel) => sel.split(/\s+/).includes('commissionPercentAtOrder')));
+    base.channel = 'pos';
+    assert.equal('commission' in (await read()), false);
   } finally {
     for (const key of Object.keys(base)) delete base[key];
     Object.assign(base, saved);

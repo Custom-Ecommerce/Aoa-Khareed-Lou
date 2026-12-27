@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDaysUtc, addMonthsUtc, computePaymentPeriod, graceEndFor, trialEndFor } from '@/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
+import { addDaysUtc, computePaymentPeriod, graceEndFor, trialEndFor } from '@/lib/subscription-period';
 
 // Sprint 6 (S6-B4, D-118): the period of a confirmed manual payment. Pure functions; edge dates and leap years.
 
@@ -8,34 +9,34 @@ const at = (iso: string) => new Date(iso);
 const iso = (date: Date) => date.toISOString();
 
 test('one month later keeps the day and the time of day', () => {
-  assert.equal(iso(addMonthsUtc(at('2026-11-20T10:15:30.250Z'), 1)), '2026-12-20T10:15:30.250Z');
-  assert.equal(iso(addMonthsUtc(at('2026-01-15T00:00:00Z'), 0)), '2026-01-15T00:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2026-01-15T23:59:59Z'), 3)), '2026-04-15T23:59:59.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-11-20T10:15:30.250Z'), 1)), '2026-12-20T10:15:30.250Z');
+  assert.equal(iso(addPakistanMonths(at('2026-01-15T00:00:00Z'), 0)), '2026-01-15T00:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-01-15T23:59:59Z'), 3)), '2026-04-15T23:59:59.000Z');
 });
 
 test('the month end is clamped: Jan 31 + 1 month is Feb 28, and in a leap year Feb 29', () => {
-  assert.equal(iso(addMonthsUtc(at('2026-01-31T09:00:00Z'), 1)), '2026-02-28T09:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2028-01-31T09:00:00Z'), 1)), '2028-02-29T09:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2026-03-31T09:00:00Z'), 1)), '2026-04-30T09:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2026-05-31T09:00:00Z'), 1)), '2026-06-30T09:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2026-08-30T09:00:00Z'), 6)), '2027-02-28T09:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-01-31T09:00:00Z'), 1)), '2026-02-28T09:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2028-01-31T09:00:00Z'), 1)), '2028-02-29T09:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-03-31T09:00:00Z'), 1)), '2026-04-30T09:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-05-31T09:00:00Z'), 1)), '2026-06-30T09:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-08-30T09:00:00Z'), 6)), '2027-02-28T09:00:00.000Z');
 });
 
 test('leap day itself: Feb 29 + 1 month is Mar 29; + 12 months is Feb 28 of the next year', () => {
-  assert.equal(iso(addMonthsUtc(at('2028-02-29T12:00:00Z'), 1)), '2028-03-29T12:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2028-02-29T12:00:00Z'), 12)), '2029-02-28T12:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2028-02-29T12:00:00Z'), 48)), '2032-02-29T12:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2028-02-29T12:00:00Z'), 1)), '2028-03-29T12:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2028-02-29T12:00:00Z'), 12)), '2029-02-28T12:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2028-02-29T12:00:00Z'), 48)), '2032-02-29T12:00:00.000Z');
 });
 
 test('the year rolls over: Dec + 1 month is January of the next year, Dec 31 + 2 months is Feb 28', () => {
-  assert.equal(iso(addMonthsUtc(at('2026-12-15T08:00:00Z'), 1)), '2027-01-15T08:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2026-12-31T08:00:00Z'), 2)), '2027-02-28T08:00:00.000Z');
-  assert.equal(iso(addMonthsUtc(at('2027-12-31T08:00:00Z'), 2)), '2028-02-29T08:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-12-15T08:00:00Z'), 1)), '2027-01-15T08:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2026-12-31T08:00:00Z'), 2)), '2027-02-28T08:00:00.000Z');
+  assert.equal(iso(addPakistanMonths(at('2027-12-31T08:00:00Z'), 2)), '2028-02-29T08:00:00.000Z');
 });
 
 test('a negative or fractional month count is refused', () => {
-  assert.throws(() => addMonthsUtc(at('2026-01-01T00:00:00Z'), -1), RangeError);
-  assert.throws(() => addMonthsUtc(at('2026-01-01T00:00:00Z'), 1.5), RangeError);
+  assert.throws(() => addPakistanMonths(at('2026-01-01T00:00:00Z'), -1), RangeError);
+  assert.throws(() => addPakistanMonths(at('2026-01-01T00:00:00Z'), 1.5), RangeError);
   assert.throws(() => addDaysUtc(at('2026-01-01T00:00:00Z'), -1), RangeError);
   assert.throws(() => addDaysUtc(at('2026-01-01T00:00:00Z'), 0.5), RangeError);
 });

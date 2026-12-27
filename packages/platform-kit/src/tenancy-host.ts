@@ -42,7 +42,7 @@ export function customDomainKey(raw: string | null | undefined): string | null {
 const stripPort = (value: string): string => value.trim().toLowerCase().replace(/:\d{1,5}$/, "");
 
 export interface HostSettings {
-  /** ROOT_DOMAIN, for example markazify.com or localhost:3000. */
+  /** ROOT_DOMAIN, for example yourdomain.pk or localhost:3000. */
   rootDomain: string;
   /** PLATFORM_HOSTNAMES, comma separated. */
   platformHostnames: string;

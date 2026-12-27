@@ -118,6 +118,7 @@ export function adminAccountDeps(): AccountFlowDeps {
     users: User as unknown as AccountUserModelPort,
     tokens: AuthToken as unknown as AuthTokenModelPort,
     hashPassword: (plain) => hashPassword(plain) as Promise<string>,
+    passwordIsEmail: (plain, email) => passwordWeakness(plain, email) === 'email',
     sendEmail: (email) =>
       mongoose.connection.readyState === 1 ? enqueueEmail({ template: email.template, to: email.to, vars: email.vars, dedupeKey: email.dedupeKey }) : undefined,
     link: adminConsoleLink,
@@ -141,6 +142,8 @@ export const {
   sellerAccountStatusRequestSchema,
   sellerStoreLimitRequestSchema,
   passwordProblem,
+  passwordWeakness,
+  PASSWORD_WEAKNESS_TEXT,
 } = contracts;
 
 interface Schema<T> {

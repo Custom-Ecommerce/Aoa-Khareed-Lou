@@ -72,6 +72,26 @@ async function readSettingsDoc(select: string): Promise<SettingsDoc | null> {
   }
 }
 
+export interface CommissionPercents {
+  /** Gateway (card) orders of a store without its own percent. */
+  defaultCommissionRate: number;
+  codCommissionPercent: number;
+}
+
+const commissionPercentsOf = (doc: SettingsDoc | null): CommissionPercents => ({
+  defaultCommissionRate: validRate(doc?.defaultCommissionRate) ? doc.defaultCommissionRate : envRate(),
+  codCommissionPercent: validRate(doc?.codCommissionPercent) ? doc.codCommissionPercent : envCodRate(),
+});
+
+/**
+ * Sprint 17 (decision 26): the same two percents as readPlatformSettings, but a failed read THROWS. A percent that is about to be fixed on an order must
+ * never be a fallback that only stands for "the database did not answer".
+ */
+export async function readCommissionPercentsStrict(): Promise<CommissionPercents> {
+  const doc = await PlatformSettingsModel.findOne({ globalType: PLATFORM_SETTINGS_GLOBAL_TYPE }).select('defaultCommissionRate codCommissionPercent').lean();
+  return commissionPercentsOf(doc as SettingsDoc | null);
+}
+
 /**
  * The settings document in this database first (the admin console's copy, or the replica the sync receiver keeps), then the
  * environment, then the defaults (approval off, rate 4, COD 0). Each value falls back on its own. Never throws on a read failure.
@@ -81,8 +101,7 @@ export async function readPlatformSettings(): Promise<PlatformSettingsView> {
   const max = doc?.maxStoresPerSeller;
   return {
     storeApprovalRequired: typeof doc?.storeApprovalRequired === 'boolean' ? doc.storeApprovalRequired : envApproval(),
-    defaultCommissionRate: validRate(doc?.defaultCommissionRate) ? doc.defaultCommissionRate : envRate(),
-    codCommissionPercent: validRate(doc?.codCommissionPercent) ? doc.codCommissionPercent : envCodRate(),
+    ...commissionPercentsOf(doc),
     maxStoresPerSeller: typeof max === 'number' && Number.isInteger(max) && max >= 1 ? max : null,
   };
 }

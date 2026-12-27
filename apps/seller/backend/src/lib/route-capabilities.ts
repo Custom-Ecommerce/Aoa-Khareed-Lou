@@ -91,12 +91,14 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteAccess>> = Object.
   'internal/retention/run POST': 'system',
   'internal/subscription-payments GET': 'system',
   'internal/subscription-payments/confirm POST': 'system',
+  'internal/subscription-payments/proof GET': 'system',
   'internal/subscription-payments/reject POST': 'system',
   'internal/subscription-payments/void POST': 'system',
   'internal/subscriptions/expire GET': 'system',
   'internal/subscriptions/expire POST': 'system',
   'internal/support/contact/detail POST': 'system',
   'internal/support/contact/list POST': 'system',
+  'internal/support/contact/status POST': 'system',
   'internal/support/tickets/detail POST': 'system',
   'internal/support/tickets/list POST': 'system',
   'internal/support/tickets/reply POST': 'system',
@@ -309,6 +311,7 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteAccess>> = Object.
   'subscription/downgrade POST': 'account',
   'subscription/instructions GET': 'account',
   'subscription/payments POST': 'account',
+  'subscription/payments/[id]/proof GET': 'account',
   'subscription/payments/claim POST': 'account',
 
   // team

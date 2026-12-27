@@ -47,9 +47,9 @@ beforeEach(() => {
   };
   outbox = [];
   users = { [SELLER]: { _id: SELLER, name: 'Ayesha <b>Khan</b>', email: 'ayesha@example.com' } };
-  settingsDoc = { supportEmail: 'billing@markazify.test' };
+  settingsDoc = { supportEmail: 'billing@ourplatform.test' };
   stores = [{ _id: STORE, owner: SELLER }];
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
 
   OutboxModel.create = async (doc: Record<string, any>) => {
@@ -96,7 +96,7 @@ test('a claimed payment goes to the platform\'s support address with the seller,
   await sendPaymentClaimed(payment({ reference: '<img src=x onerror=alert(1)>' }));
   assert.equal(outbox.length, 1);
   const row = outbox[0]!;
-  assert.deepEqual([row.template, row.to, row.dedupeKey, row.status], ['payment_claimed', 'billing@markazify.test', 'payment_claimed:65a0000000000000000e0001', 'queued']);
+  assert.deepEqual([row.template, row.to, row.dedupeKey, row.status], ['payment_claimed', 'billing@ourplatform.test', 'payment_claimed:65a0000000000000000e0001', 'queued']);
   assert.match(row.subject, /Rs\. 2,500/);
   for (const part of ['ayesha@example.com', 'Growth', 'Rs. 2,500', 'JazzCash']) assert.ok(row.bodyText.includes(part), part);
   assert.equal(row.bodyHtml.includes('<img'), false);
@@ -114,7 +114,7 @@ test('no support email in the settings: nothing is queued; an unknown seller: no
   settingsDoc = {};
   await sendPaymentClaimed(payment());
   assert.equal(outbox.length, 0);
-  settingsDoc = { supportEmail: 'billing@markazify.test' };
+  settingsDoc = { supportEmail: 'billing@ourplatform.test' };
   await sendPaymentClaimed(payment({ seller: '65a000000000000000000099' }));
   assert.equal(outbox.length, 0);
 });
@@ -123,7 +123,7 @@ test('a confirmed payment tells the seller the plan, the amount, the end of the 
   await sendPaymentConfirmed(payment());
   const row = outbox[0]!;
   assert.deepEqual([row.template, row.to, row.dedupeKey], ['payment_confirmed', 'ayesha@example.com', 'payment_confirmed:65a0000000000000000e0001']);
-  for (const part of ['Growth', 'Rs. 2,500', '20 December 2026', 'https://seller.markazify.com/s/' + STORE + '/billing']) assert.ok(row.bodyText.includes(part), part);
+  for (const part of ['Growth', 'Rs. 2,500', '20 December 2026', 'https://seller.ourplatform.pk/s/' + STORE + '/billing']) assert.ok(row.bodyText.includes(part), part);
   await sendPaymentConfirmed(payment());
   assert.equal(outbox.length, 1, 'once per payment');
 });
@@ -149,10 +149,10 @@ test('without a reason the email says so instead of leaving a hole', async () =>
 });
 
 test('the billing link falls back to words when the portal address or the store is missing', async () => {
-  assert.equal(await billingLinkFor(SELLER), 'https://seller.markazify.com/s/' + STORE + '/billing');
+  assert.equal(await billingLinkFor(SELLER), 'https://seller.ourplatform.pk/s/' + STORE + '/billing');
   delete process.env.APP_BASE_URL_SELLER;
   assert.equal(await billingLinkFor(SELLER), 'your AoaKhareedLou dashboard');
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   stores = [];
   assert.equal(await billingLinkFor(SELLER), 'your AoaKhareedLou dashboard');
   await sendPaymentConfirmed(payment());
@@ -187,8 +187,16 @@ test('a seller with no email address gets no subscription email and the job is t
   assert.equal(outbox.length, 0);
 });
 
-test('mail dates are in UTC: late evening UTC is still that day, and a leap day prints as itself', () => {
-  assert.equal(formatMailDate(new Date('2026-12-20T23:59:00.000Z')), '20 December 2026');
+// Sprint 17 (decision 20): was "mail dates are in UTC", with 23:59 UTC on the 20th printed as 20 December.
+test('mail dates are Pakistan days: 19:00 UTC is already tomorrow, over a month, a year and a leap day', () => {
+  assert.equal(formatMailDate(new Date('2026-12-20T18:59:59.999Z')), '20 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-20T19:00:00.000Z')), '21 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-20T23:59:00.000Z')), '21 December 2026');
+  assert.equal(formatMailDate(new Date('2026-11-30T18:59:59.000Z')), '30 November 2026');
+  assert.equal(formatMailDate(new Date('2026-11-30T19:00:00.000Z')), '1 December 2026');
+  assert.equal(formatMailDate(new Date('2026-12-31T19:00:00.000Z')), '1 January 2027');
+  assert.equal(formatMailDate(new Date('2028-02-28T19:00:00.000Z')), '29 February 2028');
+  assert.equal(formatMailDate(new Date('2028-02-29T19:00:00.000Z')), '1 March 2028');
   assert.equal(formatMailDate(new Date('2028-02-29T00:00:00.000Z')), '29 February 2028');
   assert.equal(formatMailDate(new Date('2027-01-01T00:00:00.000Z')), '1 January 2027');
 });

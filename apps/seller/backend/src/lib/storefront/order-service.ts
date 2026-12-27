@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Types } from 'mongoose';
 import type { RiskAssessment } from '@markaz/contracts';
+import { commissionAtPlacement } from '@/lib/commission';
 import { isDuplicateKeyError } from '@/lib/http';
 import { discountRefusalMessage, toWholeRupees } from '@/lib/contracts';
 import { confirmationFieldsOf } from '@/lib/fraud';
@@ -224,6 +225,9 @@ export async function placeOrder(
   // Sprint 5 EP-11: the risk rules, on the priced total. Nothing is reserved yet, so this can take as long as it needs.
   const assessment = options.assess ? await options.assess({ total: totals.total, subtotal: totals.subtotal }) : null;
 
+  // Sprint 17 (decision 26): the commission percent this order will be charged, fixed now. Read before anything is reserved.
+  const commission = await commissionAtPlacement({ store: storeId, paymentMethod: request.paymentMethod });
+
   if (applied !== null && !(await claimDiscountUse(storeId, applied.discountId))) {
     // A retry of this very order may have taken the last use and saved by now.
     const saved = await findByKey(storeId, request.idempotencyKey);
@@ -291,6 +295,7 @@ export async function placeOrder(
       // rewrite this order. Only when the store had tax on: every other order keeps no tax fields and reads as tax 0. A card payment is charged `total`.
       ...(totals.taxMode ? { taxAmount: totals.taxAmount, taxMode: totals.taxMode, taxRatePercent, taxLabel: totals.taxLabel ?? null } : {}),
       ...(applied === null ? {} : { discountCode: applied.code, discountAmount: applied.amount, discountSnapshot: applied.snapshot }),
+      ...commission,
       ...(assessment === null ? {} : confirmationFieldsOf(assessment)),
       ...(request.paymentMethod === 'card' ? { stripeSessionExpiresAt: new Date(Date.now() + CARD_SESSION_LIFETIME_MS) } : {}),
     });

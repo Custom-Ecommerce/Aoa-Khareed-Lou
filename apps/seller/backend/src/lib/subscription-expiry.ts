@@ -1,4 +1,5 @@
 import type { EnqueueResult } from '@markaz/notifications';
+import { addDaysToDay, pakistanDayEnd, pakistanDayOf } from '@markaz/contracts/pakistan-day';
 import { databaseReady } from '@/lib/notifications';
 import { readPlanSettings, DEFAULT_GRACE_DAYS } from '@/lib/platform-settings';
 import { Subscription, SubscriptionPlanModel, writeAuditLog } from '@/lib/services';
@@ -29,7 +30,7 @@ import { guarded, sendSubscriptionExpired, sendSubscriptionExpiring, type Subscr
  */
 
 const DAY_MS = 86_400_000;
-/** The reminder goes out when the period ends within this many days. */
+/** The reminder goes out when the period ends within this many Pakistan days (today not counted), so from midnight in Pakistan on that day. */
 export const REMINDER_DAYS = 7;
 /** At most this many subscriptions per run (oldest first); the next run takes the rest. */
 export const EXPIRY_BATCH = 500;
@@ -155,13 +156,15 @@ export function expiryFilter(row: SubRow, from: string): Record<string, unknown>
   return { _id: row._id, status: from, revision: revision === 0 ? { $in: [0, null] } : revision };
 }
 
+/** The first moment that is too late for today's reminders: the end of the Pakistan day REMINDER_DAYS from now. */
+const reminderCutoff = (now: Date): Date => pakistanDayEnd(addDaysToDay(pakistanDayOf(now), REMINDER_DAYS));
+
 /** Pure: whether the "ending in 7 days" email is due: active, the period ends within REMINDER_DAYS, and the seller is not leaving or moving down. */
 export function needsReminder(row: SubRow, now: Date): boolean {
   if (row.status !== 'active' || row.cancelAtPeriodEnd === true || (row.pendingPlanKey ?? null) !== null) return false;
   const end = asDate(row.currentPeriodEnd);
   if (end === null) return false;
-  const t = now.getTime();
-  return end.getTime() > t && end.getTime() <= t + REMINDER_DAYS * DAY_MS;
+  return end > now && end < reminderCutoff(now);
 }
 
 const mailFieldsOf = (row: SubRow, periodEnd: Date): SubscriptionMailFields => ({
@@ -267,7 +270,7 @@ export async function runSubscriptionExpiry(options: ExpiryOptions = {}): Promis
     status: 'active',
     cancelAtPeriodEnd: { $ne: true },
     pendingPlanKey: null,
-    currentPeriodEnd: { $gt: now, $lte: new Date(now.getTime() + REMINDER_DAYS * DAY_MS) },
+    currentPeriodEnd: { $gt: now, $lt: reminderCutoff(now) },
   } as never)
     .sort({ currentPeriodEnd: 1, _id: 1 })
     .limit(EXPIRY_BATCH)

@@ -8,6 +8,7 @@ import { useMemoryAuthLimits } from '@/lib/account-support';
 import { setPlanLoader, type EffectivePlan } from '../src/lib/plan';
 import { settleRevalidations } from '../src/lib/revalidate';
 import { createFakeDnsResolver, setDnsResolver, type DnsResolverPort } from '../src/lib/domain-dns';
+import { LEGACY_VERIFY_LABEL } from '../src/lib/domain-service';
 import { createStubVercelDomains, createVercelDomains, setVercelDomains, type VercelDomainsPort } from '../src/lib/domain-vercel';
 import { textConditionsHold } from './support/text-condition';
 
@@ -87,9 +88,9 @@ beforeEach(() => {
   audits = [];
   purged = [];
   growth = true;
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   process.env.REVALIDATE_SECRET = 'r'.repeat(40);
-  process.env.CUSTOM_DOMAIN_CNAME_TARGET = 'cname.markazify.com';
+  process.env.CUSTOM_DOMAIN_CNAME_TARGET = 'cname.ourplatform.pk';
   delete process.env.CUSTOM_DOMAIN_A_TARGET;
   const saved = {
     connect: (mongoose as any).connect,
@@ -162,7 +163,7 @@ const doVerify = (token: string | null = tokenA, id = STORE_A, body: unknown = {
 const doDisconnect = (token: string | null = tokenA, id = STORE_A) => disconnect(req(id, token), params(id));
 const json = async (res: Response) => (await res.json()) as any;
 
-const dnsRight = (token: string) => createFakeDnsResolver({ txt: { ['_markazify-verify.' + HOST]: [token] }, cname: { [HOST]: ['cname.markazify.com.'] } });
+const dnsRight = (token: string) => createFakeDnsResolver({ txt: { ['_akl-verify.' + HOST]: [token] }, cname: { [HOST]: ['cname.ourplatform.pk.'] } });
 
 // ------------------------------------------------------------------------------------------------------- connect
 
@@ -177,8 +178,8 @@ test('connect: the records come back (CNAME and TXT), the status is pending, the
   const token = stores[STORE_A]!.domainToken as string;
   assert.match(token, /^mz-[0-9a-f]{36}$/);
   assert.deepEqual(body.dnsRecords, [
-    { type: 'CNAME', name: HOST, value: 'cname.markazify.com' },
-    { type: 'TXT', name: '_markazify-verify.' + HOST, value: token },
+    { type: 'CNAME', name: HOST, value: 'cname.ourplatform.pk' },
+    { type: 'TXT', name: '_akl-verify.' + HOST, value: token },
   ]);
   assert.equal(stores[STORE_A]!.domain, HOST);
   assert.equal(audits[0]!.action, 'store.domain_connect');
@@ -205,7 +206,7 @@ test('connect: the same host again changes nothing and keeps the token; a new ho
 });
 
 test('connect: a bad host is a 400 DOMAIN_INVALID naming the field, and nothing is written', async () => {
-  for (const bad of ['https://shop.zara.pk/', 'localhost', '10.0.0.1', 'markazify.com', 'zara.markazify.com']) {
+  for (const bad of ['https://shop.zara.pk/', 'localhost', '10.0.0.1', 'ourplatform.pk', 'zara.ourplatform.pk']) {
     const res = await doConnect(bad);
     assert.equal(res.status, 400, bad);
     const body = await json(res);
@@ -298,9 +299,21 @@ test('verify: token and target both right: verified, the Vercel add is called on
   assert.equal(audits.at(-1)!.action, 'store.domain_verified');
 });
 
+test('decision 33: a domain set up with the old record name becomes verified, and one that is verified stays so on a new check; the answer shows the new name', async () => {
+  const token = await connected();
+  const oldRecord = () => createFakeDnsResolver({ txt: { [LEGACY_VERIFY_LABEL + '.' + HOST]: [token] }, cname: { [HOST]: ['cname.ourplatform.pk'] } });
+  setDnsResolver(oldRecord());
+  for (const round of ['pending becomes verified', 'verified stays verified']) {
+    const body = await json(await doVerify());
+    assert.deepEqual([body.customDomainStatus, body.failureReason], ['verified', null], round);
+    assert.equal(body.dnsRecords.find((r: any) => r.type === 'TXT').name, '_akl-verify.' + HOST);
+  }
+  assert.equal(stores[STORE_A]!.domainToken, token);
+});
+
 test('verify: the TXT token missing is failed / token_missing with a plain message, and Vercel is never called', async () => {
   await connected();
-  setDnsResolver(createFakeDnsResolver({ cname: { [HOST]: ['cname.markazify.com'] } }));
+  setDnsResolver(createFakeDnsResolver({ cname: { [HOST]: ['cname.ourplatform.pk'] } }));
   const body = await json(await doVerify());
   assert.equal(body.customDomainStatus, 'failed');
   assert.equal(body.failureReason, 'token_missing');
@@ -310,7 +323,7 @@ test('verify: the TXT token missing is failed / token_missing with a plain messa
 
 test('verify: the token right but the CNAME wrong is failed / target_wrong', async () => {
   const token = await connected();
-  setDnsResolver(createFakeDnsResolver({ txt: { ['_markazify-verify.' + HOST]: [token] }, cname: { [HOST]: ['someone-else.example.net'] } }));
+  setDnsResolver(createFakeDnsResolver({ txt: { ['_akl-verify.' + HOST]: [token] }, cname: { [HOST]: ['someone-else.example.net'] } }));
   const body = await json(await doVerify());
   assert.equal(body.customDomainStatus, 'failed');
   assert.equal(body.failureReason, 'target_wrong');
@@ -318,9 +331,9 @@ test('verify: the token right but the CNAME wrong is failed / target_wrong', asy
 
 test('verify: a resolver error and a resolver timeout are failed with their own reasons', async () => {
   await connected();
-  setDnsResolver(createFakeDnsResolver({ failing: { ['_markazify-verify.' + HOST]: 'error' } }));
+  setDnsResolver(createFakeDnsResolver({ failing: { ['_akl-verify.' + HOST]: 'error' } }));
   assert.equal((await json(await doVerify())).failureReason, 'dns_error');
-  setDnsResolver(createFakeDnsResolver({ failing: { ['_markazify-verify.' + HOST]: 'timeout' } }));
+  setDnsResolver(createFakeDnsResolver({ failing: { ['_akl-verify.' + HOST]: 'timeout' } }));
   assert.equal((await json(await doVerify())).failureReason, 'dns_timeout');
 });
 
@@ -353,7 +366,7 @@ test('verify: a failed check keeps a verified store verified (only checkedAt and
   const token = await connected();
   setDnsResolver(dnsRight(token));
   await doVerify();
-  setDnsResolver(createFakeDnsResolver({ failing: { ['_markazify-verify.' + HOST]: 'timeout' } }));
+  setDnsResolver(createFakeDnsResolver({ failing: { ['_akl-verify.' + HOST]: 'timeout' } }));
   const body = await json(await doVerify());
   assert.equal(body.customDomainStatus, 'verified');
   assert.equal(body.failureReason, 'dns_timeout');
@@ -391,7 +404,7 @@ test('verify: a domain changed between the read and the write is 409 and the new
       stores[STORE_A]!.domain = 'other.zara.pk';
       return [token];
     },
-    resolveCname: async () => ['cname.markazify.com'],
+    resolveCname: async () => ['cname.ourplatform.pk'],
     resolve4: async () => [],
   };
   setDnsResolver(slow);

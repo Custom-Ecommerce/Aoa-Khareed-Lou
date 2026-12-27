@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
+import { platformHomeUrl } from "@/lib/platform-home";
 
-/** Canonical origin for marketing URLs. Used by metadataBase, sitemap and robots. */
 /** The share card made from the logo mark (apps/storefront/public/brand/og-image.png, 1200 x 630). */
 export const BRAND_SHARE_IMAGE_PATH = "/brand/og-image.png";
 
-export const SITE_URL = new URL(`https://${BRAND.domain}`);
+/** Canonical origin for marketing URLs. Used by metadataBase, sitemap and robots. It is ROOT_DOMAIN (on this machine http://localhost:3000), never a built-in address. */
+export const SITE_URL = new URL(platformHomeUrl());
 
 export interface PageMetaInput {
   /** Page title. The root title template adds "| <platform name>" automatically. Without one (the home page) the site's default title is used. */

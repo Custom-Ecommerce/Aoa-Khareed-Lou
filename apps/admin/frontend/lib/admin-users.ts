@@ -1,3 +1,4 @@
+import { passwordWeaknessText } from "@markaz/contracts/password-rules";
 import type { AdminUser } from "@/lib/contracts";
 
 /**
@@ -73,5 +74,7 @@ export const statusText = (user: Pick<AdminUser, "accountStatus" | "accepted">):
 export function newPasswordProblem(password: string, confirm: string): string | null {
   if (password.length < 8) return "The password must be at least 8 characters.";
   if (password.length > 200) return "The password is too long.";
+  const weak = passwordWeaknessText(password);
+  if (weak !== null) return weak;
   return password === confirm ? null : "The two passwords are not the same.";
 }

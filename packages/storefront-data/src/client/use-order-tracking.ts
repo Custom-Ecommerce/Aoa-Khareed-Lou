@@ -15,6 +15,8 @@ export interface UseOrderTrackingResult {
   /** The same states as the order lookup: "not_found" is an answer, not a failure. */
   status: OrderLookupStatus;
   tracking: StorefrontOrderTracking | null;
+  /** The phone that found this order (BUG-S17-004): the credential of what follows (return, review), whatever is typed in the box later. Empty without an order. */
+  trackedPhone: string;
   failure: OrderLookupFailure | null;
   setField: (field: OrderLookupField, value: string) => void;
   submit: () => Promise<void>;
@@ -38,6 +40,7 @@ export function useOrderTracking(initialOrderId = ""): UseOrderTrackingResult {
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState<OrderLookupStatus>("editing");
   const [tracking, setTracking] = useState<StorefrontOrderTracking | null>(null);
+  const [trackedPhone, setTrackedPhone] = useState("");
   const [failure, setFailure] = useState<OrderLookupFailure | null>(null);
   const inFlight = useRef(false);
 
@@ -64,9 +67,11 @@ export function useOrderTracking(initialOrderId = ""): UseOrderTrackingResult {
     try {
       const found = await transport.trackOrder(validation.data);
       setTracking(found);
+      setTrackedPhone(found === null ? "" : validation.data.phone);
       setStatus(found === null ? "not_found" : "found");
     } catch (error) {
       setTracking(null);
+      setTrackedPhone("");
       setFailure(toFailure(error));
       setStatus("error");
     } finally {
@@ -74,5 +79,5 @@ export function useOrderTracking(initialOrderId = ""): UseOrderTrackingResult {
     }
   }, [values, transport]);
 
-  return { values, errors, status, tracking, failure, setField, submit };
+  return { values, errors, status, tracking, trackedPhone, failure, setField, submit };
 }

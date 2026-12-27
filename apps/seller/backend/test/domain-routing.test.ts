@@ -70,8 +70,8 @@ test('the host is normalised with the S7-B5 helper: case, a port-less punycode f
   assert.equal((await lookup('SHOP.Zara.PK')).status, 200);
   assert.deepEqual(filters.at(-1), { domain: 'shop.zara.pk', $and: [{ domain: { $type: 'string' } }], customDomainStatus: 'verified' });
   filters = [];
-  for (const bad of ['localhost', '127.0.0.1', 'shop.localhost', 'a.internal', 'https://shop.zara.pk', 'shop.zara.pk:3000', 'x'.repeat(300) + '.com', 'markazify.com']) {
-    process.env.STOREFRONT_URL = 'https://markazify.com';
+  for (const bad of ['localhost', '127.0.0.1', 'shop.localhost', 'a.internal', 'https://shop.zara.pk', 'shop.zara.pk:3000', 'x'.repeat(300) + '.com', 'ourplatform.pk']) {
+    process.env.STOREFRONT_URL = 'https://ourplatform.pk';
     const res = await lookup(bad);
     assert.equal(res.status, 404, bad);
   }

@@ -259,10 +259,10 @@ function TrackOrderContent({ initialOrderId }: { initialOrderId: string }) {
                   ))}
                 </ol>
 
-                {/* Sprint 5 EP-13.US01.T04: a delivered order can be returned. The phone is the one typed above (kept in state only). */}
-                {tracking.status === "delivered" ? <ReturnRequest orderId={tracking.orderId} phone={lookup.values.phone} /> : null}
+                {/* Sprint 5 EP-13.US01.T04: a delivered order can be returned. The phone is the one that found the order (kept in state only). */}
+                {tracking.status === "delivered" ? <ReturnRequest key={tracking.orderId} orderId={tracking.orderId} phone={lookup.trackedPhone} /> : null}
                 {/* Sprint 5 EP-21.US01.T04: and its items can be reviewed (published at once). */}
-                {tracking.status === "delivered" ? <ReviewOrder orderId={tracking.orderId} phone={lookup.values.phone} /> : null}
+                {tracking.status === "delivered" ? <ReviewOrder key={"review-" + tracking.orderId} orderId={tracking.orderId} phone={lookup.trackedPhone} /> : null}
               </div>
             )}
           </div>

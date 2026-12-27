@@ -96,15 +96,15 @@ export function forwardedIdempotencyKey(value: string | null): Record<string, st
 }
 
 /**
- * POST /api/proxy/stores/:id/pos/sales (Sprint 10, S10-B4): the counter sale, with the browser's Idempotency-Key forwarded (one key per finish attempt, the
- * same key on a retry), so a double click or a lost answer never makes two sales.
+ * POST /api/proxy/stores/:id/<tail> with the browser's Idempotency-Key forwarded (one key per attempt, the same key on a retry), so a double click or a lost
+ * answer never makes two: the counter sale (Sprint 10, S10-B4) and the counter refund (Sprint 17, decision 18).
  */
-export function proxyStorePosSale(req: NextRequest, id: string) {
-  return proxyPost(req, `/api/stores/${encodeURIComponent(id)}/pos/sales`, {
+export function proxyStorePostOnce(req: NextRequest, id: string, tail: string, logScope: string) {
+  return proxyPost(req, `/api/stores/${encodeURIComponent(id)}/${tail}`, {
     auth: "dashboard",
     storeScope: "required",
     bindStore: false,
-    logScope: "[proxy store pos sale]",
+    logScope,
     guard: ownStoreGuard(id),
     headers: forwardedIdempotencyKey(req.headers.get("idempotency-key")),
     body: objectBody,

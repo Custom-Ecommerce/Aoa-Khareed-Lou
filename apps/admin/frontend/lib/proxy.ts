@@ -86,6 +86,26 @@ export async function proxyToBackend(request: NextRequest, path: string, init: P
   });
 }
 
+const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Sprint 17 (decision 15): a picture that only an operator may see (a payment proof). Only a picture type is ever passed on, and nothing is cached. */
+export async function proxyPicture(request: NextRequest, path: string): Promise<Response> {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!token) return fail(401, "Authentication required");
+  let upstream: Response;
+  try {
+    upstream = await backendFetch(path, { method: "GET", headers: { authorization: "Bearer " + token, ...clientAddressHeaders(request.headers) } }, 30000);
+  } catch (err) {
+    return fail(503, err instanceof BackendUnavailableError ? err.message : "The admin backend is unavailable");
+  }
+  if (!upstream.ok) return fail([401, ...PASS_THROUGH].includes(upstream.status) ? upstream.status : 502, "The picture could not be loaded");
+  const contentType = upstream.headers.get("content-type") ?? "";
+  if (!PICTURE_TYPES.includes(contentType)) return fail(502, "Unexpected response from the admin backend");
+  return new Response(await upstream.arrayBuffer(), {
+    headers: { "Content-Type": contentType, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}
+
 /** What a picture upload can be answered with besides the usual statuses: too large, not a picture type, the image store refused it. */
 const UPLOAD_PASS_THROUGH = [...PASS_THROUGH, 413, 415, 502];
 

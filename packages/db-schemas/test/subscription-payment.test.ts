@@ -43,6 +43,15 @@ test('the reference is at most 100 characters and the proof is an https link of 
   }
 });
 
+test('the proof picture: where the private file is, one of three formats, none by default (Sprint 17, decision 15)', () => {
+  assert.equal(new SubscriptionPayment(base).proofImage, null);
+  const proofImage = { publicId: 'markaz/payment-proofs/abc', format: 'png', bytes: 48, width: 90, height: 160 };
+  const doc = new SubscriptionPayment({ ...base, proofImage });
+  assert.equal(doc.validateSync(), undefined);
+  assert.deepEqual((doc.toObject() as { proofImage?: unknown }).proofImage, proofImage);
+  for (const bad of [{ ...proofImage, format: 'pdf' }, { ...proofImage, publicId: undefined }]) assert.notEqual(new SubscriptionPayment({ ...base, proofImage: bad }).validateSync(), undefined);
+});
+
 test('the dates are dates and the revision cannot be negative', () => {
   assert.equal(new SubscriptionPayment({ ...base, periodStart: '2026-11-01T00:00:00Z', periodEnd: '2026-12-01T00:00:00Z', decidedAt: '2026-11-01T00:00:00Z' }).validateSync(), undefined);
   assert.notEqual(new SubscriptionPayment({ ...base, periodEnd: 'soon' }).validateSync(), undefined);

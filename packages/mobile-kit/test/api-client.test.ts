@@ -119,8 +119,8 @@ describe('API client', () => {
 
 describe('small helpers', () => {
   it('picks the server address: configured first, the Expo computer in development only, https in a release', () => {
-    expect(resolveApiUrl({ configured: 'https://api.markazify.com/', devPort: 4001, dev: false })).toEqual({ ok: true, url: 'https://api.markazify.com' });
-    expect(resolveApiUrl({ configured: 'http://api.markazify.com', devPort: 4001, dev: false }).ok).toBe(false);
+    expect(resolveApiUrl({ configured: 'https://api.ourplatform.pk/', devPort: 4001, dev: false })).toEqual({ ok: true, url: 'https://api.ourplatform.pk' });
+    expect(resolveApiUrl({ configured: 'http://api.ourplatform.pk', devPort: 4001, dev: false }).ok).toBe(false);
     expect(resolveApiUrl({ configured: 'not a url', devPort: 4001, dev: true }).ok).toBe(false);
     expect(resolveApiUrl({ configured: 'http://user@evil.example', devPort: 4001, dev: true }).ok).toBe(false);
     expect(resolveApiUrl({ configured: '', hostUri: '192.168.1.5:8081', devPort: 4001, dev: true })).toEqual({ ok: true, url: 'http://192.168.1.5:4001' });

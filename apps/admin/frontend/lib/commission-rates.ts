@@ -43,7 +43,7 @@ export function parseRateInput(text: string): number | null {
 /** The sentence the confirmation step shows. A null rate means the platform default. */
 export function describeRateChange(subject: string, from: number | null, to: number | null, defaultRate: number): string {
   const label = (rate: number | null) => (rate === null ? "the platform default (" + defaultRate + "%)" : rate + "%");
-  return subject + ": " + label(from) + " to " + label(to) + ". It applies to gateway (card) orders paid after this change, never to cash on delivery; existing ledger entries are not rewritten.";
+  return subject + ": " + label(from) + " to " + label(to) + ". It applies to gateway (card) orders placed after this change, never to cash on delivery; existing ledger entries are not rewritten.";
 }
 
 export const historyParser = {

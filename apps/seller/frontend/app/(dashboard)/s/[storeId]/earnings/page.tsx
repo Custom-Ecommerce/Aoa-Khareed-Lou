@@ -26,6 +26,7 @@ import {
   customRangeProblem,
   earningsQuery,
   entryAmountText,
+  entryRateText,
   entryTypeText,
   formatPkr,
   payoutStatusLabel,
@@ -58,12 +59,18 @@ const entryColumns = [
   {
     header: "Amount",
     className: "text-right",
-    render: (entry: EarningsEntry) => <span className="tabular-nums font-medium">{entryAmountText(entry)}</span>,
+    render: (entry: EarningsEntry) => (
+      <>
+        <span className="tabular-nums font-medium">{entryAmountText(entry)}</span>
+        {/* The Rate column is hidden on a phone, so the percent goes under the amount there. */}
+        <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">{entryRateText(entry)}</span>
+      </>
+    ),
   },
   {
     header: "Rate",
     className: "hidden text-right sm:table-cell",
-    render: (entry: EarningsEntry) => <span className="tabular-nums text-muted-foreground">{entry.rate}%</span>,
+    render: (entry: EarningsEntry) => <span className="tabular-nums text-muted-foreground">{entryRateText(entry)}</span>,
   },
   {
     header: "Paid out",
@@ -227,7 +234,7 @@ export default function DashboardEarningsPage() {
             <SectionCard title="How commission works" description="The rates that apply to your store now">
               <div className="flex flex-col gap-2 text-sm" data-slot="commission-explainer">
                 <p>{commissionRatesText(rates)}</p>
-                <p className="text-muted-foreground">Commission is a share of the order value. Every row in the ledger shows the rate it was charged at. With cash on delivery the customer pays the courier. Card money is collected by the platform and paid out to you after commission.</p>
+                <p className="text-muted-foreground">Commission is a share of the order value. The rate of an order is fixed when it is placed, and every row in the ledger shows the rate it was charged at. With cash on delivery the customer pays the courier. Card money is collected by the platform and paid out to you after commission.</p>
               </div>
             </SectionCard>
           ) : null}

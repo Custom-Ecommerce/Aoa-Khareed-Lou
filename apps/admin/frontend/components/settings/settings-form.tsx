@@ -181,7 +181,7 @@ export function SettingsForm({ settings, onReload }: { settings: AdminPlatformSe
               </span>
             </div>
             <p id="settings-cod-rate-hint" className="text-xs text-muted-foreground">
-              A percentage from {ADMIN_SETTINGS_RATE_MIN} to {ADMIN_SETTINGS_RATE_MAX}. 0 means cash on delivery orders carry no commission. A store&apos;s own rate never applies to them. Orders already recorded keep the percent they were recorded at. Sent to sellers.
+              A percentage from {ADMIN_SETTINGS_RATE_MIN} to {ADMIN_SETTINGS_RATE_MAX}. 0 means cash on delivery orders carry no commission. A store&apos;s own rate never applies to them. An order keeps the percent it was placed at; a change applies to orders placed after it. Sent to sellers.
             </p>
             <FieldError id="settings-cod-rate-error" message={shown.codCommissionPercent} />
           </div>

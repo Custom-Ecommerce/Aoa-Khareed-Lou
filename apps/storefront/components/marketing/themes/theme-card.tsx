@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { TEXT_LINK } from "@/components/marketing/cta/actions";
-import type { ThemeItem } from "@/content/marketing/themes";
+import { THEME_PICTURE_SIZE, themePicture, type ThemeItem } from "@/content/marketing/themes";
 
 /**
- * One theme, on the home page and on /themes. With a picture from the Themes showcase it shows that picture (and the admin's label under it); without one it shows the
- * name and the description only: no stand-in screen.
+ * One theme on /themes: its picture (the one uploaded in the Themes showcase, else the shipped screenshot of an example store) with the admin's label under it, its name
+ * and its description.
  */
 export function ThemeCard({
   theme,
@@ -16,20 +16,21 @@ export function ThemeCard({
 }: {
   theme: ThemeItem;
   headingTag?: "h2" | "h3";
-  /** The label under an uploaded picture ("Example store"): the admin's words, from the Themes showcase section. */
+  /** The label under the picture ("Example store"): the admin's words, from the Themes showcase section. */
   exampleLabel?: string;
   priority?: boolean;
   /** The home page's strip: name, description and the way to the details, nothing else. */
   compact?: boolean;
 }) {
   const Heading = headingTag;
+  const picture = themePicture(theme);
 
   return (
     <article aria-labelledby={`theme-${theme.id}-title`} className="mk-card mk-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card">
-      {theme.image ? (
+      {picture ? (
         <figure className="border-b border-border bg-muted">
-          <div className="relative aspect-[4/3]">
-            <Image src={theme.image.url} alt={theme.image.alt} fill priority={priority} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw" className="object-cover object-top" />
+          <div className="relative aspect-[16/10]">
+            <Image src={picture.url} alt={picture.alt} {...THEME_PICTURE_SIZE} priority={priority} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw" className="absolute inset-0 h-full w-full object-cover object-top" />
           </div>
           {exampleLabel ? <figcaption className="px-5 py-2 text-sm text-muted-foreground">{exampleLabel}</figcaption> : null}
         </figure>

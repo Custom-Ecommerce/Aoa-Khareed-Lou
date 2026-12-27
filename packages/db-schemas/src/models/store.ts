@@ -21,7 +21,7 @@ slug: string;
 internalHandle?: string | null;
 domain?: string | null;
 customDomainStatus: (typeof CUSTOM_DOMAIN_STATUSES)[number];
-/** S7-B5: the random token a seller puts in the _markazify-verify TXT record. Never selected by default, never shown to another seller. */
+/** S7-B5: the random token a seller puts in the _akl-verify TXT record. Never selected by default, never shown to another seller. */
 domainToken?: string | null;
 domainCheckedAt?: Date | null;
 /** A short code (token_missing, target_wrong, dns_error, dns_timeout, vercel_failed) of the last failed check. */

@@ -61,7 +61,7 @@ export function referralExportHref(range: Pick<ReferralListState, "from" | "to">
 
 export const rangeProblem = (from: string, to: string): string | null => (from !== "" && to !== "" && from > to ? "The start date is after the end date." : null);
 
-const date = (iso: string): string => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (iso: string): string => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" });
 
 export const monthsText = (row: Pick<AdminReferralRow, "status" | "months">): string =>
   row.status === "rewarded" ? `${row.months} free ${row.months === 1 ? "month" : "months"}` : "No reward";

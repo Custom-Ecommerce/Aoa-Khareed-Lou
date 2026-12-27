@@ -13,7 +13,7 @@ import {
 } from "./tenancy-host";
 import { domainResolveTag, isAllowedRevalidateTag, storeResolveTag } from "./revalidate/tags";
 
-const SETTINGS = { rootDomain: "markazify.com", platformHostnames: "127.0.0.1,[::1],www.markazify.com" };
+const SETTINGS = { rootDomain: "ourplatform.pk", platformHostnames: "127.0.0.1,[::1],www.ourplatform.pk" };
 const LOCAL = { rootDomain: "localhost:3000", platformHostnames: "" };
 
 const headers = (values: Record<string, string>) => ({ get: (name: string) => values[name.toLowerCase()] ?? null });
@@ -44,23 +44,23 @@ describe("customDomainKey", () => {
 
 describe("classifyHost", () => {
   it("the root domain and the platform hostnames are the platform, with or without a port", () => {
-    assert.deepEqual(classifyHost("markazify.com", SETTINGS), { kind: "platform", host: "markazify.com" });
-    assert.equal(classifyHost("MARKAZIFY.COM:443", SETTINGS).kind, "platform");
+    assert.deepEqual(classifyHost("ourplatform.pk", SETTINGS), { kind: "platform", host: "ourplatform.pk" });
+    assert.equal(classifyHost("OURPLATFORM.PK:443", SETTINGS).kind, "platform");
     assert.equal(classifyHost("127.0.0.1", SETTINGS).kind, "platform");
-    assert.equal(classifyHost("www.markazify.com", SETTINGS).kind, "platform");
+    assert.equal(classifyHost("www.ourplatform.pk", SETTINGS).kind, "platform");
     assert.equal(classifyHost("localhost:3000", LOCAL).kind, "platform");
     assert.equal(classifyHost("localhost", LOCAL).kind, "platform");
   });
   it("a host under the root is a subdomain (a store, a demo or a reserved label)", () => {
-    assert.equal(classifyHost("zara.markazify.com", SETTINGS).kind, "subdomain");
-    assert.equal(classifyHost("theme.stiletto.markazify.com", SETTINGS).kind, "subdomain");
+    assert.equal(classifyHost("zara.ourplatform.pk", SETTINGS).kind, "subdomain");
+    assert.equal(classifyHost("theme.stiletto.ourplatform.pk", SETTINGS).kind, "subdomain");
     assert.equal(classifyHost("zara.localhost:3000", LOCAL).kind, "subdomain");
     assert.equal(classifyHost("shop1.localhost", LOCAL).kind, "subdomain");
   });
   it("any other host is a custom domain candidate, including one that only ENDS like the root", () => {
     assert.equal(classifyHost("shop.zara.pk", SETTINGS).kind, "custom");
-    assert.equal(classifyHost("notmarkazify.com", SETTINGS).kind, "custom");
-    assert.equal(classifyHost("markazify.com.evil.pk", SETTINGS).kind, "custom");
+    assert.equal(classifyHost("notourplatform.pk", SETTINGS).kind, "custom");
+    assert.equal(classifyHost("ourplatform.pk.evil.pk", SETTINGS).kind, "custom");
     assert.equal(classifyHost("shop1.localtest.me", LOCAL).kind, "custom");
     assert.equal(classifyHost("evil-localhost", LOCAL).kind, "custom");
   });
@@ -74,9 +74,9 @@ describe("classifyHost", () => {
     assert.equal(classifyHost("[::1]:3000", SETTINGS).kind, "platform");
   });
   it("the label of a store subdomain is exactly one label under the root", () => {
-    assert.equal(subdomainLabel("zara.markazify.com", "markazify.com"), "zara");
-    assert.equal(subdomainLabel("a.b.markazify.com", "markazify.com"), null);
-    assert.equal(subdomainLabel("shop.zara.pk", "markazify.com"), null);
+    assert.equal(subdomainLabel("zara.ourplatform.pk", "ourplatform.pk"), "zara");
+    assert.equal(subdomainLabel("a.b.ourplatform.pk", "ourplatform.pk"), null);
+    assert.equal(subdomainLabel("shop.zara.pk", "ourplatform.pk"), null);
     assert.equal(subdomainLabel("zara.localhost", "localhost:3000"), "zara");
   });
 });
@@ -117,7 +117,7 @@ describe("the preview cookie is host-only", () => {
 
 describe("customDomainRedirect", () => {
   const live = { status: "active", domain: "shop.zara.pk", redirectToCustomDomain: true };
-  const base = { requestHost: "zara.markazify.com", requestKind: "subdomain" as const, store: live, preview: false, pathAndSearch: "/products/blue-shirt?x=1" };
+  const base = { requestHost: "zara.ourplatform.pk", requestKind: "subdomain" as const, store: live, preview: false, pathAndSearch: "/products/blue-shirt?x=1" };
   it("sends the subdomain to the same path on the custom host, permanently decided by the caller", () => {
     assert.equal(customDomainRedirect(base), "https://shop.zara.pk/products/blue-shirt?x=1");
     assert.equal(customDomainRedirect({ ...base, scheme: "http" }), "http://shop.zara.pk/products/blue-shirt?x=1");

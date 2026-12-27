@@ -1,3 +1,4 @@
+import { pakistanDayRange } from '@markaz/contracts/pakistan-day';
 import * as csvNs from '@markaz/platform-kit/csv';
 import { AdminHttpError } from '@/lib/admin-auth';
 import { unwrapCjs } from '@/lib/cjs';
@@ -34,7 +35,7 @@ export interface AuditExportQuery {
   to: string | null;
 }
 
-/** The export's filters: action and q as on the page, from and to as UTC days (to inclusive). 400 names a bad one. */
+/** The export's filters: action and q as on the page, from and to as Pakistan days (to inclusive). 400 names a bad one. */
 export function parseExportQuery(params: URLSearchParams): AuditExportQuery {
   const base = parseAuditQuery(params);
   if (!base.ok) {
@@ -53,10 +54,8 @@ export function parseExportQuery(params: URLSearchParams): AuditExportQuery {
 
 export function exportFilter(query: AuditExportQuery): Doc {
   const base = buildAuditFilter({ page: 1, limit: 1, q: query.q, action: query.action });
-  const range: Doc = {};
-  if (query.from) range.$gte = new Date(query.from + 'T00:00:00.000Z');
-  if (query.to) range.$lt = new Date(new Date(query.to + 'T00:00:00.000Z').getTime() + 86_400_000);
-  if (Object.keys(range).length === 0) return base;
+  const range = pakistanDayRange(query.from, query.to);
+  if (range === null) return base;
   return Object.keys(base).length === 0 ? { createdAt: range } : { $and: [base, { createdAt: range }] };
 }
 

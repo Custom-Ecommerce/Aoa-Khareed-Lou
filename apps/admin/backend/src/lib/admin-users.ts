@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { AdminUser } from '@markaz/contracts';
 import { AdminHttpError } from '@/lib/admin-auth';
-import { adminConsoleLink, enqueueEmail, passwordProblem } from '@/lib/admin-account';
+import { adminConsoleLink, enqueueEmail, PASSWORD_WEAKNESS_TEXT, passwordProblem, passwordWeakness } from '@/lib/admin-account';
 import { revokeAdminMobileDevices } from '@/lib/mobile-auth';
 import { AuthToken, User, assertCan, effectiveAdminLevel, hashPassword, writeAuditLog } from '@/lib/workspace';
 import * as authNs from '@markaz/auth';
@@ -97,6 +97,10 @@ export async function inviteAdminUser(actorId: string, input: { name: string; em
 export async function acceptAdminInvite(token: string, password: string): Promise<{ ok: true }> {
   const problem = passwordProblem(password);
   if (problem !== null) throw new AdminHttpError(400, 'The password is not accepted: ' + problem + '.', 'ACCOUNT_BODY_INVALID', 'password');
+  // Sprint 17 (decision 6): the own email address is refused before the link is used, so the link still works for a better password.
+  const invitedId = await auth.authTokenOwner(AuthToken as unknown as authNs.AuthTokenModelPort, token, ['admin_invite']);
+  const invited = invitedId === null ? null : ((await User.findOne({ _id: invitedId, role: 'admin' } as never).select('email').lean()) as { email?: unknown } | null);
+  if (typeof invited?.email === 'string' && passwordWeakness(password, invited.email) !== null) throw new AdminHttpError(400, PASSWORD_WEAKNESS_TEXT.email, 'ACCOUNT_BODY_INVALID', 'password');
   const consumed = await auth.consumeAuthToken(AuthToken as unknown as authNs.AuthTokenModelPort, token, ['admin_invite']);
   if (!consumed) throw new AdminHttpError(400, 'This link is not valid any more. Ask the owner for a new invitation.', 'TOKEN_INVALID');
   const passwordHash = (await hashPassword(password)) as string;

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { objectIdSchema } from './object-id';
 import { USER_ROLES } from './user';
 import { passwordSchema } from './account';
+import { PASSWORD_WEAKNESS_ISSUE, passwordWeakness } from './password-rules';
 import { hasVisibleText } from './visible-text';
 
 /** The session user as /api/users/me and the login and signup responses return it (id, not _id). */
@@ -26,6 +27,9 @@ export const signupRequestSchema = z.object({
   // Sprint 8 (S8-B5): a referral code (?ref=) and a phone for the self-referral check. Deliberately unchecked here: a bad value is ignored, never a 400.
   ref: z.unknown().optional(),
   phone: z.unknown().optional(),
+}).superRefine((value, context) => {
+  // Sprint 17 (decision 6): the account's own address is no password. The other requests do not carry the email; their routes check it.
+  if (passwordWeakness(value.password, value.email) === 'email') context.addIssue({ code: 'custom', path: ['password'], message: PASSWORD_WEAKNESS_ISSUE.email });
 });
 
 export const authResponseSchema = z.object({

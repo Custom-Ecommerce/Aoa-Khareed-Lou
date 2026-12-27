@@ -5,6 +5,7 @@ import {
   consumeAuthToken,
   createAuthToken,
   createAuthRateLimiter,
+  rateWindow,
   createSessionGuard,
   hashAuthToken,
   memoryRateCounterStore,
@@ -144,4 +145,18 @@ test('the limiter counts, refuses past the limit with a Retry-After, resets, and
   const open = createAuthRateLimiter(() => broken, () => {});
   await open.consume(rule, 'c@example.com', now);
   await open.assertBelow(rule, 'c@example.com', now);
+});
+
+test('a day rule can start at midnight in Pakistan: offsetMs moves the windows; a rule without it keeps the clock windows', () => {
+  const DAY = 86_400_000;
+  const rule = { name: 'day', limit: 1, windowMs: DAY, offsetMs: 5 * 3_600_000 };
+  const start = (utc: string): string => new Date(Number(rateWindow(rule, 'x', Date.parse(utc)).key.split(':').at(-1))).toISOString();
+  assert.equal(start('2026-12-23T18:59:59.999Z'), '2026-12-22T19:00:00.000Z');
+  assert.equal(start('2026-12-23T19:00:00.000Z'), '2026-12-23T19:00:00.000Z');
+  assert.equal(start('2026-12-23T23:59:00.000Z'), '2026-12-23T19:00:00.000Z');
+  assert.equal(start('2028-02-29T18:59:59.000Z'), '2028-02-28T19:00:00.000Z');
+  const w = rateWindow(rule, 'x', Date.parse('2026-12-23T18:59:00.000Z'));
+  assert.deepEqual([new Date(w.windowEnd).toISOString(), w.retryAfterSeconds], ['2026-12-23T19:00:00.000Z', 60]);
+  const plain = rateWindow({ name: 'day', limit: 1, windowMs: DAY }, 'x', Date.parse('2026-12-23T19:00:00.000Z'));
+  assert.equal(new Date(plain.windowEnd).toISOString(), '2026-12-24T00:00:00.000Z');
 });

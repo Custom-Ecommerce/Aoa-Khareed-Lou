@@ -23,6 +23,7 @@
     "./cache-tags": "./src/revalidate/tags.ts",
     "./client-ip": "./src/client-ip.ts",
     "./tenancy-host": "./src/tenancy-host.ts",
+    "./root-domain": "./src/root-domain.ts",
     "./signed-client-address": "./src/signed-client-address.ts",
     "./socket-address": "./src/socket-address.ts",
     "./csv": "./src/csv.ts",

@@ -3,6 +3,8 @@
  * endpoint a page posts to, what it sends, what is checked first, and the words of the answer. The server decides; this only follows.
  */
 
+import { passwordWeaknessText } from "@markaz/contracts/password-rules";
+
 export type PasswordFlow = "forgot" | "reset" | "invite";
 
 export const FLOW_ENDPOINTS: Record<PasswordFlow, string> = { forgot: "/api/password/forgot", reset: "/api/password/reset", invite: "/api/invite/accept" };
@@ -32,6 +34,7 @@ export function flowProblems(flow: PasswordFlow, form: FlowForm, token: string |
   if (!tokenShape(token)) problems.token = "This link is not complete. Open it again from the email, or ask for a new one.";
   if (form.password.length < 8) problems.password = "The password must be at least 8 characters.";
   else if (form.password.length > 200) problems.password = "The password is too long.";
+  else if (passwordWeaknessText(form.password) !== null) problems.password = passwordWeaknessText(form.password) ?? undefined;
   else if (form.password !== form.confirm) problems.confirm = "The two passwords are not the same.";
   return problems;
 }

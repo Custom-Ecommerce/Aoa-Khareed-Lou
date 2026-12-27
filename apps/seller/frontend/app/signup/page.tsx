@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Mail, User, Loader2 } from "lucide-react";
 import { announceSignedIn } from "@markaz/web-query";
 import { COOKIES_BLOCKED_MESSAGE, cookiesBlocked } from "@markaz/web-query";
+import { passwordWeakness } from "@markaz/contracts/password-rules";
+import { FormAlert } from "@/components/auth/AccountCard";
 import { AuthHeading } from "@/components/auth/AuthChrome";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -21,7 +23,7 @@ import { signupErrorFrom, signupFormProblem } from "@/lib/signup-form";
 
 /** Simple advisory strength: 0 = weak, 1 = fair, 2 = strong. */
 function passwordStrength(pw: string): 0 | 1 | 2 {
-  if (pw.length < 6) return 0;
+  if (pw.length < 6 || passwordWeakness(pw) !== null) return 0;
   const checks = [/[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
   if (pw.length >= 10 && checks >= 2) return 2;
   if (pw.length >= 8 || checks >= 1) return 1;
@@ -199,9 +201,9 @@ export default function SignupPage() {
           </div>
 
           {errorMessage ? (
-            <div id="signup-error" role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <FormAlert tone="error" id="signup-error">
               {errorMessage}
-            </div>
+            </FormAlert>
           ) : null}
 
           <Button type="submit" size="lg" className="h-11 w-full" disabled={isLoading} aria-busy={isLoading}>

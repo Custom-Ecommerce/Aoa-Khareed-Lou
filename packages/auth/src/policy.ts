@@ -104,14 +104,14 @@ export const ADMIN_SUBSCRIPTION_WRITABLE_FIELDS = ['planKey', 'status', 'periodS
 // Sprint 6 (S6-B4, D-118): a manual subscription payment. A seller reads and creates their OWN (the route scopes by the signed-in user; a policy
 // row cannot say "own"), and says "I paid" (method, reference, proof, the claimed status). Only the planKey comes from the seller: the amount is the
 // plan's price, written by the server (system). An admin reads everything and decides (status, who, when, why, the period); nobody deletes.
-export const SELLER_PAYMENT_READABLE_FIELDS = ['planKey', 'amountRs', 'periodStart', 'periodEnd', 'method', 'reference', 'proofUrl', 'status', 'reason', 'claimedAt', 'decidedAt'] as const;
+export const SELLER_PAYMENT_READABLE_FIELDS = ['planKey', 'amountRs', 'periodStart', 'periodEnd', 'method', 'reference', 'proofUrl', 'proofImage', 'status', 'reason', 'claimedAt', 'decidedAt'] as const;
 export const SELLER_PAYMENT_CREATABLE_FIELDS = ['planKey'] as const;
-export const SELLER_PAYMENT_WRITABLE_FIELDS = ['method', 'reference', 'proofUrl', 'status', 'claimedAt'] as const;
+export const SELLER_PAYMENT_WRITABLE_FIELDS = ['method', 'reference', 'proofUrl', 'proofImage', 'status', 'claimedAt'] as const;
 export const ADMIN_PAYMENT_WRITABLE_FIELDS = ['status', 'decidedBy', 'decidedAt', 'reason', 'periodStart', 'periodEnd'] as const;
 
 // Sprint 6 (S6-B5): the safe fields of the admin's read-only orders view (adminOrdersView row below). Sprint 10 (S10-B5): channel (online or pos), for the KPI
-// channel split.
-export const ADMIN_ORDERS_VIEW_FIELDS = ['orderNumber', 'store', 'storeName', 'status', 'paymentMethod', 'total', 'city', 'createdAt', 'updatedAt', 'itemCount', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus', 'channel'] as const;
+// channel split. Sprint 17 (decision 26): commission, the percent fixed on the order.
+export const ADMIN_ORDERS_VIEW_FIELDS = ['orderNumber', 'store', 'storeName', 'status', 'paymentMethod', 'total', 'city', 'createdAt', 'updatedAt', 'itemCount', 'items', 'totals', 'statusHistory', 'paymentStatus', 'confirmationStatus', 'channel', 'commission'] as const;
 
 // What a seller may set on a category of their store. store and isDemo are never client-writable.
 // S11-B9a: banner, the category picture (the route checks the media is the store's own image).

@@ -12,6 +12,7 @@ export const OPEN_PAYMENT_STATUSES = ['requested', 'claimed'] as const;
 
 export const PAYMENT_REFERENCE_MAX = 100;
 export const PAYMENT_PROOF_URL_MAX = 300;
+export const PAYMENT_PROOF_FORMATS = ['jpg', 'png', 'webp'] as const;
 
 const wholeRupees = { validator: Number.isInteger, message: 'must be whole rupees' };
 
@@ -21,6 +22,8 @@ const wholeRupees = { validator: Number.isInteger, message: 'must be whole rupee
  * to the proof), and an admin checks the money and confirms (confirmed) or refuses (rejected). A payment can be voided. Nothing is ever deleted.
  *
  *   seller, planKey   who pays for which plan. amountRs is whole rupees, the plan's price when it was requested.
+ *   proofImage        Sprint 17 (decision 15): the proof as a picture: where the PRIVATE file is in the image store. Never given to a client; the
+ *                     picture is read through the backend. Kept with the payment, whatever is decided.
  *   periodStart/End   the period this payment buys: set only when it is confirmed (lib/subscription-period.ts)
  *   decidedBy/At      the admin who confirmed, rejected or voided it, and when; reason is theirs
  *   revision          the compare-and-set counter: every move is a conditional write on the status and the revision read, so two admins (or a
@@ -45,6 +48,19 @@ const subscriptionPaymentSchema = new Schema(
       maxlength: PAYMENT_PROOF_URL_MAX,
       default: null,
       validate: { validator: (value: string | null) => value === null || value === undefined || /^https:\/\//i.test(value), message: 'must be an https link' },
+    },
+    proofImage: {
+      type: new Schema(
+        {
+          publicId: { type: String, required: true, maxlength: 300 },
+          format: { type: String, required: true, enum: [...PAYMENT_PROOF_FORMATS] },
+          bytes: { type: Number, default: 0, min: 0 },
+          width: { type: Number, default: null },
+          height: { type: Number, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
     },
     status: { type: String, enum: [...SUBSCRIPTION_PAYMENT_STATUSES], required: true, default: 'requested' },
     isOpen: { type: Boolean, default: true },

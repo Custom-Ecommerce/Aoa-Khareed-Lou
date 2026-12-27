@@ -16,7 +16,7 @@ const notifications: typeof notificationsNs = unwrapCjs(notificationsNs);
  *   payment claimed        to the platform's support address (platform setting supportEmail); skipped when there is none
  *   payment confirmed      to the seller
  *   payment rejected       to the seller (a voided payment uses the same words with its own key)
- *   subscription expiring  to the seller, once per subscription and period (the expiry job; 7 days before the period ends)
+ *   subscription expiring  to the seller, once per subscription and period (the expiry job; on the Pakistan day 7 days before the period ends)
  *   subscription expired   to the seller, once per subscription and period
  *
  * Every entry point catches everything and logs without secrets: a message can never change, delay or fail the payment or the job that
@@ -27,9 +27,9 @@ const DASHBOARD_FALLBACK = 'your AoaKhareedLou dashboard';
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.name : 'unknown');
 
-/** "20 December 2026", in UTC, so a server's time zone never moves the day. */
+/** "20 December 2026", the Pakistan day, whatever the server's time zone. */
 export function formatMailDate(date: Date): string {
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Karachi' });
 }
 
 export interface PaymentMailFields {

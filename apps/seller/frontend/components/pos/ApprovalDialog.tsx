@@ -11,7 +11,7 @@ import { pinInput } from "@/lib/pos-settings-view";
 
 /**
  * Sprint 10 (S10-B4): a manager approves at the counter (a discount above the cashier limit, a void). They pick themselves and type their PIN. The PIN lives
- * only in this dialog's state and is cleared when the dialog closes or sends; it is never kept or shown.
+ * only in this dialog's state and is cleared when the dialog closes or sends; it is never kept or shown. A refund (Sprint 17) uses it with its own fields.
  */
 export function ApprovalDialog({
   open,
@@ -23,6 +23,9 @@ export function ApprovalDialog({
   onCancel,
   onApprove,
   children,
+  approveLabel = "Approve",
+  blocked = false,
+  pinFirst = true,
 }: {
   open: boolean;
   approvers: PosCounterApprover[];
@@ -33,6 +36,11 @@ export function ApprovalDialog({
   onCancel: () => void;
   onApprove: (approval: ManagerApproval) => void;
   children?: React.ReactNode;
+  approveLabel?: string;
+  /** The fields above the PIN are not ready. */
+  blocked?: boolean;
+  /** False when the person starts with the fields above the PIN. */
+  pinFirst?: boolean;
 }) {
   const ready = approvers.filter((person) => person.pinSet);
   const [approverId, setApproverId] = useState("");
@@ -46,7 +54,7 @@ export function ApprovalDialog({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (approverId === "" || !/^\d{4,6}$/.test(pin)) return;
+    if (busy || blocked || approverId === "" || !/^\d{4,6}$/.test(pin)) return;
     const approval = { approverId, pin };
     setPin("");
     onApprove(approval);
@@ -54,7 +62,7 @@ export function ApprovalDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -90,7 +98,7 @@ export function ApprovalDialog({
                   autoComplete="new-password"
                   maxLength={6}
                   value={pin}
-                  autoFocus
+                  autoFocus={pinFirst}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? "approval-error" : undefined}
                   onChange={(event) => setPin(pinInput(event.target.value))}
@@ -104,16 +112,25 @@ export function ApprovalDialog({
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-12 px-5" onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button type="submit" className="h-12 px-5" disabled={busy || ready.length === 0 || !/^\d{4,6}$/.test(pin)}>
-              {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              Approve
-            </Button>
+            <ApprovalActions busy={busy} disabled={blocked || ready.length === 0 || !/^\d{4,6}$/.test(pin)} label={approveLabel} onCancel={onCancel} />
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Cancel and the confirm button. Both wait while the request is on its way: it cannot be sent twice, nor left without seeing the answer. */
+export function ApprovalActions({ busy, disabled, label, onCancel }: { busy: boolean; disabled: boolean; label: string; onCancel: () => void }) {
+  return (
+    <>
+      <Button type="button" variant="outline" className="h-12 px-5" disabled={busy} onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="submit" className="h-12 px-5" disabled={busy || disabled}>
+        {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+        {label}
+      </Button>
+    </>
   );
 }

@@ -52,7 +52,7 @@ beforeEach(() => {
   articles = [{ _id: ART, store: STORE, type: 'blog', title: 'Post', slug: 'post', content: '', status: 'draft', publishedAt: null, revision: 0, mediaRefs: [], tags: [], createdAt: T0, updatedAt: T0 }];
   pages = [{ _id: PAGE, store: STORE, title: 'About us', slug: 'about', body: '', status: 'draft', showInFooter: true, sortOrder: 0, revision: 0, mediaRefs: [], publishedAt: null, createdAt: T0, updatedAt: T0 }];
   bodies = [];
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   process.env.REVALIDATE_SECRET = 'r'.repeat(40);
   const saved = {
     connect: (mongoose as any).connect,

@@ -30,11 +30,11 @@ const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 export async function createFirstAdmin(
   users: AdminUserModelPort,
   input: CreateAdminInput,
-  deps: { hashPassword(plain: string): Promise<string>; passwordProblem(value: unknown): string | null; now?: () => Date },
+  deps: { hashPassword(plain: string): Promise<string>; passwordProblem(value: unknown, email?: string): string | null; now?: () => Date },
 ): Promise<CreateAdminResult> {
   const email = input.email.trim().toLowerCase();
   if (email.length > 254 || !EMAIL.test(email)) return { ok: false, reason: 'INVALID_EMAIL', message: 'ADMIN_EMAIL is not a valid email address.' };
-  const problem = deps.passwordProblem(input.password);
+  const problem = deps.passwordProblem(input.password, email);
   if (problem !== null) return { ok: false, reason: 'INVALID_PASSWORD', message: 'The password is not accepted: ' + problem + '.' };
 
   if (!input.force && (await users.exists({ role: 'admin' }))) {

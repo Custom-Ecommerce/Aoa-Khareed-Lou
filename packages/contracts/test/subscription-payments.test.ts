@@ -5,6 +5,7 @@ import {
   adminPaymentListSchema,
   adminPaymentSchema,
   cancelRequestSchema,
+  claimPaymentFieldsSchema,
   claimPaymentRequestSchema,
   confirmPaymentBodySchema,
   decidePaymentBodySchema,
@@ -29,11 +30,13 @@ test('an upgrade request is the plan key and nothing else: an amount is refused,
   assert.equal(upgradeRequestSchema.safeParse({}).success, false);
 });
 
-test('I paid: a payment id, a method, a reference and an optional https proof', () => {
-  const ok = { paymentId: ID, method: 'jazzcash', reference: ' TX-77812 ' };
+test('I paid: a payment id, a method, a reference and an https proof; without a picture the link is required (Sprint 17, decision 15)', () => {
+  const ok = { paymentId: ID, method: 'jazzcash', reference: ' TX-77812 ', proofUrl: 'https://example.com/slip.jpg' };
   assert.equal(claimPaymentRequestSchema.parse(ok).reference, 'TX-77812');
-  assert.equal(claimPaymentRequestSchema.safeParse({ ...ok, proofUrl: 'https://example.com/slip.jpg' }).success, true);
-  assert.equal(claimPaymentRequestSchema.safeParse({ ...ok, proofUrl: null }).success, true);
+  for (const proofUrl of [null, undefined]) {
+    assert.deepEqual(failingPaths(claimPaymentRequestSchema.safeParse({ ...ok, proofUrl })), ['proof']);
+    assert.equal(claimPaymentFieldsSchema.safeParse({ ...ok, proofUrl }).success, true, 'with a picture the link is optional');
+  }
   for (const method of ['bank', 'jazzcash', 'easypaisa', 'other']) assert.equal(claimPaymentRequestSchema.safeParse({ ...ok, method }).success, true, method);
   for (const [bad, path] of [
     [{ ...ok, method: 'cash' }, 'method'],
@@ -88,6 +91,8 @@ test('what a seller reads: their payment without the admin\'s bookkeeping, and t
   const stripped = ownPaymentSchema.parse({ ...own, decidedBy: 'admin:1', revision: 3, seller: ID }) as Record<string, unknown>;
   assert.equal('decidedBy' in stripped, false);
   assert.equal('revision' in stripped, false);
+  assert.equal(stripped.hasProofImage, false, 'an answer without the flag has no picture');
+  assert.equal(ownPaymentSchema.parse({ ...own, hasProofImage: true }).hasProofImage, true);
   const subscription = { planKey: 'growth', status: 'active', periodStart: NOW, currentPeriodEnd: NOW, graceUntil: null, trialEndsAt: null, cancelAtPeriodEnd: false, pendingPlanKey: 'free', source: 'manual' };
   assert.equal(ownSubscriptionResponseSchema.safeParse({ subscription, open: own, payments: [own] }).success, true);
   assert.equal(ownSubscriptionResponseSchema.safeParse({ subscription: null, open: null, payments: [] }).success, true);

@@ -218,31 +218,31 @@ async function main(): Promise<void> {
 
   // ------------------------------------------------------------------------------------------------------------------------- canonical and sitemap
   {
-    assert.equal(cleanOrigin("https://zara.markazify.com/some/path?x=1"), "https://zara.markazify.com");
+    assert.equal(cleanOrigin("https://zara.ourplatform.pk/some/path?x=1"), "https://zara.ourplatform.pk");
     assert.equal(cleanOrigin("http://localhost:3000"), "http://localhost:3000");
     for (const bad of ["javascript:alert(1)", "ftp://x.test", "https://user:pass@x.test", "not a url", "", null, undefined]) assert.equal(cleanOrigin(bad), null, String(bad));
-    assert.equal(canonicalUrl("https://zara.markazify.com", "/blog/eid"), "https://zara.markazify.com/blog/eid");
-    assert.equal(canonicalUrl("https://zara.markazify.com/", "blog"), "https://zara.markazify.com/blog");
+    assert.equal(canonicalUrl("https://zara.ourplatform.pk", "/blog/eid"), "https://zara.ourplatform.pk/blog/eid");
+    assert.equal(canonicalUrl("https://zara.ourplatform.pk/", "blog"), "https://zara.ourplatform.pk/blog");
     assert.equal(canonicalUrl("javascript:x", "/blog"), null);
 
     const xml = buildStoreSitemapXml({
-      origin: "https://zara.markazify.com",
+      origin: "https://zara.ourplatform.pk",
       articles: [{ slug: "newest", publishedAt: "2026-11-12T10:00:00.000Z" }, { slug: "older", publishedAt: null }],
       pages: [{ slug: "about", updatedAt: "2026-11-02T00:00:00.000Z" }],
     })!;
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
-    for (const loc of ["/", "/products", "/blog", "/blog/newest", "/blog/older", "/pages/about"]) assert.ok(xml.includes("<loc>https://zara.markazify.com" + loc + "</loc>"), loc);
+    for (const loc of ["/", "/products", "/blog", "/blog/newest", "/blog/older", "/pages/about"]) assert.ok(xml.includes("<loc>https://zara.ourplatform.pk" + loc + "</loc>"), loc);
     assert.ok(xml.includes("<lastmod>2026-11-12T10:00:00.000Z</lastmod>"));
     assert.equal(xml.includes("secret"), false);
-    const noBlog = buildStoreSitemapXml({ origin: "https://zara.markazify.com", articles: [], pages: [] })!;
+    const noBlog = buildStoreSitemapXml({ origin: "https://zara.ourplatform.pk", articles: [], pages: [] })!;
     assert.equal(noBlog.includes("/blog"), false, "no articles, no blog entry");
-    const odd = buildStoreSitemapXml({ origin: "https://zara.markazify.com", articles: [{ slug: "a&b<c>", publishedAt: null }], pages: [] })!;
+    const odd = buildStoreSitemapXml({ origin: "https://zara.ourplatform.pk", articles: [{ slug: "a&b<c>", publishedAt: null }], pages: [] })!;
     assert.ok(!odd.includes("<c>") && odd.includes("&amp;") || odd.includes("%26"), "a slug is encoded and escaped");
     assert.equal(escapeXml("<a href=\"x\">&'"), "&lt;a href=&quot;x&quot;&gt;&amp;&apos;");
     assert.equal(buildStoreSitemapXml({ origin: "javascript:x", articles: [], pages: [] }), null);
 
-    assert.equal(buildStoreRobotsTxt({ origin: "https://zara.markazify.com", live: true }), "User-agent: *\nAllow: /\nSitemap: https://zara.markazify.com/sitemap.xml\n");
-    assert.equal(buildStoreRobotsTxt({ origin: "https://zara.markazify.com", live: false }), "User-agent: *\nDisallow: /\n", "a preview or a store not serving is closed");
+    assert.equal(buildStoreRobotsTxt({ origin: "https://zara.ourplatform.pk", live: true }), "User-agent: *\nAllow: /\nSitemap: https://zara.ourplatform.pk/sitemap.xml\n");
+    assert.equal(buildStoreRobotsTxt({ origin: "https://zara.ourplatform.pk", live: false }), "User-agent: *\nDisallow: /\n", "a preview or a store not serving is closed");
     assert.equal(buildStoreRobotsTxt({ origin: null, live: true }), "User-agent: *\nAllow: /\n");
   }
 

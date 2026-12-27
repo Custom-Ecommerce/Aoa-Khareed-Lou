@@ -19,7 +19,7 @@ import {
 import { resolveEffectivePlan, setPlanLoader, type PlanDoc } from '../../src/lib/plan';
 import { claimPayment, requestUpgrade } from '../../src/lib/subscription-payments';
 import { confirmPayment, rejectPayment, voidPayment } from '../../src/lib/subscription-payment-admin';
-import { addMonthsUtc } from '../../src/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
 
 // Sprint 6 EP-14 (S6-B4, D-118): manual subscription payments, downgrade and cancel, on the seller backend: the seller's routes and the signed
 // calls of the admin console. The models are stubbed in memory (with the compare-and-set and the unique open-payment index emulated); the real
@@ -184,7 +184,7 @@ beforeEach(() => {
   productCounts = { [STORE_A]: 4, [STORE_A2]: 2 };
   seatCounts = {};
   keyCounts = {};
-  settingsDoc = { paymentInstructions: 'Pay to AoaKhareedLou, IBAN PK00 TEST 0000 0000.', graceDays: 7, trialDays: 0, supportEmail: 'billing@markazify.test', supportPhone: '+92 300 0000000' };
+  settingsDoc = { paymentInstructions: 'Pay to AoaKhareedLou, IBAN PK00 TEST 0000 0000.', graceDays: 7, trialDays: 0, supportEmail: 'billing@ourplatform.test', supportPhone: '+92 300 0000000' };
   audits = [];
   failSubscriptionUpdate = false;
   failSubscriptionCreate = false;

@@ -89,7 +89,7 @@ test('shape: unknown fields, angle brackets, long text, a http link and a bad so
   assert.ok(!parseSiteContent('hero', { headline: t('x'.repeat(121)) }).ok, 'length');
   assert.ok(!parseSiteContent('settings', { social: [{ label: 'X', url: 'http://example.com' }] }).ok, 'https only');
   assert.ok(!parseSiteContent('settings', { social: [{ label: 'X', url: 'javascript:alert(1)' }] }).ok);
-  assert.ok(parseSiteContent('settings', { social: [{ label: 'Facebook', url: 'https://facebook.com/markazify' }] }).ok);
+  assert.ok(parseSiteContent('settings', { social: [{ label: 'Facebook', url: 'https://facebook.com/aoakhareedlou' }] }).ok);
   assert.ok(!parseSiteContent('settings', { whatsappNumber: '0300-1234567' }).ok, 'digits only');
   assert.ok(parseSiteContent('settings', { whatsappNumber: '923001234567' }).ok);
   assert.ok(!parseSiteContent('settings', { supportEmail: 'not an email' }).ok);

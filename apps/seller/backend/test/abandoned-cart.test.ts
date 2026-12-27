@@ -356,8 +356,8 @@ test('scoping: no login is 401, an admin is 403, Seller B on Seller A\'s store i
 
 function emailWorld(): void {
   process.env.UNSUBSCRIBE_SIGNING_SECRET = 'u'.repeat(32);
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
 }
 const NOW = new Date('2026-11-21T12:00:00Z');
 const stale = (extra: Row = {}) => world.cart({ email: 'ayesha@example.pk', lastSeenAt: new Date(NOW.getTime() - 3 * HOUR), expiresAt: new Date(NOW.getTime() + 4 * DAY), ...extra });
@@ -451,16 +451,16 @@ test('the email carries the signed unsubscribe link and the store link, and esca
   assert.equal(String(email.bodyHtml).includes('<img'), false);
   assert.ok(String(email.bodyHtml).includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.equal(String(email.bodyHtml).includes('Zara <Lawn>'), false);
-  assert.match(String(email.bodyText), /https:\/\/seller\.markazify\.com\/unsubscribe\?s=65a000000000000000000011&e=ayesha%40example\.pk&t=[0-9a-f]{64}/);
-  assert.ok(String(email.bodyText).includes('https://zara.markazify.com') || String(email.bodyText).includes('markazify.com'));
+  assert.match(String(email.bodyText), /https:\/\/seller\.ourplatform\.pk\/unsubscribe\?s=65a000000000000000000011&e=ayesha%40example\.pk&t=[0-9a-f]{64}/);
+  assert.ok(String(email.bodyText).includes('https://zara.ourplatform.pk') || String(email.bodyText).includes('ourplatform.pk'));
   assert.ok(String(email.bodyText).includes('Rs. 2,000'));
 });
 
 test('without the unsubscribe secret or the portal address nothing is queued (a message never goes out without its unsubscribe link)', async () => {
   world.stores[0]!.paymentSettings = { abandonedCartEmail: true };
-  process.env.STOREFRONT_URL = 'https://markazify.com';
+  process.env.STOREFRONT_URL = 'https://ourplatform.pk';
   delete process.env.UNSUBSCRIBE_SIGNING_SECRET;
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   stale();
   assert.equal((await queueAbandonedCartEmails(NOW)).queued, 0);
   process.env.UNSUBSCRIBE_SIGNING_SECRET = 'u'.repeat(32);

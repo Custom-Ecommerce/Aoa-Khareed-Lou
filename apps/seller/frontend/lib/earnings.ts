@@ -34,6 +34,8 @@ export interface EarningsEntry {
   amount: number;
   baseAmount: number;
   rate: number;
+  /** Sprint 17 (decision 26): the percent was fixed when the order was placed. Absent from an older backend. */
+  rateFixedAtOrder?: boolean;
   settled: boolean;
   createdAt: string;
 }
@@ -159,7 +161,7 @@ export function commissionRatesText(rates: CommissionRates): string {
   return "Card orders " + card + ". Cash on delivery " + formatPercent(rates.codRate) + ".";
 }
 
-/** A ledger row of a COD order that carried no commission (the percent was 0 when it was collected). */
+/** A ledger row of a COD order that carried no commission (its percent was 0). */
 export function isNoCommissionEntry(entry: Pick<EarningsEntry, "type" | "amount" | "rate">): boolean {
   return entry.type === "cod_commission" && entry.amount === 0 && entry.rate === 0;
 }
@@ -169,6 +171,11 @@ export function entryTypeText(entry: Pick<EarningsEntry, "type" | "reversesType"
   if (isNoCommissionEntry(entry)) return "COD sale (no commission)";
   if (entry.type === "reversal" && entry.reversesType === "cod_commission" && entry.amount === 0 && entry.rate === 0) return "Reversal of COD sale (no commission)";
   return entryLabel(entry);
+}
+
+/** The rate column: "5% (fixed at order time)", or the percent alone for an order from before the percent was fixed at order time. */
+export function entryRateText(entry: Pick<EarningsEntry, "rate" | "rateFixedAtOrder">): string {
+  return formatPercent(entry.rate) + (entry.rateFixedAtOrder === true ? " (fixed at order time)" : "");
 }
 
 /** The amount column: "No commission" for a zero COD row, else the signed amount. */

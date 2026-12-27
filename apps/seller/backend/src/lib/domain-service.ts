@@ -7,7 +7,10 @@ import { DnsLookupError, type DnsResolverPort } from '@/lib/domain-dns';
  * the answer the routes give. No database here; the routes in api/stores/[id]/domain use it.
  */
 
-export const VERIFY_LABEL = '_markazify-verify';
+/** The name of the ownership record: _akl-verify.<domain>. Shown to the seller. No brand in it, so a new platform name never changes it. */
+export const VERIFY_LABEL = '_akl-verify';
+/** Sprint 17 (D-144, decision 33): the name before. Never shown any more, but a record that a seller added under it keeps working for as long as they leave it there. */
+export const LEGACY_VERIFY_LABEL = '_markazify-verify';
 const HOUR_MS = 3_600_000;
 /** D-081: 10 DNS checks per store per hour, on the shared Mongo counters. */
 export const DOMAIN_VERIFY_RULE: AuthRateRule = { name: 'domain-verify-store', limit: 10, windowMs: HOUR_MS };
@@ -71,6 +74,20 @@ export function dnsRecordsFor(host: string, token: string, targets: DomainTarget
   return records;
 }
 
+/** Whether the token stands under the new record name or the old one. A lookup that fails is only an answer when the other name has no right token either. */
+async function hasOwnershipToken(resolver: DnsResolverPort, host: string, token: string): Promise<boolean> {
+  let failure: { error: unknown } | null = null;
+  for (const label of [VERIFY_LABEL, LEGACY_VERIFY_LABEL]) {
+    try {
+      if ((await resolver.resolveTxt(label + '.' + host)).some((value) => value.trim() === token)) return true;
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure !== null) throw failure.error;
+  return false;
+}
+
 export type DnsCheck = { ok: true } | { ok: false; reason: Exclude<DomainFailureReason, 'vercel_failed'> };
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase().replace(/\.$/, '') === b.trim().toLowerCase().replace(/\.$/, '');
@@ -81,8 +98,7 @@ const sameName = (a: string, b: string): boolean => a.trim().toLowerCase().repla
  */
 export async function checkDomainDns(resolver: DnsResolverPort, host: string, token: string, targets: DomainTargets): Promise<DnsCheck> {
   try {
-    const txt = await resolver.resolveTxt(VERIFY_LABEL + '.' + host);
-    if (!txt.some((value) => value.trim() === token)) return { ok: false, reason: 'token_missing' };
+    if (!(await hasOwnershipToken(resolver, host, token))) return { ok: false, reason: 'token_missing' };
     if (targets.cname === null && targets.a === null) return { ok: true };
     const wanted = targets;
     if (wanted.cname !== null) {

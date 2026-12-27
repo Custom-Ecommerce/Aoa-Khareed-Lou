@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDaysToDay, pakistanDayOf, pakistanDayStart, pakistanDayStartOf, PAKISTAN_OFFSET_MS } from '../src/pakistan-day';
+import { addDaysToDay, addPakistanMonths, pakistanDayEnd, pakistanDayRange, pakistanMonthOf, pakistanDayOf, pakistanDayStart, pakistanDayStartOf, PAKISTAN_OFFSET_MS } from '../src/pakistan-day';
 import { KARACHI_OFFSET_MS, karachiDayLabel, karachiDayStart } from '../src/payouts';
 import { pakistanDayOf as posPakistanDayOf } from '../src/pos';
 
@@ -56,4 +56,42 @@ test('addDaysToDay moves a label by whole days, as the sales report did', () => 
 test('one offset: five hours', () => {
   assert.equal(PAKISTAN_OFFSET_MS, 18_000_000);
   assert.equal(KARACHI_OFFSET_MS, PAKISTAN_OFFSET_MS);
+});
+
+// Sprint 17 (decision 20): the month of a moment, the end of a day, a from..to range and calendar months, all in Pakistan time.
+test('pakistanMonthOf: the month changes at 19:00 UTC on its last day, also at the year end and after a leap day', () => {
+  for (const [utc, month] of [
+    ['2026-11-30T18:59:59.999Z', '2026-11'],
+    ['2026-11-30T19:00:00.000Z', '2026-12'],
+    ['2026-12-31T18:59:59.999Z', '2026-12'],
+    ['2026-12-31T19:00:00.000Z', '2027-01'],
+    ['2028-02-28T19:00:00.000Z', '2028-02'],
+    ['2028-02-29T19:00:00.000Z', '2028-03'],
+  ] as const) assert.equal(pakistanMonthOf(new Date(utc)), month, utc);
+});
+
+test('pakistanDayEnd is the start of the next day; pakistanDayRange holds both days and is null without any', () => {
+  assert.equal(pakistanDayEnd('2026-12-31').toISOString(), '2026-12-31T19:00:00.000Z');
+  assert.equal(pakistanDayEnd('2028-02-29').toISOString(), '2028-02-29T19:00:00.000Z');
+  assert.equal(pakistanDayEnd('2026-12-23').getTime(), pakistanDayStart('2026-12-24').getTime());
+  assert.equal(pakistanDayRange(undefined, null), null);
+  assert.equal(pakistanDayRange('', ''), null);
+  assert.deepEqual(pakistanDayRange('2026-12-24', undefined), { $gte: new Date('2026-12-23T19:00:00.000Z') });
+  assert.deepEqual(pakistanDayRange(null, '2026-12-24'), { $lt: new Date('2026-12-24T19:00:00.000Z') });
+  assert.deepEqual(pakistanDayRange('2026-12-01', '2026-12-31'), { $gte: new Date('2026-11-30T19:00:00.000Z'), $lt: new Date('2026-12-31T19:00:00.000Z') });
+});
+
+test('addPakistanMonths keeps the Pakistan day and time, clamped to the month: evenings after 19:00 UTC belong to the next day', () => {
+  for (const [from, months, to] of [
+    ['2026-02-28T20:00:00.000Z', 1, '2026-03-31T20:00:00.000Z'], // 1 March 1 am -> 1 April 1 am (UTC months gave 29 March)
+    ['2026-01-31T18:59:59.000Z', 1, '2026-02-28T18:59:59.000Z'], // 31 January -> 28 February
+    ['2026-01-31T19:00:00.000Z', 1, '2026-02-28T19:00:00.000Z'], // 1 February -> 1 March
+    ['2026-01-30T23:59:00.000Z', 1, '2026-02-27T23:59:00.000Z'], // 31 January 4:59 am -> 28 February 4:59 am
+    ['2028-01-30T20:00:00.000Z', 1, '2028-02-28T20:00:00.000Z'], // 31 January -> 29 February (leap)
+    ['2028-02-28T20:00:00.000Z', 12, '2029-02-27T20:00:00.000Z'], // 29 February 2028 -> 28 February 2029
+    ['2026-12-31T19:00:00.000Z', 1, '2027-01-31T19:00:00.000Z'], // 1 January 2027 -> 1 February 2027
+    ['2026-12-15T08:00:00.250Z', 0, '2026-12-15T08:00:00.250Z'],
+  ] as const) assert.equal(addPakistanMonths(new Date(from), months).toISOString(), to, from);
+  assert.throws(() => addPakistanMonths(new Date(), -1), RangeError);
+  assert.throws(() => addPakistanMonths(new Date(), 1.5), RangeError);
 });

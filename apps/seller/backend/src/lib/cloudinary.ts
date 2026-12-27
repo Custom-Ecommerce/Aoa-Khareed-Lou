@@ -42,15 +42,21 @@ interface UploadAnswer {
 /** BUG-S16-072: the browser's type is only a label. Cloudinary reads the file itself, and would also keep an SVG (which can carry a script) or a PDF. */
 export const IMAGE_FORMATS = 'jpg,png,webp,gif';
 
+/** Sprint 17 (decision 15): a file nobody can open by its address. Cloudinary serves an "authenticated" file only with a signature. */
+interface PrivateUpload {
+  subfolder: string;
+  formats: string;
+}
+
 /** One signed upload to the configured Cloudinary folder. Only signed parameters are sent. */
-async function upload(file: Blob, resource: 'image' | 'video'): Promise<UploadAnswer & { secure_url: string; public_id: string }> {
+async function upload(file: Blob, resource: 'image' | 'video', hidden?: PrivateUpload): Promise<UploadAnswer & { secure_url: string; public_id: string }> {
   const label = resource === 'image' ? 'Image' : 'Video';
   const cloud = requireEnv('CLOUDINARY_CLOUD_NAME');
   const apiKey = requireEnv('CLOUDINARY_API_KEY');
   const secret = requireEnv('CLOUDINARY_API_SECRET');
-  const folder = process.env.CLOUDINARY_FOLDER || 'markaz';
+  const folder = (process.env.CLOUDINARY_FOLDER || 'markaz') + (hidden ? '/' + hidden.subfolder : '');
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const formats: Record<string, string> = resource === 'image' ? { allowed_formats: IMAGE_FORMATS } : {};
+  const formats: Record<string, string> = hidden ? { allowed_formats: hidden.formats, type: 'authenticated' } : resource === 'image' ? { allowed_formats: IMAGE_FORMATS } : {};
   const signature = signParams({ ...formats, folder, timestamp }, secret);
 
   const form = new FormData();
@@ -116,13 +122,13 @@ export async function uploadVideo(file: Blob): Promise<UploadedVideo> {
  * Deletes one asset from Cloudinary (Sprint 4: images too, for a replaced logo or banner and the media delete route). It
  * reports rather than throws: the seller's action already happened, and a failure is logged so the leftover can be found.
  */
-export async function deleteAsset(publicId: string, resource: 'image' | 'video'): Promise<boolean> {
+export async function deleteAsset(publicId: string, resource: 'image' | 'video', hidden = false): Promise<boolean> {
   try {
     const cloud = requireEnv('CLOUDINARY_CLOUD_NAME');
     const apiKey = requireEnv('CLOUDINARY_API_KEY');
     const secret = requireEnv('CLOUDINARY_API_SECRET');
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const params = { invalidate: 'true', public_id: publicId, timestamp };
+    const params: Record<string, string> = { invalidate: 'true', public_id: publicId, timestamp, ...(hidden ? { type: 'authenticated' } : {}) };
 
     const form = new FormData();
     for (const [name, value] of Object.entries(params)) form.append(name, value);
@@ -143,4 +149,36 @@ export async function deleteAsset(publicId: string, resource: 'image' | 'video')
 /** Deletes a video from Cloudinary, for a file that was uploaded and then refused. Never throws. */
 export async function deleteVideo(publicId: string): Promise<boolean> {
   return deleteAsset(publicId, 'video');
+}
+
+export interface PrivateImage {
+  publicId: string;
+  format: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+}
+
+/** Uploads one picture as a private file (Sprint 17, decision 15): Cloudinary picks a random name and serves it only with a signature. */
+export async function uploadPrivateImage(file: Blob, options: PrivateUpload): Promise<PrivateImage> {
+  const json = await upload(file, 'image', options);
+  return { publicId: json.public_id, format: (json.format ?? '').toLowerCase(), bytes: json.bytes ?? 0, width: json.width ?? null, height: json.height ?? null };
+}
+
+const PRIVATE_READ_SECONDS = 60;
+
+/** Reads a private picture with a signed address that lives for a minute. The address stays on the server. */
+export async function readPrivateImage(publicId: string, format: string): Promise<Buffer> {
+  const cloud = requireEnv('CLOUDINARY_CLOUD_NAME');
+  const apiKey = requireEnv('CLOUDINARY_API_KEY');
+  const secret = requireEnv('CLOUDINARY_API_SECRET');
+  const now = Math.floor(Date.now() / 1000);
+  const params: Record<string, string> = { expires_at: String(now + PRIVATE_READ_SECONDS), format, public_id: publicId, timestamp: String(now), type: 'authenticated' };
+  const query = new URLSearchParams({ ...params, api_key: apiKey, signature: signParams(params, secret) });
+  const res = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/image/download?' + query.toString(), { cache: 'no-store', signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (res === null || !res.ok) {
+    console.error('[seller-backend] a private picture could not be read', { status: res?.status ?? 'no answer' });
+    throw new HttpError(502, 'The picture could not be loaded. Please try again in a moment.');
+  }
+  return Buffer.from(await res.arrayBuffer());
 }

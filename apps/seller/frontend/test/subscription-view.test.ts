@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   claimBody,
+  claimPayload,
   claimProblems,
+  proofFileProblem,
   currentPlanKey,
   formatDate,
   instructionLines,
@@ -64,8 +66,17 @@ test("the plans are read cheapest first; a plan with fractional money or no limi
   assert.deepEqual(readPlans(null), []);
 });
 
-test("dates are UTC days, money is whole rupees, limits say unlimited for null", () => {
-  assert.equal(formatDate("2026-12-20T23:59:00.000Z"), "20 Dec 2026");
+// Sprint 17 (decision 20): was "dates are UTC days", with 23:59 UTC on the 20th shown as 20 Dec.
+test("dates are Pakistan days, money is whole rupees, limits say unlimited for null", () => {
+  assert.equal(formatDate("2026-12-20T18:30:00.000Z"), "20 Dec 2026", "11:30 pm in Pakistan");
+  assert.equal(formatDate("2026-12-20T18:59:59.999Z"), "20 Dec 2026");
+  assert.equal(formatDate("2026-12-20T19:00:00.000Z"), "21 Dec 2026");
+  assert.equal(formatDate("2026-12-20T23:59:00.000Z"), "21 Dec 2026");
+  assert.equal(formatDate("2026-11-30T19:00:00.000Z"), "1 Dec 2026");
+  assert.equal(formatDate("2026-12-31T18:59:59.000Z"), "31 Dec 2026");
+  assert.equal(formatDate("2026-12-31T19:00:00.000Z"), "1 Jan 2027");
+  assert.equal(formatDate("2028-02-28T19:00:00.000Z"), "29 Feb 2028");
+  assert.equal(formatDate("2028-02-29T19:00:00.000Z"), "1 Mar 2028");
   assert.equal(formatDate("2028-02-29T00:00:00.000Z"), "29 Feb 2028");
   assert.equal(formatDate(null), "");
   assert.equal(formatDate("not a date"), "");
@@ -110,6 +121,13 @@ test("a renewal is due in grace and in the last 7 days of a period that is not s
   assert.equal(renewalDue(sub({ status: "expired" }), NOW), false);
 });
 
+test("decision 20: the renewal box opens with the reminder email, on the Pakistan day 7 days before the end", () => {
+  const end = "2026-12-27T18:30:00.000Z"; // 27 December, 11:30 pm in Pakistan
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-19T18:59:59.000Z")), false, "still 19 December in Pakistan");
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-19T19:00:00.000Z")), true, "20 December has begun in Pakistan");
+  assert.equal(renewalDue(sub({ currentPeriodEnd: end }), new Date("2026-12-27T18:30:00.000Z")), false, "over");
+});
+
 test("the plan card's lines say the period, a waiting downgrade and a waiting cancel", () => {
   assert.deepEqual(subscriptionLines(null, names), ["You are on the Free plan."]);
   const end = formatDate(at(20));
@@ -133,14 +151,47 @@ test("a payment's status has a label and a tone; the open step is pay, wait or n
 });
 
 test("the I-paid form says what is wrong before it is sent, with the same rules as the server", () => {
-  assert.deepEqual(claimProblems({ method: "bank", reference: "TX-1", proofUrl: "" }), {});
-  assert.deepEqual(claimProblems({ method: "", reference: "", proofUrl: "" }), { method: "Choose how you paid.", reference: "Enter the transfer reference." });
+  const link = "https://example.com/slip.jpg";
+  assert.deepEqual(claimProblems({ method: "bank", reference: "TX-1", proofUrl: link }), {});
+  assert.deepEqual(claimProblems({ method: "", reference: "", proofUrl: link }), { method: "Choose how you paid.", reference: "Enter the transfer reference." });
   assert.equal(claimProblems({ method: "bank", reference: "   ", proofUrl: "" }).reference, "Enter the transfer reference.");
   assert.match(claimProblems({ method: "bank", reference: "x".repeat(101), proofUrl: "" }).reference ?? "", /at most 100/);
   assert.match(claimProblems({ method: "bank", reference: "<b>1</b>", proofUrl: "" }).reference ?? "", /plain text/);
   assert.equal(claimProblems({ method: "bank", reference: "1", proofUrl: "https://example.com/slip.jpg" }).proofUrl, undefined);
   for (const proof of ["http://example.com/a.jpg", "javascript:alert(1)", "ftp://x.test", "//example.com", "https://a b.test"]) assert.equal(claimProblems({ method: "bank", reference: "1", proofUrl: proof }).proofUrl, "The proof must be an https link.", proof);
   assert.match(claimProblems({ method: "bank", reference: "1", proofUrl: "https://" + "x".repeat(300) }).proofUrl ?? "", /at most 300/);
+});
+
+test("a screenshot or a link is required; either one is enough (Sprint 17, decision 15)", () => {
+  const form = { method: "bank", reference: "TX-1", proofUrl: "" } as const;
+  assert.deepEqual(claimProblems(form), { proof: "Upload a screenshot or paste a link to the receipt." });
+  assert.deepEqual(claimProblems(form, { type: "image/png", size: 2000 }), {});
+  assert.deepEqual(claimProblems({ ...form, proofUrl: "nope" }, { type: "image/png", size: 2000 }), { proofUrl: "The proof must be an https link." });
+});
+
+test("the picture is checked before it is sent: type, 5 MB, empty", () => {
+  const MB = 1024 * 1024;
+  for (const type of ["image/jpeg", "image/png", "image/webp"]) assert.equal(proofFileProblem({ type, size: 5 * MB }), null, type);
+  for (const type of ["application/pdf", "image/gif", "text/plain", ""]) assert.equal(proofFileProblem({ type, size: 10 }), "Use a JPG, PNG or WebP picture.", type);
+  assert.equal(proofFileProblem({ type: "image/png", size: 5 * MB + 1 }), "A picture can be at most 5 MB.");
+  assert.equal(proofFileProblem({ type: "image/png", size: 0 }), "This file is empty. Choose another one.");
+  assert.equal(claimProblems({ method: "bank", reference: "1", proofUrl: "" }, { type: "image/png", size: 5 * MB + 1 }).proof, "A picture can be at most 5 MB.");
+});
+
+test("with a picture the request is a form with one file; without one it stays JSON", () => {
+  const id = "65a0000000000000000e0001";
+  const form = { method: "bank", reference: " R ", proofUrl: "" } as const;
+  const file = new File([new Uint8Array([1])], "slip.png", { type: "image/png" });
+  const sent = claimPayload(id, form, file);
+  assert.ok(sent instanceof FormData);
+  assert.deepEqual([...sent.keys()].sort(), ["method", "paymentId", "proof", "reference"]);
+  assert.deepEqual([sent.get("reference"), (sent.get("proof") as File).name], ["R", "slip.png"]);
+  assert.deepEqual(claimPayload(id, { ...form, proofUrl: "https://example.com/s.jpg" }, null), { paymentId: id, method: "bank", reference: "R", proofUrl: "https://example.com/s.jpg" });
+});
+
+test("the billing answer says whether a payment has a picture; an older answer has none", () => {
+  const read = (extra: object) => readBilling({ subscription: null, open: null, payments: [{ ...payment, ...extra }] })!.payments[0]!.hasProofImage;
+  assert.deepEqual([read({}), read({ hasProofImage: true })], [false, true]);
 });
 
 test("the I-paid body is trimmed, carries no amount, and leaves the proof out when it is blank", () => {

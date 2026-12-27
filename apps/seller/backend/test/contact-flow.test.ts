@@ -116,7 +116,7 @@ beforeEach(() => {
   updates = [];
   creates = 0;
   failCreate = false;
-  supportEmail = 'support@markazify.com';
+  supportEmail = 'support@ourplatform.pk';
   resetRateLimits();
   const saved = {
     connect: (mongoose as any).connect,
@@ -176,7 +176,7 @@ beforeEach(() => {
     return row;
   };
   SettingsModel.findOne = () => lean(() => ({ supportEmail }));
-  process.env.APP_BASE_URL_SELLER = 'https://seller.markazify.com';
+  process.env.APP_BASE_URL_SELLER = 'https://seller.ourplatform.pk';
   delete process.env.EMAIL_PROVIDER;
   restore = () => {
     (mongoose as any).connect = saved.connect;
@@ -356,7 +356,7 @@ test('a platform message is queued to the support address of the platform settin
   await sendPlatformContactNotice(contact);
   const mails = outbox.filter((row) => row.template === 'contact_message_platform');
   assert.equal(mails.length, 1);
-  assert.equal(mails[0]!.to, 'support@markazify.com');
+  assert.equal(mails[0]!.to, 'support@ourplatform.pk');
   assert.equal(String(mails[0]!.bodyHtml).includes('<b>demo</b>'), false, 'what the visitor typed is escaped');
   outbox = [];
   supportEmail = null;

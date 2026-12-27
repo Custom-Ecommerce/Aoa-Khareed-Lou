@@ -6,7 +6,7 @@ import mongoose, { Schema, type Document, type Model, type Types } from 'mongoos
  * Sprint 8 (S8-B5, D-118): `referrer` and `referred` are SELLER (user) ids. Rows written before then held store ids; the two never collide, and the seller reads only
  * rows whose referrer is their own user id.
  *
- * Sprint 8 (S8-B6): pending -> rewarded | capped | refused, ONCE, by a compare-and-set on status pending. A capped row is not rewarded later. rewardMonth (UTC
+ * Sprint 8 (S8-B6): pending -> rewarded | capped | refused, ONCE, by a compare-and-set on status pending. A capped row is not rewarded later. rewardMonth (Pakistan
  * "YYYY-MM") and rewardSlot (1..cap) are unique per referrer, so two rewards at once can never both take the last place of the month. rewardPayment is the
  * referred seller's payment that earned it; paymentVoidedAt is set when that payment was voided afterwards (the reward is NOT taken back by code).
  */

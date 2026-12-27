@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LoadingRows } from "@/components/dashboard/shared/LoadingRows";
 import { useStoreQuery } from "@/lib/hooks/use-dashboard-fetch";
+import { newPasswordProblem } from "@/lib/new-password";
 
 /*
  * Sprint 4 EP-08.US04.T02: the seller's own account. Three forms (profile, password, email) and "Sign out of all other
@@ -28,8 +29,6 @@ interface Me {
 }
 
 type Feedback = { tone: "success" | "error"; text: string } | null;
-
-const PASSWORD_MIN = 8;
 
 function Field({
   id,
@@ -131,7 +130,7 @@ function ProfileForm({ me, onSaved }: { me: Me; onSaved: (next: Partial<Me>) => 
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ email }: { email: string }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -141,7 +140,8 @@ function PasswordForm() {
     event.preventDefault();
     const errors: Record<string, string> = {};
     if (current === "") errors.currentPassword = "Enter your current password.";
-    if (next.length < PASSWORD_MIN) errors.newPassword = `Use at least ${PASSWORD_MIN} characters.`;
+    const problem = newPasswordProblem(next, email);
+    if (problem !== null) errors.newPassword = problem;
     if (repeat !== next) errors.repeat = "The two new passwords are not the same.";
     if (Object.keys(errors).length > 0) {
       form.setFieldErrors(errors);
@@ -340,7 +340,7 @@ export default function AccountPage() {
       ) : (
         <>
           <ProfileForm me={me} onSaved={(next) => setMe({ ...me, ...next })} />
-          <PasswordForm />
+          <PasswordForm email={me.email} />
           <EmailForm me={me} onRequested={(pending) => setMe({ ...me, pendingEmail: pending })} />
           <NotificationPrefsCard />
           <SessionsCard />

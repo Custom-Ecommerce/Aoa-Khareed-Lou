@@ -3,9 +3,9 @@
 //   - the old name as a word, spelled Markazify or MARKAZIFY (in a string, a comment, a document, a test)
 //   - the bare old word "Markaz" in prose
 // Kept on purpose (never flagged, listed by `--list`): INTERNAL names that are not the brand: the npm scope @markaz/*, the repository and package names, the cookie
-// names (mz-*), database and collection names, environment variable names, internal route names, and the lower-case technical ids that point at addresses and apps that
-// are not ours to invent (the placeholder domain markazify.com and its subdomains, the TXT label _markazify-verify, the mobile bundle ids com.markazify.*, the app slugs
-// markazify-admin / markazify-seller, the reserved-slug list). The owner replaces those with the real ones (the owner TODO list in the phase 7B report).
+// names (mz-*), database and collection names, environment variable names, internal route names, and the lower-case technical ids (the mobile bundle ids
+// com.markazify.*, the app slugs markazify-admin / markazify-seller, the reserved-slug list). Web addresses and DNS record names are NOT kept (Sprint 17, decision 33):
+// this guard does not read lower-case names, so apps/seller/backend/test/old-brand-addresses.test.ts looks for them.
 // The allow-list below is files that may name the old name on purpose (history, a test that proves the old spelling is refused, the sample env files, which this
 // project never edits). A stale entry fails the guard, so it cannot grow into a blanket.
 //   node scripts/check-brand.mjs          exits 1 and lists every offender
@@ -25,9 +25,6 @@ const OLD_WORD = /\bMarkaz\b/g;
 export const ALLOWED = {
   'apps/admin/backend/.env.example': 'sample env file: never edited by this project; the sender example still shows the old name (owner TODO)',
   'apps/seller/backend/.env.example': 'sample env file: never edited by this project; the sender example still shows the old name (owner TODO)',
-  'apps/seller/backend/test/domain-ports.test.ts': 'proves a platform host written in the old spelling is still classified as the platform',
-  'apps/seller/backend/test/domain-validation.test.ts': 'proves a platform host written in capitals is refused as a custom domain',
-  'packages/platform-kit/src/tenancy-host.test.ts': 'proves a platform host written in capitals is classified as the platform',
   'apps/admin/backend/test/bootstrap-admin-plan.test.ts': 'a database name that must be refused ("Markaz-TEST")',
   'apps/seller/backend/test/brand-rename.test.ts': 'proves the guard finds the old spellings',
   'scripts/check-brand.mjs': 'this guard names the old spellings',

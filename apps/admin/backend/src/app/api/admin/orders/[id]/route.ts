@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
 /** GET /api/admin/orders/:id (Sprint 6 S6-B5). Items, totals, status history, payment state. Every read is audited first (order.detail_viewed). */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
-    const { userId } = await authorizeAdmin(request, 'orders.read');
-    return await readOrderFor(request, context, userId);
+    const { userId, adminLevel } = await authorizeAdmin(request, 'orders.read');
+    return await readOrderFor(request, context, userId, adminLevel);
   } catch (err) {
     return errorResponse(err);
   }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { adminPaymentListSchema } from '@markaz/contracts/subscription-payments';
 import { claimPayment, requestUpgrade } from '../src/lib/subscription-payments';
 import { confirmPayment, rejectPayment, voidPayment } from '../src/lib/subscription-payment-admin';
-import { addMonthsUtc } from '../src/lib/subscription-period';
+import { addPakistanMonths } from '@markaz/contracts/pakistan-day';
 
 // =====================================================================================================================================
 // The admin side: the signed internal routes (confirm, reject, void, list)
@@ -43,7 +43,7 @@ test('confirm creates the subscription for a seller who had none: active, the pl
   assert.equal(subs.length, 1);
   const created = subs[0]!;
   assert.deepEqual([created.planKey, created.status, created.graceUntil, created.source, created.cancelAtPeriodEnd, created.pendingPlanKey, created.revision], ['growth', 'active', null, 'manual', false, null, 1]);
-  assert.equal(created.currentPeriodEnd.getTime(), addMonthsUtc(created.periodStart, 1).getTime());
+  assert.equal(created.currentPeriodEnd.getTime(), addPakistanMonths(created.periodStart, 1).getTime());
   assert.deepEqual([payments[0]!.status, payments[0]!.isOpen, payments[0]!.subscriptionBefore, payments[0]!.subscriptionRevisionAfter], ['confirmed', false, null, 1]);
   assert.equal(payments[0]!.periodEnd.getTime(), created.currentPeriodEnd.getTime());
 });
@@ -65,7 +65,7 @@ test('a renewal while still active extends from the current period end and clear
   setPayments([claimed()]);
   await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Renewal paid' }, ADMIN, NOW);
   assert.equal(subs[0]!.periodStart.getTime(), at(5).getTime());
-  assert.equal(subs[0]!.currentPeriodEnd.getTime(), addMonthsUtc(at(5), 1).getTime());
+  assert.equal(subs[0]!.currentPeriodEnd.getTime(), addPakistanMonths(at(5), 1).getTime());
   assert.deepEqual([subs[0]!.status, subs[0]!.cancelAtPeriodEnd, subs[0]!.pendingPlanKey, subs[0]!.graceUntil, subs.length], ['active', false, null, null, 1]);
   assert.equal(audits.find((a) => a.action === 'subscription_payment.confirm')!.details.extended, true);
 });
@@ -77,7 +77,7 @@ test('a payment after the period ended (grace or expired) starts a new period at
     await confirmPayment({ paymentId: payments[0]!._id, amountRs: 2500, reason: 'Paid late' }, ADMIN, NOW);
     assert.equal(subs[0]!.periodStart.getTime(), NOW.getTime(), status);
     assert.deepEqual([subs[0]!.status, subs[0]!.graceUntil], ['active', null], status);
-    assert.equal(subs[0]!.currentPeriodEnd.getTime(), addMonthsUtc(NOW, 1).getTime(), status);
+    assert.equal(subs[0]!.currentPeriodEnd.getTime(), addPakistanMonths(NOW, 1).getTime(), status);
   }
 });
 

@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFakeDnsResolver, createNodeDnsResolver } from '../src/lib/domain-dns';
 import { createStubVercelDomains, createVercelDomains, getVercelDomains } from '../src/lib/domain-vercel';
-import { checkDomainDns, dnsRecordsFor, domainTargets, newDomainToken, toDomainState } from '../src/lib/domain-service';
+import { checkDomainDns, dnsRecordsFor, domainTargets, LEGACY_VERIFY_LABEL, newDomainToken, toDomainState, VERIFY_LABEL } from '../src/lib/domain-service';
 
 // S7-B5: the pure domain service, the fake DNS resolver and the Vercel port with a fake fetch. No network.
 
 const HOST = 'shop.zara.pk';
-const TXT = '_markazify-verify.' + HOST;
-const TARGETS = { cname: 'cname.markazify.com', a: '76.76.21.21' };
+const TXT = '_akl-verify.' + HOST;
+const TARGETS = { cname: 'cname.ourplatform.pk', a: '76.76.21.21' };
 
 test('a token is random, prefixed and 39 characters', () => {
   const a = newDomainToken();
@@ -17,23 +17,23 @@ test('a token is random, prefixed and 39 characters', () => {
 });
 
 test('the targets come from the two settings, lower-cased with no trailing dot; empty is null', () => {
-  assert.deepEqual(domainTargets({ CUSTOM_DOMAIN_CNAME_TARGET: ' CNAME.Markazify.com. ', CUSTOM_DOMAIN_A_TARGET: '' }), { cname: 'cname.markazify.com', a: null });
+  assert.deepEqual(domainTargets({ CUSTOM_DOMAIN_CNAME_TARGET: ' CNAME.OurPlatform.pk. ', CUSTOM_DOMAIN_A_TARGET: '' }), { cname: 'cname.ourplatform.pk', a: null });
   assert.deepEqual(domainTargets({}), { cname: null, a: null });
 });
 
 test('records: a subdomain gets the CNAME, an apex gets the A record, with only one target that one is used, and the TXT is always last', () => {
   assert.deepEqual(dnsRecordsFor(HOST, 'tok', TARGETS), [
-    { type: 'CNAME', name: HOST, value: 'cname.markazify.com' },
+    { type: 'CNAME', name: HOST, value: 'cname.ourplatform.pk' },
     { type: 'TXT', name: TXT, value: 'tok' },
   ]);
   assert.equal(dnsRecordsFor('zara.pk', 'tok', TARGETS)[0]!.type, 'A');
   assert.equal(dnsRecordsFor(HOST, 'tok', { cname: null, a: '1.2.3.4' })[0]!.type, 'A');
-  assert.equal(dnsRecordsFor('zara.pk', 'tok', { cname: 'c.markazify.com', a: null })[0]!.type, 'CNAME');
+  assert.equal(dnsRecordsFor('zara.pk', 'tok', { cname: 'c.ourplatform.pk', a: null })[0]!.type, 'CNAME');
   assert.deepEqual(dnsRecordsFor(HOST, 'tok', { cname: null, a: null }), [{ type: 'TXT', name: TXT, value: 'tok' }]);
 });
 
 test('check: token and CNAME right passes (a trailing dot and case do not matter); an A record also passes', async () => {
-  const cname = createFakeDnsResolver({ txt: { [TXT]: ['other', 'tok'] }, cname: { [HOST]: ['CNAME.markazify.com.'] } });
+  const cname = createFakeDnsResolver({ txt: { [TXT]: ['other', 'tok'] }, cname: { [HOST]: ['CNAME.ourplatform.pk.'] } });
   assert.deepEqual(await checkDomainDns(cname, HOST, 'tok', TARGETS), { ok: true });
   const a = createFakeDnsResolver({ txt: { [TXT]: ['tok'] }, a: { [HOST]: ['76.76.21.21'] } });
   assert.deepEqual(await checkDomainDns(a, HOST, 'tok', TARGETS), { ok: true });
@@ -56,6 +56,38 @@ test('check: a resolver error and a timeout are reasons of their own and never t
   assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ failing: { [TXT]: 'timeout' } }), HOST, 'tok', TARGETS), { ok: false, reason: 'dns_timeout' });
   const plain = { resolveTxt: async () => { throw new Error('boom'); }, resolveCname: async () => [], resolve4: async () => [] };
   assert.deepEqual(await checkDomainDns(plain, HOST, 'tok', TARGETS), { ok: false, reason: 'dns_error' });
+});
+
+// Sprint 17 (D-144, decision 33): the record name lost the old brand. A record added under the old name keeps working; only the new name is shown.
+const OLD_TXT = LEGACY_VERIFY_LABEL + '.' + HOST;
+
+test('decision 33: the record name has no brand in it, and it is the only one a seller is shown', () => {
+  assert.equal(VERIFY_LABEL, '_akl-verify');
+  assert.equal(LEGACY_VERIFY_LABEL, '_markazify-verify');
+  for (const customDomainStatus of ['pending', 'failed', 'verified']) {
+    const state = toDomainState({ domain: HOST, customDomainStatus, domainToken: 'tok' }, { vercelConfigured: false, planAllowsCustomDomain: true, targets: TARGETS });
+    assert.equal(state.customDomainStatus, customDomainStatus);
+    assert.deepEqual(state.dnsRecords.filter((r) => r.type === 'TXT'), [{ type: 'TXT', name: '_akl-verify.' + HOST, value: 'tok' }]);
+    assert.equal(JSON.stringify(state).includes(LEGACY_VERIFY_LABEL), false);
+  }
+});
+
+test('decision 33: the check accepts the token under the new or the old name, asks for the new one first, and the target must still be right', async () => {
+  const cname = { [HOST]: ['cname.ourplatform.pk'] };
+  const fresh = createFakeDnsResolver({ txt: { [TXT]: ['tok'] }, cname });
+  assert.deepEqual(await checkDomainDns(fresh, HOST, 'tok', TARGETS), { ok: true });
+  assert.equal(fresh.asked.includes(OLD_TXT), false, 'the old name is not asked for when the new one is right');
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ txt: { [OLD_TXT]: ['tok'] }, cname }), HOST, 'tok', TARGETS), { ok: true });
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ txt: { [TXT]: ['mistyped'], [OLD_TXT]: ['tok'] }, cname }), HOST, 'tok', TARGETS), { ok: true });
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ txt: { [OLD_TXT]: ['tok'] } }), HOST, 'tok', TARGETS), { ok: false, reason: 'target_wrong' });
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ txt: { [OLD_TXT]: ['someone-else'] }, cname }), HOST, 'tok', TARGETS), { ok: false, reason: 'token_missing' });
+});
+
+test('decision 33: a lookup that fails for one name does not hide the right token under the other; with no token anywhere the failure is told', async () => {
+  const cname = { [HOST]: ['cname.ourplatform.pk'] };
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ failing: { [TXT]: 'timeout' }, txt: { [OLD_TXT]: ['tok'] }, cname }), HOST, 'tok', TARGETS), { ok: true });
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ failing: { [TXT]: 'timeout' } }), HOST, 'tok', TARGETS), { ok: false, reason: 'dns_timeout' });
+  assert.deepEqual(await checkDomainDns(createFakeDnsResolver({ failing: { [OLD_TXT]: 'error' } }), HOST, 'tok', TARGETS), { ok: false, reason: 'dns_error' });
 });
 
 test('the real resolver can be built with a timeout (no lookup is made here)', () => {

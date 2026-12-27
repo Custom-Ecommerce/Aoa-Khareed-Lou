@@ -143,6 +143,8 @@ export const { labelCodAmount, ORDER_PRINT_MAX_IDS, orderPrintResponseSchema } =
 // Sprint 4 EP-08: seller account and auth.
 export const {
   ACCOUNT_CODES,
+  PASSWORD_WEAKNESS_TEXT,
+  passwordWeakness,
   FORGOT_PASSWORD_MESSAGE,
   forgotPasswordRequestSchema,
   resetPasswordRequestSchema,
@@ -161,7 +163,12 @@ export const {
 export const {
   PAYMENT_METHOD_LABELS,
   upgradeRequestSchema,
+  claimPaymentFieldsSchema,
   claimPaymentRequestSchema,
+  PAYMENT_PROOF_IMAGE_MAX_BYTES,
+  PAYMENT_PROOF_REQUIRED,
+  PAYMENT_PROOF_SIZE_MESSAGE,
+  PAYMENT_PROOF_TYPE_MESSAGE,
   downgradeRequestSchema,
   cancelRequestSchema,
   adminPaymentListQuerySchema,
@@ -404,6 +411,7 @@ export const {
   internalSupportIdSchema,
   internalTicketReplySchema,
   internalTicketStatusSchema,
+  internalContactStatusSchema,
   internalSupportListSchema,
 } = contracts;
 
@@ -479,6 +487,7 @@ export const {
   posDiscountNeedsApproval,
   posPaymentSummary,
   posReceiptText,
+  posRefundAmount,
   posRefundRequestSchema,
   posSaleRequestSchema,
   posVoidRequestSchema,
