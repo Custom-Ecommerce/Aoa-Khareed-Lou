@@ -210,6 +210,7 @@ the return number and blocklist uniques, the plan key, one subscription per sell
 uniques, the storefront counters' TTLs, the referral uniques, the site-content section keys, and the two counter-refund uniques of the returns
 (`store_idempotencyKey_unique` and `store_order_posRefundSeq_unique`, Sprint 17). **Run it before sellers get the Refund button at the counter:** without these two a
 refund that is sent twice at the same moment can be recorded twice. Deploy the seller backend before the seller portal (the backend asks for the key, the portal sends it).
+Sprint 17 also adds a plain index on `contactmessages` (`scope`, newest first) for the All tab of the console's contact inbox; without it the page works, only slower.
 
 `ensure-indexes` calls `createIndexes()` per model and **never** `syncIndexes` or `dropIndexes`: an index nobody declares stays. It prints, per
 model, which indexes are missing and which conflict (an index of the same name with another definition: reported and left alone, that model is

@@ -1,6 +1,6 @@
 # Capability map
 
-Who may do what, generated from the code on 2026-12-23 (branch `sprint-13-refactor`) and compared with it again on 2026-12-26 (Sprint 16). The code is the source: when this page and the code disagree, the code wins.
+Who may do what, generated from the code on 2026-12-23 (branch `sprint-13-refactor`) and compared with it again on 2026-12-26 (Sprint 16) and 2026-12-27 (Sprint 17). The code is the source: when this page and the code disagree, the code wins.
 The routes themselves: [ROUTE_MAP.md](ROUTE_MAP.md).
 
 There are two separate permission systems:

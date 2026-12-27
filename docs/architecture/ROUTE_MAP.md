@@ -1,6 +1,6 @@
 # Route map
 
-Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`) and compared with them again on 2026-12-26 (Sprint 16).
+Every page and every API route of the five deployed web apps, read from the `app/` folders on 2026-12-23 (branch `sprint-13-refactor`) and compared with them again on 2026-12-26 (Sprint 16) and 2026-12-27 (Sprint 17).
 Route groups such as `(dashboard)` do not appear in a URL and are left out; `[id]` is a path parameter, `[[...path]]` an optional catch-all.
 Who may call each route: [CAPABILITY_MAP.md](CAPABILITY_MAP.md). The architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -8,9 +8,9 @@ Who may call each route: [CAPABILITY_MAP.md](CAPABILITY_MAP.md). The architectur
 | --- | --- | --- | ---: | ---: |
 | Storefront | `apps/storefront/app` | 3000 | 35 | 20 |
 | Seller portal | `apps/seller/frontend/app` | 3002 | 51 | 121 |
-| Seller backend | `apps/seller/backend/src/app` | 4001 | 0 | 225 |
-| Admin backend | `apps/admin/backend/src/app` | 4010 | 1 | 85 |
-| Admin console | `apps/admin/frontend/app` | 4020 | 27 | 63 |
+| Seller backend | `apps/seller/backend/src/app` | 4001 | 0 | 226 |
+| Admin backend | `apps/admin/backend/src/app` | 4010 | 1 | 86 |
+| Admin console | `apps/admin/frontend/app` | 4020 | 27 | 64 |
 
 How to read it:
 
@@ -275,7 +275,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 
 ## Seller backend (`apps/seller/backend/src/app`, port 4001)
 
-### API routes (225)
+### API routes (226)
 
 | Path | Methods |
 | --- | --- |
@@ -514,7 +514,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | --- |
 | `/` |
 
-### API routes (85)
+### API routes (86)
 
 | Path | Methods |
 | --- | --- |
@@ -639,7 +639,7 @@ To refresh this list after adding a route, list the `page.tsx` and `route.ts` fi
 | `/sync` |
 | `/users` |
 
-### API routes (63)
+### API routes (64)
 
 | Path | Methods |
 | --- | --- |
